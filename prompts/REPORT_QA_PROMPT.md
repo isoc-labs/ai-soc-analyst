@@ -18,3 +18,6 @@ Apply K-035–037. Reject unexplained escalation copied from benchmark or vendor
 
 ## Research v0.7
 Apply K-038–042. Reject blanket detection exclusions, all-secret compromise from store access, payload claims based on task creation alone, and monitor decisions without an actionable discriminator. Keep tuning recommendations scoped, reviewable and not executed. Validate group-disjoint evaluation by scenario family and derived-source lineage, not just row IDs. RW-21–25 authored, independent execution pending.
+
+## Research v0.9
+Apply K-043–049. Reject invented endpoint/time for decoder alerts, reversed authentication attribution, verdicts inferred from workflow status, global containment inferred from single-operation denies, and absence claims when collection is disabled or unknown. Do not equate fixed source probabilities with independently calibrated confidence. For evaluation, inspect actual sanitized payload and source filenames/paths as well as field allowlists. RW-26–32 authored, not independently executed.
