@@ -1,0 +1,71 @@
+{
+  "alert_triples": 14593,
+  "candidate_build": {
+    "all_quarantine": true,
+    "count": 60,
+    "distinct_organizations": 60,
+    "multi_alert": 30,
+    "qualified_heldout": 0,
+    "reviewed_human": 0,
+    "selection": "deterministic distinct-organization hash order, no labels/ranks; partial source only",
+    "single_alert": 30
+  },
+  "category_grade_counts": {
+    "CommandAndControl": {
+      "BenignPositive": 923,
+      "FalsePositive": 212,
+      "TruePositive": 230
+    },
+    "Execution": {
+      "BenignPositive": 255,
+      "FalsePositive": 144,
+      "TruePositive": 66
+    },
+    "Exfiltration": {
+      "BenignPositive": 1654,
+      "FalsePositive": 628,
+      "TruePositive": 119
+    },
+    "InitialAccess": {
+      "BenignPositive": 1831,
+      "FalsePositive": 1665,
+      "TruePositive": 3978
+    }
+  },
+  "complete_rows": 15987,
+  "distinct_full_rows": 15987,
+  "distinct_id_values": 9676,
+  "file_total_bytes": 1087963831,
+  "id_constant_within_incident_pairs": 9676,
+  "incident_ids_without_org": 9562,
+  "incident_pairs": 9676,
+  "limitations": "Only first 4 MiB of CSV, trailing partial row discarded; incident alert inventory may be incomplete; no original raw event or authorization evidence; source timestamps perturbed; selected identity/action/label fields removed.",
+  "organizations": 1294,
+  "pairs_with_conflicting_grade": 0,
+  "pairs_with_multiple_alerts": 698,
+  "pairs_with_multiple_rows": 1311,
+  "rank1_join_grades": {
+    "BenignPositive": 37,
+    "FalsePositive": 17,
+    "TruePositive": 18
+  },
+  "rank_join_grades": {
+    "BenignPositive": 441,
+    "FalsePositive": 254,
+    "TruePositive": 196
+  },
+  "rank_join_pairs": 891,
+  "row_grades": {
+    "BenignPositive": 6770,
+    "FalsePositive": 3474,
+    "TruePositive": 5743
+  },
+  "source_prefix_bytes": 4194304,
+  "source_prefix_sha256": "ca255f6d9f4800bf6dc9f01368083adf0af11db1eae1f381f2288e66c9f6d396",
+  "source_revision": "kaggle-v2-prefix-0-4194303",
+  "verification": {
+    "distinct_organizations": 60,
+    "qualified_heldout": 0,
+    "verified_pairs": 60
+  }
+}
