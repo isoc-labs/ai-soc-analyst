@@ -51,3 +51,6 @@ One GUIDE candidate actually reviewed by implementing ChatGPT author, 153 export
 
 ## Diverse observable-only development review 07
 Four additional author-investigated GUIDE candidates (11 alerts/869 rows); cumulative five candidates reviewed, 18 alerts/1,022 rows. No evaluator read in this execution, no enforced independent isolation, original telemetry, human adjudication or measured accuracy. All 60 remain quarantined, five reviewed development-only and not eligible for blind evaluation by the same author. Qualified heldout 0. See GUIDE_DIVERSE_INVESTIGATIONS_07.md.
+
+## Original telemetry contrast 08
+Two pinned Splunk attack-range CloudTrail exports verified against Git LFS hashes. Development-only because expected source path labels exposed; 135 unique events across 143 rows, no independent resource-state or incident adjudication. Zero key overlap is not family independence. TII archive contains zero PCAP; CIC warning not accepted as evidence. No new heldout admissions, qualified 0. See research/ORIGINAL_TELEMETRY_QUALIFICATION_08.md.
