@@ -35,3 +35,7 @@ Existing GUIDE 60 candidates remain quarantined. Targeted 16 MiB versioned sourc
 
 ## GUIDE complete published export inventory (continuation 03)
 All bytes of version 2 GUIDE_Test.csv were retrieved and verified by contiguous range receipts, local digest and separate bounded stream reconciliation. Existing 60 groups have 9,011 distinct scoped alert identities in the export (47,686 rows); 38 groups gained IDs vs the original 4 MiB sample. Export scope is not a verified real investigation denominator. Earlier quarantined payloads remain partial and unchanged. Rebuild restricted evaluation candidates before considering admission, verify label isolation, source evidence, family disjointness and independent human judgement. Qualified heldout remains 0. No original telemetry or ground truth inferred from full file coverage.
+
+
+## GUIDE full-export candidate rebuild 04
+Private v2 rebuilt and verified 60 observable/evaluator pairs (47,686 exported rows, 9,011 alerts), preserving prior v1 and aliases. Full published-export coverage is separate from unknown real incident denominator. Explicit label-field/token separation verified, not independent reviewer access or absence of statistical leakage. All quarantined, 0 admitted/qualified; publisher grades not independently adjudicated. Maximum payload 3,834,153 bytes/10,147 records; require bounded case coverage receipts before analysis. No raw data or evaluator payloads in Git.
