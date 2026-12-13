@@ -14,3 +14,6 @@ For all: identify original event vs derived alert, preserve clocks, record count
 - Credential access: distinguish store/key read, extraction, disclosure and reuse. Identify affected credentials only as supported; report potential exposure separately. Scope protective review to observed entities.
 - Persistence: verify task definition/action, binary identity and signature, authorization, run history and observed effect independently. Creation alone establishes no execution or sustained access.
 - Unresolved monitoring: give the exact missing discriminator, responsible role, time/target scope of next query, and evidence that would change priority or trigger escalation. Do not force a hidden source label.
+
+## ROOK-derived control and coverage checks (K-046–049)
+For firewall, WAF, VPC flow and third-party detection, record action and exact operation scope; evaluate malicious/authorized alternatives and broader outcomes independently. Workflow disposition is a source claim, not analyst verdict. For integration or telemetry gaps, verify enabled collection and actual coverage of the target, source and time window; health OK does not mean events collected. Request alternate permitted evidence where needed; do not assert no threat from uncollected data. Do not inherit numerical confidence as calibration.
