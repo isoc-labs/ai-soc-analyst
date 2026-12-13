@@ -37,7 +37,6 @@
             "source": "IDS",
             "field": "signature_and_request",
             "value": "Exploit-attempt pattern matched in HTTP request; target APP-A; sensor action alert-only",
-            "interpretation_hint": "request header match and alert-only action",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -46,8 +45,7 @@
             "source": "Asset inventory",
             "field": "vulnerability_state",
             "value": "APP-A vulnerability scan from 30 days earlier lists applicable service version; current version not verified",
-            "interpretation_hint": "historical scan, not current exposure",
-            "original_time": "2026-01-01T00:02:00Z",
+            "original_time": "2025-12-02T00:02:00Z",
             "source_type": "ORIGINAL"
           }
         ],
@@ -73,7 +71,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Suspected exploitation"
+              "name": "APP-A",
+              "label": "APP-A"
             }
           ],
           "evidence": [],
@@ -92,11 +91,11 @@
             {
               "id": "Q2",
               "source": "Asset inventory",
-              "filters": "fictional case SYN-FS-01; target ENTITY-A; supplied record R2",
+              "filters": "fictional case SYN-FS-01; target ENTITY-A; supplied record R2; historical scan record",
               "limitations": "Authored finite synthetic source record only; not a real query or environment-wide coverage",
               "zone": "UTC",
               "status": "PERFORMED",
-              "start": "2026-01-01T00:00:00Z",
+              "start": "2025-12-02T00:02:00Z",
               "end": "2026-01-01T00:10:00Z",
               "result_count": 1
             },
@@ -134,7 +133,7 @@
               "entity_id": "ENTITY-A",
               "coverage_id": "Q2",
               "source_type": "ORIGINAL",
-              "original_time": "2026-01-01T00:02:00Z",
+              "original_time": "2025-12-02T00:02:00Z",
               "display_time": null,
               "capture_time": null,
               "evidence_id": null
@@ -190,14 +189,14 @@
               "scope_id": "SYN-FS-01",
               "entity_id": "ENTITY-A",
               "verdict": "INCONCLUSIVE",
-              "outcome": "ATTEMPT_OBSERVED",
+              "outcome": "UNKNOWN",
               "confidence": "MEDIUM",
               "claim_ids": [
                 "C1",
                 "C2",
                 "C3"
               ],
-              "rationale": "Attempt indicator is observed; actual authorization, successful execution and impact are unresolved."
+              "rationale": "IDS signature evidence supports a possible attempt, not an independently verified attempt or execution."
             },
             {
               "id": "D-AL1",
@@ -205,14 +204,14 @@
               "scope_id": "AL1",
               "entity_id": "ENTITY-A",
               "verdict": "INCONCLUSIVE",
-              "outcome": "ATTEMPT_OBSERVED",
+              "outcome": "UNKNOWN",
               "confidence": "MEDIUM",
               "claim_ids": [
                 "C1",
                 "C2",
                 "C3"
               ],
-              "rationale": "Attempt indicator is observed; actual authorization, successful execution and impact are unresolved."
+              "rationale": "IDS signature evidence supports a possible attempt, not an independently verified attempt or execution."
             }
           ],
           "actions": [
@@ -263,7 +262,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "대상 서비스 증거와 승인 여부 조사에 대한 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -295,7 +301,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "대상 서비스 증거와 승인 여부 조사에 대한 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -327,7 +340,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "대상 서비스 증거와 승인 여부 조사에 대한 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -361,7 +381,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to verify target evidence and approved testing.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -393,7 +420,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to verify target evidence and approved testing.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -425,7 +459,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to verify target evidence and approved testing.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -446,8 +487,16 @@
             "KO": "IDS 요청 탐지와 과거 취약점 기록이 확인됐습니다. 악용 시도 가능성이 있으나 서비스의 현재 취약 상태와 실행 결과는 확인되지 않았습니다. 침해 성공 여부와 업무 영향은 미확인입니다. 대상 서비스 버전과 요청·실행 기록, 승인된 점검 여부를 확인하세요.",
             "EN": "The IDS matched an exploit-attempt pattern and an older scan recorded possible exposure. An exploit attempt is plausible; current exposure and execution are unverified. Compromise success and business impact remain unknown. Verify current service version, request/execution logs and approved testing context."
           },
-          "analyst_rationale": "Attempt indicator is observed; actual authorization, successful execution and impact are unresolved.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "analyst_rationale": "IDS signature evidence supports a possible attempt, not an independently verified attempt or execution.",
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "실행 및 서비스 영향은 미확인입니다. 노출된 취약 서비스가 존재한다면 비인가 실행 가능성이 있습니다.",
+            "EN": "Execution and service impact are unconfirmed; a vulnerable exposed service could be at risk of unauthorized execution."
+          },
+          "reader_decision": {
+            "KO": "대상 서비스 증거와 승인 여부 조사에 대한 담당자 지정을 요청합니다.",
+            "EN": "Assign an owner to verify target evidence and approved testing."
+          }
         }
       }
     },
@@ -483,7 +532,6 @@
             "source": "Network sensor",
             "field": "scan_pattern",
             "value": "Scanner SCAN-A contacted APP-A during 00:01–00:02 UTC; detector reported scan",
-            "interpretation_hint": "observed probe pattern",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -492,7 +540,6 @@
             "source": "Approved change registry",
             "field": "authorized_scan",
             "value": "CHG-SYN-02 approves SCAN-A identity, APP-A, exact window and scan type",
-            "interpretation_hint": "matching approved scope",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -501,7 +548,6 @@
             "source": "Scanner job log",
             "field": "job_result",
             "value": "Job SYN-JOB-02 matches source identity, target and window; completed expected checks",
-            "interpretation_hint": "matched job execution",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -528,7 +574,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Authorized vulnerability scan"
+              "name": "APP-A",
+              "label": "APP-A"
             }
           ],
           "evidence": [],
@@ -733,7 +780,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "정상 점검 판정 및 범위 제한 조정안 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -765,7 +819,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "정상 점검 판정 및 범위 제한 조정안 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -797,7 +858,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "정상 점검 판정 및 범위 제한 조정안 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -831,7 +899,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Review the authorized scan verdict and narrowly scoped tuning proposal.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -863,7 +938,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Review the authorized scan verdict and narrowly scoped tuning proposal.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -895,7 +977,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Review the authorized scan verdict and narrowly scoped tuning proposal.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -917,7 +1006,15 @@
             "EN": "Observed probes match the approved scanner identity, target, time and job type. This alert represents authorized vulnerability scanning. This verdict does not establish authorization of other sources or out-of-scope activity. Review as authorized activity; if needed, evaluate a narrowly scoped detection tuning proposal."
           },
           "analyst_rationale": "Observed activity matches exact approved job; BP applies only to the matched scan.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "관측된 영향은 승인된 점검 활동에 한정됩니다. 별도 장애 여부는 조사 범위가 아닙니다.",
+            "EN": "Observed activity is limited to the approved scan. Separate availability impacts are outside scope."
+          },
+          "reader_decision": {
+            "KO": "정상 점검 판정 및 범위 제한 조정안 검토를 요청합니다.",
+            "EN": "Review the authorized scan verdict and narrowly scoped tuning proposal."
+          }
         }
       }
     },
@@ -953,7 +1050,6 @@
             "source": "Normalized detector",
             "field": "premise",
             "value": "Alert asserts successful external login for transaction TX-SYN-03",
-            "interpretation_hint": "normalized assertion",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "VENDOR_ASSERTION"
           },
@@ -962,7 +1058,6 @@
             "source": "IdP original audit",
             "field": "authentication_result",
             "value": "TX-SYN-03 final result denied; no session created; exact transaction match",
-            "interpretation_hint": "explicit denied result",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -971,7 +1066,6 @@
             "source": "Normalization trace",
             "field": "mapping_result",
             "value": "Parser mapped authentication initiation to success for TX-SYN-03",
-            "interpretation_hint": "confirmed mapping discrepancy",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -998,7 +1092,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "False successful-login detection"
+              "name": "TX-SYN-03",
+              "label": "TX-SYN-03"
             }
           ],
           "evidence": [],
@@ -1203,7 +1298,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "정규화 오류 재현 및 데이터 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -1235,7 +1337,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "정규화 오류 재현 및 데이터 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -1267,7 +1376,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "정규화 오류 재현 및 데이터 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -1301,7 +1417,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign the data owner to reproduce the normalization defect.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -1333,7 +1456,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign the data owner to reproduce the normalization defect.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -1365,7 +1495,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign the data owner to reproduce the normalization defect.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -1387,7 +1524,15 @@
             "EN": "The exact transaction was denied without session creation; the normalization trace confirms a mapping error. The detector's specific successful-login premise is contradicted by the original record. The result does not establish the outcome of any other authentication transaction. Refer the mapping defect to the data team and regression-test transaction-level authentication outcomes."
           },
           "analyst_rationale": "FP for the specific asserted successful-login premise; no claim about other attempts.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "관측된 거래는 인증 거부입니다. 탐지 오판에 따른 불필요한 대응 위험이 있습니다.",
+            "EN": "The observed transaction was denied. The mapping defect could cause unnecessary response."
+          },
+          "reader_decision": {
+            "KO": "정규화 오류 재현 및 데이터 담당자 지정을 요청합니다.",
+            "EN": "Assign the data owner to reproduce the normalization defect."
+          }
         }
       }
     },
@@ -1423,7 +1568,6 @@
             "source": "Endpoint original process log",
             "field": "process_identity",
             "value": "Unapproved process P-SYN-04 wrote to protected business files on HOST-A; process ID correlated",
-            "interpretation_hint": "matched process writes",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -1432,7 +1576,6 @@
             "source": "File integrity telemetry",
             "field": "effect",
             "value": "Three designated synthetic business files changed from readable originals to unreadable encrypted state; same process ID",
-            "interpretation_hint": "verified effect on three files",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -1441,7 +1584,6 @@
             "source": "Asset owner authorization",
             "field": "approval",
             "value": "Owner confirms no approved encryption/maintenance for the process and target during the window",
-            "interpretation_hint": "explicit authorization denial",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -1468,7 +1610,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Confirmed unauthorized file encryption"
+              "name": "HOST-A",
+              "label": "HOST-A"
             }
           ],
           "evidence": [],
@@ -1686,7 +1829,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "IR 긴급 대응 검토와 증거 보존을 승인해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -1718,7 +1868,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "IR 긴급 대응 검토와 증거 보존을 승인해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -1750,7 +1907,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "IR 긴급 대응 검토와 증거 보존을 승인해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -1784,7 +1948,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Authorize urgent IR review and evidence preservation.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -1816,7 +1987,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Authorize urgent IR review and evidence preservation.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -1848,7 +2026,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Authorize urgent IR review and evidence preservation.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -1870,7 +2055,15 @@
             "EN": "An unapproved process caused verified encryption of three designated files. Unauthorized encryption succeeded on this host; confirmed effect is limited to three files. Total impact, spread, data disclosure and recovery feasibility remain unknown. Escalate to IR immediately; request evidence preservation, authorized isolation review and impact scoping."
           },
           "analyst_rationale": "Confirmed unauthorized file-encryption effect on three files only; no global containment or disclosure claim.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "지정 파일 3개의 암호화가 확인됐습니다. 전체 서비스 장애나 복구 비용은 미확인입니다.",
+            "EN": "Encryption of three designated files is confirmed. Wider outage and recovery cost are unverified."
+          },
+          "reader_decision": {
+            "KO": "IR 긴급 대응 검토와 증거 보존을 승인해 주세요.",
+            "EN": "Authorize urgent IR review and evidence preservation."
+          }
         }
       }
     },
@@ -1906,7 +2099,6 @@
             "source": "DNS resolver",
             "field": "query_pattern",
             "value": "HOST-A issued repeated long-label queries to a single unfamiliar domain over 5 minutes",
-            "interpretation_hint": "anomalous pattern",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -1915,7 +2107,6 @@
             "source": "Threat enrichment",
             "field": "unlinked_reputation",
             "value": "Separate enrichment record reports suspicious address; no relationship to this resolver session established",
-            "interpretation_hint": "unlinked lead",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           }
@@ -1942,7 +2133,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "DNS traffic anomaly"
+              "name": "HOST-A",
+              "label": "HOST-A"
             }
           ],
           "evidence": [],
@@ -2133,7 +2325,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "질의 프로세스 및 업무 용도 확인 담당자를 지정해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -2165,7 +2364,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "질의 프로세스 및 업무 용도 확인 담당자를 지정해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -2197,7 +2403,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "질의 프로세스 및 업무 용도 확인 담당자를 지정해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -2231,7 +2444,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to verify querying process and business purpose.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -2263,7 +2483,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to verify querying process and business purpose.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -2295,7 +2522,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to verify querying process and business purpose.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -2317,7 +2551,15 @@
             "EN": "Repeated long-label DNS queries were observed; the separate reputation entry is not linked to this session. A DNS-based anomaly is plausible, but evidence does not distinguish legitimate application behavior from malicious communication. Command-and-control, successful disclosure and transferred volume remain unknown. Identify the querying process and business purpose; examine recurrence using a bounded search."
           },
           "analyst_rationale": "DNS pattern alone does not establish malicious communication or exfiltration.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "비정상 DNS 질의가 관측됐습니다. 악성 통신·정보 유출 영향은 미확인입니다.",
+            "EN": "Anomalous DNS queries were observed. Malicious communication and disclosure impact are unverified."
+          },
+          "reader_decision": {
+            "KO": "질의 프로세스 및 업무 용도 확인 담당자를 지정해 주세요.",
+            "EN": "Assign an owner to verify querying process and business purpose."
+          }
         }
       }
     },
@@ -2353,7 +2595,6 @@
             "source": "IdP original audit",
             "field": "session_creation",
             "value": "Successful authentication and active session SESSION-SYN-06 for USER-A from new device",
-            "interpretation_hint": "exact session ID",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -2362,7 +2603,6 @@
             "source": "Identity owner verification",
             "field": "authorization",
             "value": "USER-A and identity administrator confirm this specific session is unauthorized; device not approved",
-            "interpretation_hint": "specific session authorization denied",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -2371,7 +2611,6 @@
             "source": "Cloud audit",
             "field": "session_operation",
             "value": "One read-only list operation correlated to SESSION-SYN-06; returned resource names only",
-            "interpretation_hint": "bounded observed access",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -2398,7 +2637,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Confirmed unauthorized cloud session"
+              "name": "SESSION-SYN-06",
+              "label": "SESSION-SYN-06"
             }
           ],
           "evidence": [],
@@ -2615,7 +2855,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Identity IR 상향 보고 및 세션 대응 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -2647,7 +2894,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Identity IR 상향 보고 및 세션 대응 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -2679,7 +2933,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Identity IR 상향 보고 및 세션 대응 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -2713,7 +2974,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Escalate to Identity IR for authorized session response review.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -2745,7 +3013,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Escalate to Identity IR for authorized session response review.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -2777,7 +3052,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Escalate to Identity IR for authorized session response review.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -2799,7 +3081,15 @@
             "EN": "An unauthorized session was created and one resource-list operation is correlated to it. Unauthorized account access succeeded; observed access is limited to the resource-list operation. Credential acquisition, further data access/modification and use of other sessions remain unknown. Escalate immediately to Identity IR; request authorized session revocation review and account activity scoping."
           },
           "analyst_rationale": "Successful unauthorized session is confirmed; resource-list effect only, no claim of data theft.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "비인가 세션과 리소스 목록 조회 1건이 확인됐습니다. 추가 데이터 접근은 미확인입니다.",
+            "EN": "An unauthorized session and one resource-list operation are confirmed. Additional data access is unknown."
+          },
+          "reader_decision": {
+            "KO": "Identity IR 상향 보고 및 세션 대응 검토를 요청합니다.",
+            "EN": "Escalate to Identity IR for authorized session response review."
+          }
         }
       }
     },
@@ -2835,7 +3125,6 @@
             "source": "WAF original audit",
             "field": "request_action",
             "value": "Request REQ-SYN-07 violated access policy; WAF DENY before forwarding",
-            "interpretation_hint": "specific denied request",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -2844,7 +3133,6 @@
             "source": "Application gateway trace",
             "field": "request_delivery",
             "value": "Exact REQ-SYN-07 stopped at policy gateway, no upstream dispatch for this request",
-            "interpretation_hint": "corroborated scoped block",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -2853,7 +3141,6 @@
             "source": "Application owner",
             "field": "authorization",
             "value": "Request attempted access to restricted synthetic resource outside granted client scope; owner verifies not authorized",
-            "interpretation_hint": "specific policy violation",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -2880,7 +3167,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Specific unauthorized web request blocked"
+              "name": "REQ-SYN-07",
+              "label": "REQ-SYN-07"
             }
           ],
           "evidence": [],
@@ -3096,7 +3384,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "관련 요청과 세션에 대한 추가 조사 담당자를 지정해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -3128,7 +3423,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "관련 요청과 세션에 대한 추가 조사 담당자를 지정해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -3160,7 +3462,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "관련 요청과 세션에 대한 추가 조사 담당자를 지정해 주세요.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -3194,7 +3503,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to investigate related requests and sessions.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -3226,7 +3542,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to investigate related requests and sessions.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -3258,7 +3581,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign an owner to investigate related requests and sessions.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -3280,7 +3610,15 @@
             "EN": "A specific unauthorized request was blocked and not forwarded to the backend. The unauthorized attempt and block are confirmed for this request. Other request outcomes and overall service compromise remain unknown. Review related requests and sessions with the application owner; do not treat this scoped block as incident closure."
           },
           "analyst_rationale": "Confirmed unauthorized request was blocked; not proof of global containment.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "해당 비인가 요청의 차단이 확인됐습니다. 다른 요청 및 서비스 영향은 미확인입니다.",
+            "EN": "Blocking of the specific unauthorized request is confirmed. Other requests and service impact are unverified."
+          },
+          "reader_decision": {
+            "KO": "관련 요청과 세션에 대한 추가 조사 담당자를 지정해 주세요.",
+            "EN": "Assign an owner to investigate related requests and sessions."
+          }
         }
       }
     },
@@ -3316,7 +3654,6 @@
             "source": "Cloud original audit",
             "field": "api_operation",
             "value": "Read-only inventory operation by SERVICE-A on PROJECT-A; success",
-            "interpretation_hint": "exact operation and principal",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -3325,7 +3662,6 @@
             "source": "Approved job registry",
             "field": "approved_scope",
             "value": "Scheduled inventory job JOB-SYN-08 explicitly covers SERVICE-A, PROJECT-A and observed operation/window",
-            "interpretation_hint": "approved target and scope",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -3334,7 +3670,6 @@
             "source": "Workload execution log",
             "field": "correlation",
             "value": "Request ID and job execution correlate; expected resource listing completed",
-            "interpretation_hint": "corroborated job",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -3361,7 +3696,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Authorized cloud inventory query"
+              "name": "PROJECT-A",
+              "label": "PROJECT-A"
             }
           ],
           "evidence": [],
@@ -3566,7 +3902,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "승인된 Job 판정과 근거 기록 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -3598,7 +3941,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "승인된 Job 판정과 근거 기록 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -3630,7 +3980,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "승인된 Job 판정과 근거 기록 검토를 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -3664,7 +4021,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Review the authorized job determination and record its evidence.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -3696,7 +4060,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Review the authorized job determination and record its evidence.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -3728,7 +4099,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Review the authorized job determination and record its evidence.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -3750,7 +4128,15 @@
             "EN": "The service-account query matches the authorized inventory job. The observed query is authorized expected activity. Authorization of other API calls or projects is outside this scope. Record job authorization evidence and review this alert as expected activity; do not apply the verdict to unrelated operations."
           },
           "analyst_rationale": "BP for the matched inventory operation only.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "관측된 조회는 승인된 Job과 일치합니다. 다른 리소스 변경 여부는 범위 밖입니다.",
+            "EN": "The observed query matches the approved job. Other resource modifications are outside scope."
+          },
+          "reader_decision": {
+            "KO": "승인된 Job 판정과 근거 기록 검토를 요청합니다.",
+            "EN": "Review the authorized job determination and record its evidence."
+          }
         }
       }
     },
@@ -3789,7 +4175,6 @@
             "source": "Network original session",
             "field": "remote_session",
             "value": "Approved remote maintenance session S-SYN-09 to HOST-A observed",
-            "interpretation_hint": "remote session",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -3798,7 +4183,6 @@
             "source": "Change registry",
             "field": "approved_session",
             "value": "CHG-SYN-09 explicitly authorizes session identity, target and window",
-            "interpretation_hint": "exact session authorization",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -3807,7 +4191,6 @@
             "source": "Case alert inventory",
             "field": "unavailable_alert",
             "value": "Second associated alert AL2 listed; detail retrieval denied; no source record inspected",
-            "interpretation_hint": "access limitation",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "ORIGINAL"
           }
@@ -3836,7 +4219,13 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Multi-alert case with unavailable evidence"
+              "name": "HOST-A",
+              "label": "HOST-A"
+            },
+            {
+              "id": "CASE-SCOPE",
+              "label": "Case / AL2",
+              "name": "Case / AL2"
             }
           ],
           "evidence": [],
@@ -3919,7 +4308,7 @@
               "field": "unavailable_alert",
               "value": "Second associated alert AL2 listed; detail retrieval denied; no source record inspected",
               "unit": "none",
-              "entity_id": "ENTITY-A",
+              "entity_id": "CASE-SCOPE",
               "coverage_id": "Q3",
               "source_type": "ORIGINAL",
               "original_time": "2026-01-01T00:03:00Z",
@@ -3957,7 +4346,7 @@
             },
             {
               "id": "C3",
-              "entity_id": "ENTITY-A",
+              "entity_id": "CASE-SCOPE",
               "statement": "The second alert's activity and overall case compromise remain unknown.",
               "status": "UNKNOWN",
               "observation_ids": [
@@ -3975,7 +4364,7 @@
               "id": "D-CASE",
               "scope_type": "CASE",
               "scope_id": "SYN-FS-09",
-              "entity_id": "ENTITY-A",
+              "entity_id": "CASE-SCOPE",
               "verdict": "INCONCLUSIVE",
               "outcome": "UNKNOWN",
               "confidence": "LOW",
@@ -4004,7 +4393,7 @@
               "id": "D-AL2",
               "scope_type": "ALERT",
               "scope_id": "AL2",
-              "entity_id": "ENTITY-A",
+              "entity_id": "CASE-SCOPE",
               "verdict": "INCONCLUSIVE",
               "outcome": "UNKNOWN",
               "confidence": "UNKNOWN",
@@ -4019,7 +4408,7 @@
               "id": "A1",
               "priority": "P2",
               "role_id": "SOC_L2",
-              "target_id": "ENTITY-A",
+              "target_id": "CASE-SCOPE",
               "reason_claim_ids": [
                 "C1",
                 "C2",
@@ -4063,7 +4452,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "두 번째 Alert의 승인된 증거 조회 지원을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -4096,7 +4492,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "두 번째 Alert의 승인된 증거 조회 지원을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -4129,7 +4532,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "두 번째 Alert의 승인된 증거 조회 지원을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -4164,7 +4574,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Provide authorized evidence access for the second alert.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -4197,7 +4614,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Provide authorized evidence access for the second alert.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -4230,7 +4654,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Provide authorized evidence access for the second alert.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -4252,7 +4683,15 @@
             "EN": "The first alert's remote-management session matches the approved change. The first alert is classified as authorized expected activity. The second alert's activity and overall case compromise remain unknown. Obtain authorized access or approved alternate evidence for the unavailable alert and assess it independently."
           },
           "analyst_rationale": "Case remains inconclusive; AL1 is BP and AL2 is unavailable/unknown.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "첫 번째 Alert는 승인된 활동입니다. 두 번째 Alert의 행위 및 전체 영향은 미확인입니다.",
+            "EN": "The first alert represents authorized activity. The second alert's behavior and overall impact remain unknown."
+          },
+          "reader_decision": {
+            "KO": "두 번째 Alert의 승인된 증거 조회 지원을 요청합니다.",
+            "EN": "Provide authorized evidence access for the second alert."
+          }
         }
       }
     },
@@ -4288,7 +4727,6 @@
             "source": "Mail gateway original audit",
             "field": "delivery",
             "value": "Message MSG-SYN-10 delivered to USER-A; impersonated internal brand",
-            "interpretation_hint": "specific delivered message",
             "original_time": "2026-01-01T00:01:00Z",
             "source_type": "ORIGINAL"
           },
@@ -4297,7 +4735,6 @@
             "source": "Approved isolated content analysis record",
             "field": "deceptive_content",
             "value": "Message's linked page imitates company sign-in and is not an approved identity service; no live interaction performed by analyst",
-            "interpretation_hint": "provided safe analysis record",
             "original_time": "2026-01-01T00:02:00Z",
             "source_type": "ORIGINAL"
           },
@@ -4306,7 +4743,6 @@
             "source": "User report",
             "field": "interaction_statement",
             "value": "USER-A reports suspicious message; interaction or credential submission not established",
-            "interpretation_hint": "user assertion only",
             "original_time": "2026-01-01T00:03:00Z",
             "source_type": "VENDOR_ASSERTION"
           }
@@ -4333,7 +4769,8 @@
           "entities": [
             {
               "id": "ENTITY-A",
-              "name": "Credential phishing attempt"
+              "name": "MSG-SYN-10",
+              "label": "MSG-SYN-10"
             }
           ],
           "evidence": [],
@@ -4548,7 +4985,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "메일 및 Identity 조사 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -4580,7 +5024,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "메일 및 Identity 조사 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -4612,7 +5063,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "메일 및 Identity 조사 담당자 지정을 요청합니다.",
+                "claim_titles": {
+                  "C1": "확인된 관측",
+                  "C2": "판정 근거",
+                  "C3": "미확인 및 범위 제한"
+                }
               }
             },
             "EN": {
@@ -4646,7 +5104,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign email and identity investigators.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "analyst": {
                 "claim_ids": [
@@ -4678,7 +5143,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign email and identity investigators.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               },
               "executive": {
                 "claim_ids": [
@@ -4710,7 +5182,14 @@
                 ],
                 "priority_action_ids": [
                   "A1"
-                ]
+                ],
+                "evidence_ids": [],
+                "decision_request": "Assign email and identity investigators.",
+                "claim_titles": {
+                  "C1": "Verified observations",
+                  "C2": "Assessment",
+                  "C3": "Unknowns and scope limits"
+                }
               }
             }
           }
@@ -4732,7 +5211,15 @@
             "EN": "Delivery of a phishing message and an unauthorized sign-in imitation are documented. The message is assessed as a credential-phishing attempt. Clicking, credential submission, account misuse and impact on other recipients remain unknown. Escalate to email and identity teams for recipient scoping and account activity review."
           },
           "analyst_rationale": "Phishing attempt supported by supplied evidence; no successful credential theft established.",
-          "review_status": "AUTHOR_WALKTHROUGH_ONLY"
+          "review_status": "AUTHOR_WALKTHROUGH_ONLY",
+          "impact": {
+            "KO": "피싱 메시지 전달이 확인됐습니다. 계정 침해와 전체 수신 범위는 미확인입니다.",
+            "EN": "Phishing message delivery is confirmed. Account compromise and total recipient scope are unknown."
+          },
+          "reader_decision": {
+            "KO": "메일 및 Identity 조사 담당자 지정을 요청합니다.",
+            "EN": "Assign email and identity investigators."
+          }
         }
       }
     }
