@@ -1,0 +1,13 @@
+{
+  "bytes": 136325,
+  "complete_top20_queues": 499,
+  "dataset": "Microsoft/microsoft-security-incident-prediction",
+  "file": "GUIDE_Test_Queue_Rankings.csv",
+  "limitations": "Ranking file alone does not contain full eligible queues, incident evidence, triage labels or independently verified human judgment. No performance metric.",
+  "organization_queues": 499,
+  "publisher_version": 2,
+  "rank_scope": "within each organization, selected top 20 only",
+  "rows": 9980,
+  "sha256": "e4ea9308f45821128a3cd446ab19e6559edfc50709e72034ce957b6f0e2e65d6",
+  "unique_organization_incident_pairs": 9980
+}
