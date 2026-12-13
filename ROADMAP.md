@@ -3,11 +3,11 @@ See PROJECT_PLAN.md. Original analyst/ records historical. Issue #1 is active.
 | Phase | State | Remaining outcome |
 |---|---|---|
 | P0 | PARTIAL | Original migration verified; canonical adoption and CI verification pending |
-| P1 | PARTIAL | 29 case/campaign/report publications (20 DFIR; minimum count met), 5 guidance/composite and 1 restricted reference; 155 public row positions, 40 Traces. Revision-pinned licensed raw-source verification and broader sampling remain |
-| P2 | DRAFT | Seven role prompts, 34 knowledge rules, active supplement; independent validation pending |
+| P1 | PARTIAL | 29 case/campaign/report publications (20 DFIR; minimum count met), 5 guidance/composite and 1 restricted reference; 155 public row positions, 40 Traces. Bench exact revision and declared license verified; raw file admission and broader sampling remain |
+| P2 | DRAFT | Seven role prompts, 37 knowledge rules, active supplement; independent validation pending |
 | P3 | PARTIAL | Evidence-aware renderer and synthetic unit tests committed; actual six private evidence reports generated/rendered; 12/12 PNG byte matches, 16/16 private mutation checks, 3/3 synthetic unittest methods, bounded long-text six-file generation. Full-size visual QA, general layout qualification, semantic parity and human acceptance pending |
 | P4 | PARTIAL | Demo pilot 3/3 JSON previously inspected; one original-record query reached and returned zero, 2 original capture hashes matched. Current Case navigation HTTP 200 then observe FORBIDDEN credential_isolation unavailable. 0/3 independently verified original records; remaining pivots pending, no bypass. |
-| P5 | NOT RUN | 17 same-author walkthroughs; independent human/cross-model held-out evaluation pending |
+| P5 | NOT RUN | 17 same-author walkthroughs; RW-18–20 authored, unexecuted; independent human/cross-model held-out evaluation pending |
 | P6 | NOT RUN | Read-only report workflow |
 | P7 | NOT RUN | RAG/local model comparison |
 | P8 | NOT RUN | Feedback and regression |
