@@ -8,3 +8,6 @@ Apply templates/REPORT_WRITING_GUIDE.md and K-009/K-011/K-012/K-015. Lead with a
 
 ## Evidence discrimination v0.3
 Explain per-target results when mixed. Show potential exposure separately from verified loss; distinguish credential use from origin and authorization. For proposed credential response explain service dependencies and required approval, and name the owner who will verify closure. Use accessible prose and avoid implying that a blocked operation means the entire incident is contained.
+
+## Priority and evidence v0.4
+Explain why the customer should act now or defer: actual/potential impact, asset criticality, evidence coverage and deadline. Keep detection score, independent verdict, confidence and action urgency separate. Report counts at the correct case/alert/entity level. Do not claim corroboration from repeated vendor text. Use the relevant worked example only as a structure, not as current evidence.
