@@ -34,8 +34,8 @@ class ProfileOfficeTests(unittest.TestCase):
                         append_doc(w,v,lang);append_ppt(s,v,lang)
                         new=Document(w);self.assertEqual([x.text for x in new.paragraphs][:len(paragraphs)],paragraphs)
                         self.assertEqual([[cell.text for cell in row.cells] for t in new.tables for row in t.rows],rows)
-                        deck=Presentation(s);self.assertEqual(len(deck.slides),3)
-                        self.assertEqual([slide_text(deck.slides[i]) for i in range(2)],slides_before)
+                        deck=Presentation(s);self.assertEqual(len(deck.slides),len(slides_before)+1)
+                        self.assertEqual([slide_text(deck.slides[i]) for i in range(len(slides_before))],slides_before)
                         textw='\n'.join(x.text for x in new.paragraphs);texts='\n'.join(slide_text(deck.slides[-1]))
                         for q in v['questions']:
                             for k in ('id','role_id','label','required_evidence','review_request'):

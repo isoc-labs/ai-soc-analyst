@@ -2,7 +2,7 @@
 import copy, hashlib, json, tempfile, unittest
 from pathlib import Path
 from PIL import Image
-from render_evidence import prepare, segments, line_cost, bounded_segments
+from render_evidence import prepare, segments, line_cost, bounded_segments, scope_line, scope_context, linked_evidence_rows, unresolved_line
 
 
 def fixture(root):
@@ -12,7 +12,7 @@ def fixture(root):
     decision={'id':'D1','scope_type':'CASE','scope_id':'SYNTHETIC','entity_id':'H1','claim_ids':['C1'],'outcome':'UNKNOWN','verdict':'INCONCLUSIVE','confidence':'LOW'}
     alert={**decision,'id':'D2','scope_type':'ALERT','scope_id':'AL1'}
     view={'claim_ids':['C1'],'decision_ids':['D1','D2'],'action_ids':['A1'],'claim_text':{'C1':'Fictional observation'},'action_text':{'A1':'Review original record'},'summary_claim_ids':['C1'],'priority_action_ids':['A1'],'evidence_ids':['E1'],'decision_request':'Assign reviewer'}
-    return {'scope':{'case_id':'SYNTHETIC','data_kind':'SYNTHETIC','status':'PARTIAL','accessible_alert_ids':['AL1'],'unavailable_alert_ids':[]},'claims':[claim],'entities':[{'id':'H1'}],'actions':[{'id':'A1','target_id':'H1','priority':'P1','role_id':'SOC','completion':'Review record','escalation':'Discrepancy','reason_claim_ids':['C1']}],'decisions':[decision,alert],'observations':[{'id':'O1','source_type':'EMBEDDED','evidence_id':'E1'}],'evidence':[{'id':'E1','file':'synthetic.png','local_sha256':digest,'source':'fictional','caption':'Generated white image, not a capture','captured_at':'2026-01-01T00:00:00Z'}],'views':{lang:{aud:copy.deepcopy(view) for aud in ('customer','analyst','executive')} for lang in ('KO','EN')}}
+    return {'scope':{'case_id':'SYNTHETIC','site':'QA-SITE','tenant':'QA-TENANT','snapshot':'2026-01-01T00:00:00Z','data_kind':'SYNTHETIC','status':'PARTIAL','accessible_alert_ids':['AL1'],'unavailable_alert_ids':[]},'claims':[claim],'entities':[{'id':'H1'}],'actions':[{'id':'A1','target_id':'H1','priority':'P1','role_id':'SOC','completion':'Review record','escalation':'Discrepancy','reason_claim_ids':['C1']}],'decisions':[decision,alert],'observations':[{'id':'O1','source_type':'EMBEDDED','evidence_id':'E1'}],'evidence':[{'id':'E1','file':'synthetic.png','local_sha256':digest,'source':'fictional','caption':'Generated white image, not a capture','captured_at':'2026-01-01T00:00:00Z'}],'views':{lang:{aud:copy.deepcopy(view) for aud in ('customer','analyst','executive')} for lang in ('KO','EN')}}
 
 
 class EvidencePresentationTests(unittest.TestCase):
@@ -45,6 +45,27 @@ class EvidencePresentationTests(unittest.TestCase):
             # Digest matches malformed bytes: image decoding must still reject.
             p=root/'synthetic.png';p.write_bytes(b'not a PNG');l['evidence'][0]['local_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
             with self.assertRaises(OSError):prepare(l,root)
+
+    def test_accounting_and_lineage_presentation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            l=fixture(Path(tmp))
+            v=l['views']['EN']['customer']
+            l['scope'].update(expected_total=2,unavailable_alert_ids=['AL2'])
+            self.assertIn('2/2',scope_line(l,'EN'))
+            self.assertIn('1 accessible, 1 unavailable',scope_line(l,'EN'))
+            self.assertIn('2/2',scope_line(l,'KO'))
+            l['scope'].update(expected_total=None)
+            self.assertIn('2/unknown',scope_line(l,'EN'))
+            self.assertIn('QA-SITE / QA-TENANT',scope_context(l))
+            l['observations'][0].update(record_id='R1',original_time='2026-01-01T00:00:00Z')
+            l['claims'][0]['contrary_ids']=['O1']
+            rows=list(linked_evidence_rows(l,v,'EN'))
+            self.assertEqual([row[1] for row in rows],['Support','Contrary'])
+            self.assertEqual(rows[0][2],'O1 / R1')
+            self.assertIn('EMBEDDED | 2026-01-01T00:00:00Z',rows[0][3])
+            l['claims'][0].update(status='UNKNOWN',observation_ids=[],contrary_ids=[])
+            self.assertEqual(list(linked_evidence_rows(l,v,'EN')),[['C1','—','Not supplied','Not supplied']])
+            self.assertIn('1 unresolved',unresolved_line(l,v,'EN'))
 
     def test_segmentation_preserves_text(self):
         for t in ['긴 문장 '*500,'one_identifier_'*200,'A long English passage. '*400]:

@@ -26,3 +26,7 @@ python -m unittest -v test_evidence test_scope_contract test_mixed_office
 The new end-to-end test creates neutral synthetic template/logo assets in a temporary directory, runs the actual renderer on a four-alert case with mixed outcomes, checks all six ZIP/XML artifacts, SHA-256 manifest, scoped decisions, action IDs and long-text terminal marker. It does not render page images or certify brand, typography, layout or human judgement. See evaluation/MIXED_SCOPE_REGRESSION_04.md. No proprietary templates or private inputs in Git.
 
 Strict scope v1.0 also rejects COMPLETE when any listed investigation coverage is NOT_PERFORMED. A complete alert inventory does not establish complete investigation; retain PARTIAL and null result_count for an unperformed search. See evaluation/PRIVATE_LEDGER_NORMALIZATION_06.md.
+
+
+## Competitor-derived B-style integration
+The existing evidence-aware renderer now shows accounted versus accessible/unavailable alerts, case scope and snapshot, unresolved claim count and first priority owner, plus editable claim-to-evidence tables and lossless long-row fallback. Existing strict validation remains. The existing periodic renderer adds separate SLA denominators, stock/transition tables, an editable count chart and limitations; its CLI remains restricted to the pinned fictional rollup. See evaluation/COMPETITOR_B_CANONICAL_INTEGRATION_02.md. Structural tests do not establish visual or semantic approval. Explicit A/C variants and actual-data periodic intake are not implemented in this change.

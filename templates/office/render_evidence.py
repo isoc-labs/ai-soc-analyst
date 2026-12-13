@@ -3,10 +3,14 @@ import argparse, hashlib, io, json, re, unicodedata, zipfile
 from pathlib import Path
 from PIL import Image
 from docx import Document
-from docx.shared import Inches
+from docx.shared import Inches, Pt
+from docx.oxml import OxmlElement as DX
+from docx.oxml.ns import qn
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from pptx import Presentation
 from pptx.util import Inches as I, Pt as P
 from pptx.dml.color import RGBColor as C
+from pptx.enum.text import MSO_ANCHOR
 from pptx.oxml.xmlchemy import OxmlElement
 from render_branded_partial import LABELS, BLUE, NAVY, GRAY, validate, font, run, para, head, table, idx, meta, rows, action_lines
 
@@ -67,6 +71,7 @@ def prepare(l, root):
             if l['views']['KO'][aud][k]!=l['views']['EN'][aud][k]: raise ValueError('Presentation parity '+k)
     # Fixed first-page fields must fit; reject rather than silently omit or clip.
     if line_cost(meta(l),100)>3: raise ValueError('Case header too long')
+    if line_cost(scope_context(l),120)>2: raise ValueError('Case scope context too long')
     for lang in ('KO','EN'):
         for aud in ('customer','analyst','executive'):
             v=l['views'][lang][aud]
@@ -74,6 +79,7 @@ def prepare(l, root):
             for i in v['priority_action_ids']:
                 a=idx(l['actions'])[i]; lines=report_action_lines(l,v,a,lang)
                 if line_cost(lines[0],70)>4: raise ValueError('Priority action header too long')
+            if aud=='executive' and line_cost(first_owner_line(l,v,lang),120)>2: raise ValueError('First priority owner too long')
     return ev
 
 
@@ -87,24 +93,82 @@ def evidence_text(e):
     return f"{e['id']} | {e['caption']} | {e['verification']}\n{e['source']} | {e['captured_at']}\nSHA-256: {e['local_sha256']}"
 
 
+def scope_context(l):
+    s=l['scope'];return f"{s['site']} / {s['tenant']} | {s['snapshot']}"
+
+
+def first_owner_line(l,v,lang):
+    a=idx(l['actions'])[v['priority_action_ids'][0]]
+    return ('최우선 담당: ' if lang=='KO' else 'First priority owner: ')+a['role_id']
+
+
+def scope_line(l,lang):
+    """Accounted includes explicitly inaccessible alerts; it does not mean investigated."""
+    s=l['scope']; accessible=len(s['accessible_alert_ids']); unavailable=len(s['unavailable_alert_ids'])
+    expected=s.get('expected_total')
+    total=str(expected) if expected is not None else ('미확인' if lang=='KO' else 'unknown')
+    if lang=='KO':
+        return f'Alert 회계 {accessible+unavailable}/{total} | 접근 가능 {accessible}, 접근 불가 {unavailable} | 대응 미실행'
+    return f'Alerts accounted {accessible+unavailable}/{total} | {accessible} accessible, {unavailable} unavailable | response not executed'
+
+
+def unresolved_line(l,v,lang):
+    claims=idx(l['claims'])
+    count=sum(claims[i]['status']=='UNKNOWN' for i in v['claim_ids'])
+    if count:
+        return (f'미확인 주장 {count}개: 본문에서 근거 공백 확인' if lang=='KO' else f'{count} unresolved claims: see evidence gaps in body')
+    return ('미확인 주장 표기 없음; 조사 범위 내 평가' if lang=='KO' else 'No UNKNOWN claims listed; assessment limited to recorded scope')
+
+
+def linked_evidence_rows(l,v,lang):
+    """Use only links supplied by the ledger, not new relationships inferred by rendering."""
+    obs=idx(l['observations']); claims=idx(l['claims'])
+    missing='미제공' if lang=='KO' else 'Not supplied'
+    for cid in v['claim_ids']:
+        c=claims[cid]
+        for key,rel in [('observation_ids','근거' if lang=='KO' else 'Support'),('contrary_ids','반증' if lang=='KO' else 'Contrary')]:
+            for oid in c[key]:
+                o=obs[oid]
+                yield [cid,rel,f"{oid} / {o.get('record_id') or missing}",f"{o['source_type']} | {o.get('original_time') or missing}"]
+        if not c['observation_ids'] and not c['contrary_ids']:
+            yield [cid,'—',missing,missing]
+
+
+def editorial_table(d,headers,rows,lang,widths):
+    t=d.add_table(rows=1,cols=len(headers));t.autofit=False
+    for col,w in zip(t.columns,widths):col.width=Inches(w)
+    for i,row in enumerate([headers]+list(rows)):
+        cells=t.rows[0].cells if i==0 else t.add_row().cells
+        for cell,value,w in zip(cells,row,widths):
+            cell.width=Inches(w);p=cell.paragraphs[0];p.paragraph_format.space_before=Pt(3);p.paragraph_format.space_after=Pt(3)
+            run(p,value,lang,10,i==0,'FFFFFF' if i==0 else NAVY)
+            sh=DX('w:shd');sh.set(qn('w:fill'),NAVY if i==0 else ('F1F4F8' if i%2 else 'FFFFFF'));cell._tc.get_or_add_tcPr().append(sh)
+        if i==0:t.rows[0]._tr.get_or_add_trPr().append(DX('w:tblHeader'))
+    return t
+
+
 def doc(l,lang,aud,logo,ev,out):
     v=l['views'][lang][aud]; lab=LABELS[lang]; s=l['scope']; d=Document(); sec=d.sections[0]
-    sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.left_margin=sec.right_margin=Inches(.72);sec.top_margin=sec.bottom_margin=Inches(.72)
-    p=sec.header.paragraphs[0];p.add_run().add_picture(io.BytesIO(logo),width=Inches(1.75));run(p,'    '+s['case_id']+' / '+s['data_kind'],lang,9,False,GRAY)
-    run(sec.footer.paragraphs[0],s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING',lang,8,False,GRAY)
+    sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.left_margin=sec.right_margin=Inches(.80);sec.top_margin=sec.bottom_margin=Inches(.80)
+    p=sec.header.paragraphs[0];p.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));p.alignment=WD_ALIGN_PARAGRAPH.RIGHT
+    f=sec.footer.paragraphs[0];run(f,s['case_id']+' | '+s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING | ',lang,8,False,GRAY);field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');f._p.append(field)
     para(d,lab[aud],lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
-    para(d,f"{s['site']} / {s['tenant']} | {len(s['accessible_alert_ids'])}/{s['expected_total']} accessible | score {s.get('score','—')}",lang,10,False,GRAY,12)
+    para(d,scope_context(l)+f" | score {s.get('score','—')}",lang,10,False,GRAY,3)
+    para(d,scope_line(l,lang),lang,10,False,GRAY,8)
     head(d,lab['assessment'],lang)
     for i in v['summary_claim_ids']:para(d,v['claim_text'][i]+f' [{i}]',lang,11)
+    para(d,unresolved_line(l,v,lang),lang,10,False,GRAY,8)
     head(d,'지금 필요한 결정' if lang=='KO' else 'Decision requested',lang);para(d,v.get('decision_request','—'),lang,11,True)
     head(d,'우선 조치' if lang=='KO' else 'Immediate next steps',lang)
     aa=idx(l['actions'])
     for i in v['priority_action_ids']:
         a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
-    d.add_page_break();head(d,lab['alerts'],lang);table(d,['ID',lab['score'],lab['platform'],lab['decision']],report_rows(l,v),lang)
+    d.add_page_break();head(d,lab['alerts'],lang);editorial_table(d,['ID',lab['score'],lab['platform'],lab['decision']],report_rows(l,v),lang,[1.45,.75,1.65,2.82])
     head(d,lab['observed'],lang)
     for i in v['claim_ids']:
         if i not in v['summary_claim_ids']:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
+    head(d,'주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references',lang)
+    editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
     head(d,lab['actions'],lang)
     for i in v['action_ids']:
         for j,line in enumerate(report_action_lines(l,v,aa[i],lang)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
@@ -194,15 +258,41 @@ def deck(l,lang,template,ev,out):
     decision=v['decision_request']
     # The decision must appear on the first slide; reject excessive text, never silently move it.
     if line_cost(summary,80)>10 or line_cost(decision,80)>4:raise ValueError('Executive first page too long')
-    sl=new(title(l,lang));txt(sl,.8,1.55,11.65,3.55,summary,18)
-    txt(sl,.8,5.2,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',17,True,BLUE)
-    txt(sl,.8,5.62,11.65,1.1,decision,17,True)
-    aa=idx(l['actions']);cc=idx(l['claims'])
+    sl=new(title(l,lang));txt(sl,.8,1.53,11.65,.27,scope_context(l),11,False,GRAY)
+    txt(sl,.8,1.84,11.65,.30,scope_line(l,lang),12,False,GRAY)
+    txt(sl,.8,2.2,11.65,2.72,summary,16)
+    txt(sl,.8,4.97,11.65,.26,unresolved_line(l,v,lang),11,False,GRAY)
+    txt(sl,.8,5.28,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',16,True,BLUE)
+    txt(sl,.8,5.65,11.65,.84,decision,16,True)
+    aa=idx(l['actions'])
+    txt(sl,.8,6.52,11.65,.27,first_owner_line(l,v,lang),11,True,BLUE)
     groups(lab['actions'],[(i,'\n'.join(report_action_lines(l,v,aa[i],lang))) for i in v['priority_action_ids']])
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if other:groups(lab['observed'],other)
     rs=report_rows(l,v)
     if rs:groups(lab['alerts'],[(row[0],f'{lab["score"]}: {row[1]} | {lab["platform"]}: {row[2]} | {lab["decision"]}: {row[3]}') for row in rs])
+    refs=list(linked_evidence_rows(l,v,lang));ref_title='주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references'
+    # Dense editable reference tables for bounded rows. Long values retain the
+    # existing lossless segmented-text fallback, never truncate or shrink.
+    def fits(row):
+        return all(line_cost(value,budget)<=3 for value,budget in zip(row,(16,10,36,54)))
+    if refs and all(fits(row) for row in refs):
+        headers=['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time']
+        pages=[refs[i:i+7] for i in range(0,len(refs),7)]
+        for n,chunk in enumerate(pages,1):
+            sl=new(ref_title+(f' ({n}/{len(pages)})' if len(pages)>1 else ''))
+            t=sl.shapes.add_table(len(chunk)+1,4,I(.8),I(1.70),I(11.65),I(.50+len(chunk)*.61)).table
+            for col,w in zip(t.columns,(1.55,1.30,3.65,5.15)):col.width=I(w)
+            for i,row in enumerate([headers]+chunk):
+                t.rows[i].height=I(.50 if i==0 else .61)
+                for j,value in enumerate(row):
+                    cell=t.cell(i,j);cell.fill.solid();cell.fill.fore_color.rgb=C.from_string(NAVY if i==0 else ('F1F4F8' if i%2 else 'FFFFFF'))
+                    cell.margin_left=cell.margin_right=I(.07);cell.margin_top=cell.margin_bottom=I(.04);cell.vertical_anchor=MSO_ANCHOR.MIDDLE
+                    q=cell.text_frame.paragraphs[0];q.space_before=q.space_after=P(0)
+                    r=q.add_run();r.text=str(value);r.font.name=font(lang);r.font.size=P(13);r.font.bold=i==0;r.font.color.rgb=C.from_string('FFFFFF' if i==0 else NAVY)
+                    ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
+    elif refs:
+        groups(ref_title,[(row[0]+' / '+row[1],row[2]+' | '+row[3]) for row in refs])
     extra=[(i,'\n'.join(report_action_lines(l,v,aa[i],lang))) for i in v['action_ids'] if i not in v['priority_action_ids']]
     if extra:groups(lab['actions'],extra)
     for eid in v['evidence_ids']:
