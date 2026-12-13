@@ -6,8 +6,8 @@ See PROJECT_PLAN.md. Original analyst/ records historical. Issue #1 is active.
 | P1 | PARTIAL | 29 case/campaign/report publications (20 DFIR; minimum count met), 5 guidance/composite and 1 restricted reference; 175 public row positions, 60 Traces (20 new targeted success/failure rows). Bench and Traces revision metadata and declared licenses verified; viewer rows unpinned, raw admission and broader sampling remain; ROOK license terms unresolved |
 | P2 | DRAFT | Seven role prompts, 42 knowledge rules, active supplement; independent validation pending |
 | P3 | PARTIAL | Evidence-aware renderer and synthetic unit tests committed; actual six private evidence reports generated/rendered; 12/12 PNG byte matches, 16/16 private mutation checks, 3/3 synthetic unittest methods, bounded long-text six-file generation. Full-size visual QA, general layout qualification, semantic parity and human acceptance pending |
-| P4 | PARTIAL | Demo pilot 3/3 JSON previously inspected; one original-record query reached and returned zero, 2 original capture hashes matched. Current Case navigation HTTP 200 then observe FORBIDDEN credential_isolation unavailable. 0/3 independently verified original records; remaining pivots pending, no bypass. |
-| P5 | NOT RUN | 17 same-author walkthroughs; RW-18–25 authored, unexecuted; independent human/cross-model held-out evaluation pending |
+| P4 | PARTIAL | Demo pilot 3/3 JSON previously inspected; one original-record query reached and returned zero, 2 original capture hashes matched. Current Case navigation HTTP 200 then observe FORBIDDEN credential_isolation unavailable. 0/3 independently verified original records; remaining pivots pending, no bypass. Latest site check: PoC authentication expired, AIO ready. |
+| P5 | PARTIAL | 17 same-author walkthroughs; RW-18–25 authored, unexecuted; held-out manifest preflight 16/16 in JS runtime; zero independent adjudicated held-out cases, standalone Node and actual human/cross-model evaluation pending |
 | P6 | NOT RUN | Read-only report workflow |
 | P7 | NOT RUN | RAG/local model comparison |
 | P8 | NOT RUN | Feedback and regression |
