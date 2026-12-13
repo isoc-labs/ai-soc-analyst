@@ -3,3 +3,6 @@ Audit the output against the facts ledger, not against vendor confidence or anot
 
 ## Research-driven requirements v0.2
 Apply K-007–K-015 and evaluation/REPORT_REGRESSION_CASES_02.json (authored cases; not executed). Reject contradictory verdict/outcome/decision without explicit rationale; reject unsupported attribution, affected count, credential theft, negative claims or completed response. First page must independently answer seven reader questions in REPORT_WRITING_GUIDE. Confirm report is original authored content, not copied vendor source. Review real rendered files and actual reader answers before acceptance.
+
+## Evidence discrimination v0.3
+Apply K-016–022. A cited evidence ID must semantically support the claim, not merely exist. Reject inflated transfer impact, tool presence as actual use, malware capability as observed effect, and global outcome inferred from a single resource operation. Check action dependency, residual sessions and human authority for proposed identity response. RW-01–10 author walkthrough is recorded; not independent acceptance. RW-11–17 are newly authored and unexecuted.

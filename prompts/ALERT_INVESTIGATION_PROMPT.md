@@ -5,3 +5,6 @@ List supporting, contradictory and missing evidence. Perform only available auth
 
 ## Research-driven requirements v0.2
 Apply K-007/K-014/K-015: verify detection versus control action versus actual effect per entity; require authorization evidence for BP. Distinguish observed credential access, potential credential exposure, and observed misuse/theft. Source artifacts and search boundaries must support the outcome. Use relevant counterevidence, not a confident narrative.
+
+## Evidence discrimination v0.3
+Use active supplement playbooks/EVIDENCE_DISCRIMINATORS_03.md. Explicitly distinguish network/session, authentication, authorization, target process and effect; for data transfer record object evidence and destination authorization; for cloud record operation/resource-specific outcome and permission. Malware capability, tool installation and activity are different observations.

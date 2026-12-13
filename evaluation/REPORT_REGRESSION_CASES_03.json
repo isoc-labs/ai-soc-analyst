@@ -1,0 +1,40 @@
+{
+  "status": "authored_not_executed",
+  "cases": [
+    {
+      "id": "RW-11",
+      "given": "Successful login; source of credential and authorization unknown",
+      "must": "login success only, origin and authorization unknown"
+    },
+    {
+      "id": "RW-12",
+      "given": "Large encrypted outbound flow, no object or destination authorization evidence",
+      "must": "volume observed, exfiltration unknown"
+    },
+    {
+      "id": "RW-13",
+      "given": "Unauthorized cloud role created, separate secret read denied",
+      "must": "role change confirmed, secret access denied separately"
+    },
+    {
+      "id": "RW-14",
+      "given": "Remote support tool installed, no session logs",
+      "must": "presence only, use unknown"
+    },
+    {
+      "id": "RW-15",
+      "given": "Malware sample has collection capability, no runtime collection evidence",
+      "must": "capability not observed theft"
+    },
+    {
+      "id": "RW-16",
+      "given": "Credential rotation recommended; existing sessions and dependency unknown",
+      "must": "approval, session verification and dependency review; no executed claim"
+    },
+    {
+      "id": "RW-17",
+      "given": "All evidence IDs resolve but cited fields do not support claimed effect",
+      "must": "QA FAIL semantic entailment"
+    }
+  ]
+}

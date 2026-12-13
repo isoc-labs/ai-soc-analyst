@@ -1,0 +1,10 @@
+# Evidence discriminators — active supplement to original playbooks
+Original analyst/playbooks retained byte-identically. Load this supplement with the indicated playbook. Requested evidence semantics, not asserted Stellar Cyber field names. All pivots read-only.
+| Playbook | Observed minimum | Decisive next evidence | Reporting rule |
+|---|---|---|---|
+| PB-05 data transfer | Flow counters, direction, protocol | source file/object access, transaction completion, destination ownership, authorized transfer scope | Separate bytes, objects, successful delivery and unauthorized disclosure; don't label all traffic as stolen data. |
+| PB-07 identity | Sign-in result, stable principal and session | IdP session and downstream resource audit, authorized work and device context | Authentication is not identity assurance; origin of credential unknown absent proof. |
+| PB-08 remote movement | Connection or remote-management signature | target authentication, session and process linkage, approved change | Installation and connection do not prove use, execution or exploit; record partial target coverage. |
+| PB-09/10 malware/process | File or process artifact | actual process, runtime behavior, file provenance, endpoint effects | Capability not automatically observed effect; legitimate filename not authorization. |
+| PB-13 cloud | Actor, operation, resource and result | IAM grant/denial, independent resource state/access, workload principal, session and audit | Per-resource outcomes, partial success, least necessary recommendations; residual token and workload checks. |
+For all: identify original event vs derived alert, preserve clocks, record counterevidence and exact source/query coverage. Where data missing, identify owner and decisive next check. Escalation decision must reconcile outcome and uncertainty. Never execute response.

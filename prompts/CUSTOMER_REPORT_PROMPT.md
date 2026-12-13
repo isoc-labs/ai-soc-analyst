@@ -5,3 +5,6 @@ Use real evidence images where they add value, at readable scale, with captions 
 
 ## Research-driven requirements v0.2
 Apply templates/REPORT_WRITING_GUIDE.md and K-009/K-011/K-012/K-015. Lead with a decision headline and a short evidence-linked narrative. Give distinct confirmed affected, related, potentially exposed and unassessed scope. Put top actions and role/urgency/closure evidence on first page; explain escalation trigger. Separate event and investigator timelines when both available. Do not equate tool use or credential access with unauthorized action or confirmed theft. Do not imitate vendor templates or use unlicensed source text.
+
+## Evidence discrimination v0.3
+Explain per-target results when mixed. Show potential exposure separately from verified loss; distinguish credential use from origin and authorization. For proposed credential response explain service dependencies and required approval, and name the owner who will verify closure. Use accessible prose and avoid implying that a blocked operation means the entire incident is contained.

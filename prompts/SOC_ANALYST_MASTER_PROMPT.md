@@ -27,3 +27,6 @@ Every alert accounted for, every material conclusion linked to evidence or expli
 
 ## Research-driven requirements v0.2
 Load knowledge/cards/REPORT_METHOD_RULES_02.md and templates/REPORT_WRITING_GUIDE.md. Apply K-013 decision consistency: independently reconcile verdict, outcome, confidence, priority and action; explain justified differences. Do not expose dataset truth labels or success flags as agent evidence. Maintain separate scope tiers and source coverage. Research notes are reference and evaluation material; do not copy restricted source texts or vendor visual layouts.
+
+## Evidence discrimination v0.3
+Load knowledge/cards/REPORT_METHOD_RULES_03.md and playbooks/EVIDENCE_DISCRIMINATORS_03.md for relevant alert families. Track outcomes per identity/resource/session/action and source evidence. A successful operation is not necessarily authorized; failure of one action does not negate other compromise. Never expose gold truth or author success flags as observed evidence.
