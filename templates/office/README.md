@@ -30,3 +30,7 @@ Strict scope v1.0 also rejects COMPLETE when any listed investigation coverage i
 
 ## Competitor-derived B-style integration
 The existing evidence-aware renderer now shows accounted versus accessible/unavailable alerts, case scope and snapshot, unresolved claim count and first priority owner, plus editable claim-to-evidence tables and lossless long-row fallback. Existing strict validation remains. The existing periodic renderer adds separate SLA denominators, stock/transition tables, an editable count chart and limitations; its CLI remains restricted to the pinned fictional rollup. See evaluation/COMPETITOR_B_CANONICAL_INTEGRATION_02.md. Structural tests do not establish visual or semantic approval. Explicit A/C variants and actual-data periodic intake are not implemented in this change.
+
+
+## Explicit A/B/C selection (review 05)
+Pass `--style A`, `--style B` (default), or `--style C` to the existing evidence renderer. A compact claim-to-evidence references and unknowns; C detailed claim provenance and analyst trace; same authorized views, scoped decisions, response state, closure and escalation. Periodic renderer accepts the same option but remains restricted to the exact fictional aggregate. Run `python -m unittest -v test_style_selection` separately in `templates/office` and `templates/periodic`. The previous B-only implementation note above is historical. See evaluation/CANONICAL_AC_STYLE_REVIEW_05.md. No new user-data admission or independent acceptance.

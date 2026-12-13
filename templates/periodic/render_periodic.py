@@ -79,7 +79,21 @@ def content(k,d,lang):
     return dict(title=tr('Monthly SOC service report','월간 보안 운영 보고서') if k=='monthly' else pick(0),headline=headline,decision=decision,owner=pick(4),due=review,action=action,closure=closure,labels=labels,values=values,summary=summary,sla=sla,sla_rows=sla_rows,reasoning=reasoning,limits=lim,scope=f'EXAMPLE-B | {start} - {end} UTC [start,end)',status=tr('FICTIONAL / PARTIAL / AUTHOR REVIEW ONLY','합성 자료 / 부분 검증 / 자체 검토'),source=f'ROLLUP_VALIDATED_RESULTS.json / {k}',tr=tr)
 
 
-def make_doc(c,lang,logo,path):
+STYLE_LABELS={'A':('Executive brief','핵심 요약형'),'B':('Operational standard','표준 운영형'),'C':('Evidence detail','상세 분석형')}
+def style_label(style,lang):
+    if style not in STYLE_LABELS:raise ValueError('Unsupported report style')
+    return style+' | '+STYLE_LABELS[style][lang=='KO']
+
+def methodology(c):
+    # This aggregate source supplies no record-level evidence; never manufacture an appendix.
+    tr=c['tr'];return [
+        tr('Case stock: counts reconcile across lifecycle transitions; closing transitions may repeat a case. Unique closed cases require case IDs and a complete transition inventory.','Case 잔량은 상태 전환으로 대조합니다. 한 Case가 여러 차례 종결될 수 있어 고유 종결 건수에는 ID 및 전체 전환 기록이 필요합니다.'),
+        tr('SLA: met / evaluable and evaluable / due are separate measures. Verify the contract, start/stop/pause clocks and missing timing records before declaring compliance.','SLA 충족/평가 가능과 평가 가능/전체 대상은 별도 지표입니다. 계약·시작/종료/일시정지 시각 및 누락 기록을 확인해야 준수를 판단할 수 있습니다.'),
+        tr('Independent evidence needed: case and alert inventory, original event records, confirmed outcomes and effects, collection uptime and comparable baseline. None supplied by this aggregate.','독립 증거 필요: Case·Alert 목록, 원본 이벤트, 확인된 공격 결과·영향, 수집 가동률, 비교 기준. 현재 집계에는 미제공입니다.'),
+        tr('Input: pinned fictional aggregate SHA-256 ','입력: 고정 합성 집계 SHA-256 ')+FIXTURE_SHA256]
+
+def make_doc(c,lang,logo,path,style='B'):
+    label=style_label(style,lang)
     d=Document();sec=d.sections[0];sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.top_margin=Inches(.8);sec.bottom_margin=Inches(.72);sec.left_margin=sec.right_margin=Inches(.85)
     st=d.styles['Normal'];st.font.name='Arial';st.font.size=Pt(12);st.font.color.rgb=DColor.from_string(NAVY);st.element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'NanumGothic');st.paragraph_format.space_after=Pt(8);st.paragraph_format.line_spacing=1.16
     tr=c['tr']
@@ -100,28 +114,43 @@ def make_doc(c,lang,logo,path):
     hdr=sec.header.paragraphs[0];hdr.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));hdr.alignment=WD_ALIGN_PARAGRAPH.RIGHT
     footer=sec.footer.paragraphs[0];r=footer.add_run(tr('Fictional exercise | Not customer evidence','합성 검증용 | 고객 증거 아님')+'    |    ');r.font.size=Pt(9);r.font.color.rgb=DColor.from_string(GRAY)
     field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');footer._p.append(field)
-    para(c['title'],24,True,after=4);para(c['scope'],10,False,GRAY,4);para(c['status'],10,True,BLUE,14)
+    para(c['title'],24,True,after=4);
+    if style!='B':para(label,10,True,BLUE,4)
+    para(c['scope'],10,False,GRAY,4);para(c['status'],10,True,BLUE,14)
     heading(tr('Executive assessment','종합 평가'));para(c['headline'],15,True);para(c['summary']);para(c['sla'])
-    table([tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.5,2.07])
+    if style=='A':
+        para(c['reasoning'],11)
+        para(' | '.join(f'{k}: {v}' for k,v in c['sla_rows']),10)
+    else:table([tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.5,2.07])
     para(' ',4,after=2);heading(tr('Decision requested','필요한 결정'));para(c['decision'],12,True);para(c['action'])
     para(tr('Owner / review: ','담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
     para(tr('Key limitation: no comparable baseline or confirmed compromise count.','주요 한계: 비교 기준 및 확정 침해 건수 미확인.'),10,False,GRAY)
-    d.add_page_break();heading(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'));para(c['reasoning'])
-    table([tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[4.15,2.42])
+    if style!='A':
+        d.add_page_break();heading(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'));para(c['reasoning'])
+        table([tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[4.15,2.42])
     para(tr('Rates are not contractual compliance judgments.','두 비율은 계약상 준수 여부를 판정하지 않습니다.'),10,False,GRAY)
-    heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'));para(c['action']);para(c['closure'])
-    heading(tr('Limits and source','한계 및 출처'));para(c['limits'],11);para(c['source'],9,False,GRAY);d.save(path)
+    heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'));
+    if style!='A':para(c['action'])
+    para(c['closure'])
+    heading(tr('Limits and source','한계 및 출처'));para(c['limits'],11);para(c['source'],9,False,GRAY)
+    if style=='C':
+        d.add_page_break();heading(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
+        for item in methodology(c):para(item,11)
+    d.save(path)
 def textbox(sl,x,y,w,h,text,size=18,bold=False,color=NAVY):
     sh=sl.shapes.add_textbox(I(x),I(y),I(w),I(h));tf=sh.text_frame;tf.word_wrap=True;tf.margin_left=tf.margin_right=I(0);tf.margin_top=tf.margin_bottom=I(0)
     for i,line in enumerate(text.split('\n')):
         p=tf.paragraphs[0] if i==0 else tf.add_paragraph();r=p.add_run();r.text=line;r.font.name='Arial';r.font.size=P(size);r.font.bold=bold;r.font.color.rgb=RGBColor.from_string(color);ea=OxmlElement('a:ea');ea.set('typeface','NanumGothic');r._r.get_or_add_rPr().append(ea)
     return sh
-def make_ppt(c,template,path):
+def make_ppt(c,template,path,style='B'):
+    label=style_label(style,'KO' if c['tr']('EN','KO')=='KO' else 'EN')
     p=Presentation(template)
     for s in list(p.slides._sldIdLst):p.part.drop_rel(s.rId);p.slides._sldIdLst.remove(s)
     layout=next(l for l in p.slide_layouts if l.name=='SC Blank');tr=c['tr']
     def page(title):
-        sl=p.slides.add_slide(layout);textbox(sl,.65,.42,12,.65,title,28,True);textbox(sl,.67,1.14,12,.35,c['scope']+' | '+c['status'],12,color=GRAY);return sl
+        sl=p.slides.add_slide(layout);textbox(sl,.65,.42,12,.65,title,28,True);textbox(sl,.67,1.14,12,.35,c['scope']+' | '+c['status'],12,color=GRAY);
+        if style!='B':textbox(sl,10.1,.12,2.55,.22,label,9,True,BLUE)
+        return sl
     def table(sl,x,y,w,h,headers,rows,widths,size=15):
         rows=list(rows);t=sl.shapes.add_table(len(rows)+1,len(headers),I(x),I(y),I(w),I(h)).table
         for col,width in zip(t.columns,widths):col.width=I(width)
@@ -138,6 +167,16 @@ def make_ppt(c,template,path):
     textbox(sl,6.85,5.0,5.65,.46,tr('No comparable baseline or confirmed compromise count.','비교 기준 및 확정 침해 건수 미확인.'),12,color=GRAY)
     textbox(sl,.67,5.72,12,.3,tr('Decision requested','필요한 결정'),14,True,BLUE)
     textbox(sl,.67,6.05,12,.65,c['decision']+' | '+c['owner'],16,True)
+    if style=='A':
+        sl=page(tr('Decision follow-up and metric basis','후속 결정 및 지표 근거'))
+        textbox(sl,.67,1.67,12,.62,c['reasoning'],15)
+        table(sl,.67,2.40,5.55,3.65,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.5,2.05],14)
+        textbox(sl,6.48,2.40,6.05,.55,c['owner']+' | '+c['due'],14,True,BLUE)
+        textbox(sl,6.48,3.02,6.05,1.1,c['action'],15)
+        textbox(sl,6.48,4.25,6.05,1.55,c['closure'],14)
+        textbox(sl,.67,6.13,12,.59,c['limits'],12,color=GRAY)
+        textbox(sl,.67,6.76,12,.20,c['source'],9,color=GRAY)
+        p.save(path);return
     sl=page(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'))
     textbox(sl,.67,1.68,6.1,.4,tr('Case stock and transitions (count)','Case 잔량 및 전환 (건)'),18,True)
     cd=CategoryChartData();cd.categories=c['labels'];cd.add_series(tr('Count','건수'),c['values'])
@@ -155,9 +194,12 @@ def make_ppt(c,template,path):
     textbox(sl,.67,3.9,12,.95,c['closure'],16)
     textbox(sl,.67,5.0,12,.35,tr('Limits','한계'),15,True,BLUE)
     textbox(sl,.67,5.45,12,1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
+    if style=='C':
+        sl=page(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
+        for y,item in zip((1.80,3.05,4.30,5.55),methodology(c)):textbox(sl,.67,y,12,1.1,item,16 if y<5.55 else 12)
     p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);a=p.parse_args();data=load_fixture(a.source)
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');a=p.parse_args();data=load_fixture(a.source)
     if a.profile:
         from industry_profiles import load_profiles, select_industry, append_doc, append_ppt
         profiles=load_profiles(Path(__file__).with_name('industry_profiles.json'))
@@ -166,7 +208,7 @@ def main():
     for k,d in data.items():
         assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
         for lang in ('KO','EN'):
-            c=content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'));make_ppt(c,a.template,stem.with_suffix('.pptx'))
+            c=content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
             if a.profile:
                 industry=select_industry(d,profiles,a.profile,lang);append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
     files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==24

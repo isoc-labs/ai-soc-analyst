@@ -22,10 +22,13 @@ def report_action_lines(l,v,a,lang):
     return scoped_action_lines(l,v,a,lang,LABELS[lang],action_lines)
 
 
-def report_rows(l,v):
+def report_rows(l,v,style="B"):
     if l['scope'].get('inventory_basis')=='LAB_EVENT_EXPORT':
         ob=idx(l['observations'])
         return [[d['scope_id'],str(ob[d['api_result_summary_id']]['value']['unique_events']),ob[d['api_result_summary_id']]['value']['api_result'],d['verdict']+' / '+d['outcome']+' / '+d['confidence']] for d in l['decisions'] if d['scope_type']=='ENTITY_ACTION']
+    if style!="B" and l.get("scope_contract")!="1.0":
+        dd=idx(l["decisions"])
+        return [[d["scope_id"],str(d.get("score","—")),d.get("platform_verdict","—"),d["verdict"]+" / "+d["outcome"]+" / "+d["confidence"]] for d in (dd[i] for i in v["decision_ids"]) if d["scope_type"]=="ALERT"]
     return scoped_rows(l,v,rows)
 
 
@@ -200,12 +203,31 @@ def lab_register(d,l,lang):
     return True
 
 
-def doc(l,lang,aud,logo,ev,out):
+STYLE_LABELS={'A':('Executive brief','핵심 요약형'),'B':('Operational standard','표준 운영형'),'C':('Evidence detail','상세 분석형')}
+
+def style_label(style,lang):
+    if style not in STYLE_LABELS:raise ValueError('Unsupported report style')
+    return style+' | '+STYLE_LABELS[style][lang=='KO']
+
+def brief_links(l,v,lang):
+    # Only selected claims; retain all support/contrary references, without copying source payloads.
+    for cid in v['claim_ids']:
+        c=idx(l['claims'])[cid]
+        yield cid, ('근거: ' if lang=='KO' else 'Support: ')+(', '.join(c['observation_ids']) or '—')+(' | 반증: ' if lang=='KO' else ' | Contrary: ')+(', '.join(c['contrary_ids']) or '—')
+
+def detail_claims(l,v,lang):
+    for cid in v['claim_ids']:
+        c=idx(l['claims'])[cid]
+        missing=c.get('missing',[])
+        yield cid, c['status']+' | '+('근거: ' if lang=='KO' else 'Support: ')+(', '.join(c['observation_ids']) or '—')+(' | 반증: ' if lang=='KO' else ' | Contrary: ')+(', '.join(c['contrary_ids']) or '—')+('\n미확보 근거: ' if lang=='KO' else '\nMissing discriminators: ')+('; '.join(missing) or ('별도 기재 없음' if lang=='KO' else 'None specified'))
+
+def doc(l,lang,aud,logo,ev,out,style='B'):
+    label=style_label(style,lang)
     v=l['views'][lang][aud]; lab=LABELS[lang]; s=l['scope']; d=Document(); sec=d.sections[0]
     sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.left_margin=sec.right_margin=Inches(.80);sec.top_margin=sec.bottom_margin=Inches(.80)
     p=sec.header.paragraphs[0];p.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));p.alignment=WD_ALIGN_PARAGRAPH.RIGHT
     f=sec.footer.paragraphs[0];run(f,s['case_id']+' | '+s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING | ',lang,8,False,GRAY);field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');f._p.append(field)
-    para(d,lab[aud],lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
+    para(d,lab[aud]+(' | '+label if style!='B' else ''),lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
     para(d,scope_context(l)+(f" | score {s['score']}" if s.get('score') is not None else ''),lang,10,False,GRAY,3)
     para(d,scope_line(l,lang),lang,10,False,GRAY,8)
     head(d,lab['assessment'],lang)
@@ -218,26 +240,39 @@ def doc(l,lang,aud,logo,ev,out):
         a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
     dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
     widths=[1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82]
-    editorial_table(d,dh,report_rows(l,v),lang,widths)
-    d.add_page_break()
+    editorial_table(d,dh,report_rows(l,v,style),lang,widths)
+    if style!='A':d.add_page_break()
     others=[i for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if others:head(d,lab['observed'],lang)
     for i in others:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
     head(d,'주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references',lang)
-    editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
+    if style=='A':
+        for cid,body in brief_links(l,v,lang):para(d,cid+' | '+body,lang,9,after=4)
+    else:
+        editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
     head(d,lab['actions'],lang)
     for i in v['action_ids']:
         for j,line in enumerate(report_action_lines(l,v,aa[i],lang)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
-    if aud=='analyst':
+    if style=='A':
+        for cid in v['claim_ids']:
+            missing=idx(l['claims'])[cid].get('missing',[])
+            if missing:para(d,cid+(' | 미확보: ' if lang=='KO' else ' | Missing: ')+'; '.join(missing),lang,9)
+    if style=='C':
+        head(d,'판단 근거 및 미확보 증거' if lang=='KO' else 'Assessment and missing discriminators',lang)
+        for cid,body in detail_claims(l,v,lang):para(d,cid+' | '+body,lang,10)
+    if aud=='analyst' and style=='A':
+        head(d,lab['limits'],lang)
+        for q in l['coverage']:para(d,f"{q['id']} | {q['status']} | {q['source']} | count: {q['result_count']} | {q['limitations']}",lang,9)
+    if aud=='analyst' and style!='A':
         d.add_page_break();head(d,lab['trace'],lang)
         for c in l['claims']:para(d,f"{c['id']} | {c['status']} | support: {', '.join(c['observation_ids']) or '—'} | contrary: {', '.join(c['contrary_ids']) or '—'}",lang,10)
-        if l.get('scope_contract')=='1.0':
+        if l.get('scope_contract')=='1.0' or style=='C':
             for dec in l['decisions']:
                 para(d,f"{dec['id']} | {dec['scope_type']} / {dec['scope_id']} / {dec['entity_id']} | {dec['verdict']} / {dec['outcome']} / {dec['confidence']}\nClaims: {', '.join(dec['claim_ids'])} | Effect: {dec.get('effect_claim_id','—')} | Operation: {dec.get('operation_id','—')}\n{dec['rationale']}",lang,9)
         compact=s.get('inventory_basis')=='LAB_EVENT_EXPORT' and lab_register(d,l,lang)
         for o in l['observations']:
             if compact and o['field']=='CLOUDTRAIL_DELETEGROUP':continue
-            para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}",lang,9)
+            para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}"+(f" | Capture: {o.get('capture_time')}" if style=='C' else ''),lang,9)
             if o.get('derived_from'):
                 para(d,('집계 근거: ' if lang=='KO' else 'Derived from: ')+', '.join(o['derived_from']),lang,9)
         head(d,lab['limits'],lang)
@@ -284,7 +319,8 @@ def bounded_segments(text, limit=340, units=10, budget=80):
         yield text[:cut];text=text[cut:]
 
 
-def deck(l,lang,template,ev,out):
+def deck(l,lang,template,ev,out,style='B'):
+    label=style_label(style,lang)
     v=l['views'][lang]['executive'];lab=LABELS[lang];s=l['scope'];p=Presentation(template)
     for sid in list(p.slides._sldIdLst):p.part.drop_rel(sid.rId);p.slides._sldIdLst.remove(sid)
     layout=next(x for x in p.slide_layouts if x.name=='SC Blank')
@@ -296,7 +332,7 @@ def deck(l,lang,template,ev,out):
             para_obj=f.paragraphs[0] if j==0 else f.add_paragraph();para_obj.space_before=P(0);para_obj.space_after=P(0);para_obj.line_spacing=P(size*1.25);r=para_obj.add_run();r.text=line;r.font.name=font(lang);r.font.size=P(size);r.font.bold=bold;r.font.color.rgb=C.from_string(color)
             ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
     def new(t):
-        sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,meta(l),12,False,GRAY);return sl
+        sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,meta(l)+(' | '+label if style!='B' else ''),12,False,GRAY);return sl
     def groups(t,blocks):
         # Group short related text; long blocks are split into bounded pages.
         pages=[];page=[];cost=0
@@ -341,7 +377,7 @@ def deck(l,lang,template,ev,out):
         else:groups(lab['actions'],[(aid,'\n'.join(parts))])
     for aid in v['priority_action_ids']:action_slide(aid)
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
-    rs=report_rows(l,v)
+    rs=report_rows(l,v,style)
     dt,dh=decision_table_labels(l,lang,lab)
     combine=bool(s.get('inventory_basis')=='LAB_EVENT_EXPORT' and len(rs)<=3 and len(other)==1 and line_cost(other[0][1],80)<=4)
     if other and not combine:groups(lab['observed'],other)
@@ -372,7 +408,14 @@ def deck(l,lang,template,ev,out):
     # existing lossless segmented-text fallback, never truncate or shrink.
     def fits(row):
         return all(line_cost(value,budget)<=3 for value,budget in zip(row,(16,10,36,54)))
-    if refs and all(fits(row) for row in refs):
+    if style=='A':
+        blocks=[]
+        for cid,body in brief_links(l,v,lang):
+            missing=idx(l['claims'])[cid].get('missing',[])
+            if missing:body+=('\n미확보: ' if lang=='KO' else '\nMissing: ')+'; '.join(missing)
+            blocks.append((cid,body))
+        groups(ref_title,blocks)
+    elif refs and all(fits(row) for row in refs):
         headers=['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time']
         pages=[refs[i:i+7] for i in range(0,len(refs),7)]
         for n,chunk in enumerate(pages,1):
@@ -389,6 +432,7 @@ def deck(l,lang,template,ev,out):
                     ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
     elif refs:
         groups(ref_title,[(row[0]+' / '+row[1],row[2]+' | '+row[3]) for row in refs])
+    if style=='C':groups('판단 근거 및 미확보 증거' if lang=='KO' else 'Assessment and missing discriminators',list(detail_claims(l,v,lang)))
     for i in v['action_ids']:
         if i not in v['priority_action_ids']:action_slide(i)
     for eid in v['evidence_ids']:
@@ -402,12 +446,12 @@ def deck(l,lang,template,ev,out):
 
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('ledger',type=Path);a.add_argument('--validator',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--logos',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('ledger',type=Path);a.add_argument('--validator',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--logos',type=Path,required=True);a.add_argument('--output',type=Path,required=True);a.add_argument('--style',choices=['A','B','C'],default='B');q=a.parse_args()
     validate(q.ledger,q.validator);l=json.loads(q.ledger.read_text(encoding='utf-8'));ev=prepare(l,q.ledger.parent)
     with zipfile.ZipFile(q.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     q.output.mkdir(parents=True,exist_ok=False)
     for lang in ('KO','EN'):
-        for aud in ('customer','analyst'):doc(l,lang,aud,logo,ev,q.output)
-        deck(l,lang,q.template,ev,q.output)
+        for aud in ('customer','analyst'):doc(l,lang,aud,logo,ev,q.output,style=q.style)
+        deck(l,lang,q.template,ev,q.output,style=q.style)
     hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(q.output.iterdir())};(q.output/'output_sha256.json').write_text(json.dumps(hashes,indent=2)+'\n')
 if __name__=='__main__':main()

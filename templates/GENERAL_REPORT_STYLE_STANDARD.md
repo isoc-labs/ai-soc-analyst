@@ -40,3 +40,7 @@ Acceptance: first redesign a filled B-style Case and Monthly reference in both l
 
 ## Canonical B case/event presentation review
 See evaluation/COMPETITOR_B_BRANDED_REVIEW_03.md: decision-led bilingual headline with claim references; preserve required mixed-scope title, scope and uncertainty; place disposition and prioritized decision on first page, consolidate actions with owner/closure/escalation, compact repetitive supported event registers without losing source references and use full fallback otherwise. Corporate master/logo direct render demonstrated on lab and fictional cases; no independent or full-size approval. B Monthly, A/C and actual authorized case remain to qualify. Preserve exactly A/B/C.
+
+
+## Canonical explicit selection
+Existing render_evidence.py and render_periodic.py now accept --style A|B|C, B default. A preserves all material selected claim/action/decision references in compact form; C adds source/discriminator lineage within existing authorized audience scope. Periodic A shows exact denominators and unknowns; C adds methodology and missing-source verification, not fictitious records. See evaluation/CANONICAL_AC_STYLE_REVIEW_05.md for actual corporate A/C render results and limitations. No fixed page limit or expanded audience authorization. Actual periodic data intake and independent visual/semantic approval pending.
