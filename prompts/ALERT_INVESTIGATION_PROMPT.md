@@ -20,3 +20,6 @@ Apply K-043–044. Preserve missing endpoint and clock fields; verify packet/rec
 
 ## Workflow disposition and collection coverage v0.7
 Apply K-046–049 in knowledge/cards/REPORT_METHOD_RULES_09.md. Record workflow disposition, detector verdict, exact individual control action, independent verdict and outcome separately. An unprocessed event is not verified benign; a denied event is not by itself malicious or proof of full containment. Check whether the relevant integration is collecting the required source and time scope even when health is OK. Preserve source score/confidence separately from independently supported analyst confidence.
+
+## Evidence sufficiency v0.8
+Apply K-050–055. A source log that merely repeats an alert title and a generic correlated-alert message do not establish independent corroboration. Verify underlying fields and provenance. For privileged containers, distinguish config/admission/runtime/effect and authorization; for log changes, distinguish actual audit change, forwarding coverage, approval and inferred intent. Do not transfer a case label to each alert or infer attack outcome from category/ATT&CK mapping.
