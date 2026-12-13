@@ -8,3 +8,9 @@ Original analyst/playbooks retained byte-identically. Load this supplement with 
 | PB-09/10 malware/process | File or process artifact | actual process, runtime behavior, file provenance, endpoint effects | Capability not automatically observed effect; legitimate filename not authorization. |
 | PB-13 cloud | Actor, operation, resource and result | IAM grant/denial, independent resource state/access, workload principal, session and audit | Per-resource outcomes, partial success, least necessary recommendations; residual token and workload checks. |
 For all: identify original event vs derived alert, preserve clocks, record counterevidence and exact source/query coverage. Where data missing, identify owner and decisive next check. Escalation decision must reconcile outcome and uncertainty. Never execute response.
+
+## Targeted deployment, scanner and persistence contrast (K-038–041)
+- Deployment: link exact management job/package, target host, approved change and time window to installer/process and service creation. Known parent alone is not approval. For scanner-like authentication failures, verify scanner inventory, owner, source identity, target scope and schedule. Recommend narrowly scoped tuning only after review and regression; no changes in this workflow.
+- Credential access: distinguish store/key read, extraction, disclosure and reuse. Identify affected credentials only as supported; report potential exposure separately. Scope protective review to observed entities.
+- Persistence: verify task definition/action, binary identity and signature, authorization, run history and observed effect independently. Creation alone establishes no execution or sustained access.
+- Unresolved monitoring: give the exact missing discriminator, responsible role, time/target scope of next query, and evidence that would change priority or trigger escalation. Do not force a hidden source label.
