@@ -24,3 +24,6 @@ Apply K-043–049. Reject invented endpoint/time for decoder alerts, reversed au
 
 ## Research v1.0
 Apply K-050–055. Reject false multi-source corroboration based on copied titles, privileged-pod-as-escape claims, unsupported log-clearing intent, attack outcome from category alone, evidence-row-as-incident counts and per-alert verdict inherited from case grade. Verify queue scope, independent urgency rationale and full eligible denominator before reporting prioritization metrics. RW-33–38 authored, independent evaluation pending. Ten authored worked examples pass structural validation; do not label them human-reviewed gold.
+
+## Mixed-scope and raw Bench follow-up
+For new multi-entity reports verify scope_contract 1.0, explicit scoped effect linkage and aggregate uncertainty. Reject omitted action rationale, view-level owner/criterion overrides or local confirmed compromise hidden by an aggregate unknown title. Exact Bench corpus audit found all 120 rows using generic evidence patterns, with 18/18 test and 18/18 validation rows sharing train name-families. Use this corpus for development only, not independent heldout accuracy. See research/SOC_AGENT_BENCH_PINNED_REVIEW_02.md. Structural Office tests do not establish visual or semantic acceptance.
