@@ -5,3 +5,6 @@ Return one case-level decision, all alert dispositions, impacted vs potentially 
 
 ## Research-driven requirements v0.2
 Apply K-008/K-009/K-010/K-014: preserve independent incident hypotheses; separate confirmed, related, potential and unassessed entity scope. Log source/coverage and clocks. Require causal evidence beyond shared case membership, timestamp and address; report actual relations with evidence IDs.
+
+## Partial inventory and record identity
+Apply K-059/060. Validate pagination, tenant/case scope and key uniqueness before alert accounting. Observed count is a lower bound until inventory completeness is independently established. When expected total is unavailable, report that limitation and obtain complete inventory; do not fill expected_total with retrieved count or fabricate missing records. A repeated incident label is not each alert's independent verdict. Blank vendor action fields are unprovided.
