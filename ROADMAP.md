@@ -53,3 +53,7 @@ Eight editable KO/EN Word/PPT fictional Case and Monthly references generated on
 
 ## B-style canonical integration QA 02
 Existing evidence and periodic generators improved without a duplicate renderer. 25/25 final Python methods PASS (9 Case/16 periodic), Node ledger validation 21/21 mutation rejects, neutral 6 mixed Case and 24 six-cadence KO/EN Word/PPT outputs structurally tested; editable chart and SLA/Case table values exact. See evaluation/COMPETITOR_B_CANONICAL_INTEGRATION_02.md. Periodic CLI remains fictional hash-pinned; actual-data admission, explicit A/C selector, full-size corporate render, independent semantic/design acceptance and brand Skill retrieval pending. Remote renderer tools unavailable on PATH; no new visual approval. PoC-APAC MCP-12 and independent evaluation gates unchanged. No Reach modifications.
+
+
+## GUIDE candidate inventory continuation 02
+Existing 60 candidate groups: exact pinned source prefix expanded 16 to 64 MiB (255,863 complete rows, 2,937 scoped rows), distinct scoped Alert IDs 675→2,267 (+1,592 across 29 groups), all prior sets retained. Full export inventory unknown; qualified independent gold still 0. See research/GUIDE_V2_PREFIX_REVIEW_02.md and GUIDE_CANDIDATE_SCOPE_EXTENSION_02.json. Continue from byte 67108864, not a repeat prefix fetch. No evidence or labels changed, no new candidate admissions.

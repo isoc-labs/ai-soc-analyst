@@ -1,0 +1,20 @@
+{
+  "source_version": 2,
+  "etag": "879da214668cae6bd1b258f527d39813",
+  "source_total_bytes": 1087963831,
+  "prefix_bytes": 67108864,
+  "prefix_sha256": "67d6a5721d6b4c142d8b67e9d1494a513d3e6ed605bfacc07bb11688dcf9c10c",
+  "range_start": 16777216,
+  "range_end": 67108863,
+  "range_sha256": "2f4d4ce21e5f06828601f827e2b6020fbd28887b4bae9208cdaf3a9f6bf80166",
+  "complete_rows": 255863,
+  "scoped_rows": 2937,
+  "candidate_groups": 60,
+  "prior_16MiB_distinct_alerts": 675,
+  "current_distinct_alerts": 2267,
+  "additional_distinct_alerts": 1592,
+  "expanded_groups": 29,
+  "max_additional_alerts": 413,
+  "full_inventory_verified": false,
+  "qualified_heldout": 0
+}
