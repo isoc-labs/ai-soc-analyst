@@ -20,9 +20,9 @@ Next: obtain remaining source evidence (Bench and Traces pinned originals verifi
 | R01 public reporting research | PARTIAL | 11 source records reviewed at differing depths; raw bytes/revision and reuse rights not established; vendor PDF screenshot failed, complete Rapid7 linked sample and weekly/QBR detail failed; obtain actual complete half-year report if accessible |
 | R02 persona/cadence design | DRAFT | 6 personas × 6 cadence modules authored; customer contract/owner review |
 | R03 metric standard | DRAFT | definitions, population, coverage, aggregation and QA drafted; map actual DP fields and independent validation |
-| R04/R05 period templates | DRAFT | six cadence section orders; complete filled daily/weekly/quarterly/half-year/annual examples pending |
+| R04/R05 period templates | DRAFT | six cadence section orders; six concise fictional bilingual filled cadence modules and nested rollup fixture added; complete rendered reports pending |
 | R06/R07 MSSP and executive reporting | DRAFT | role modules and one fictional monthly example; multi-tenant and executive scenarios pending |
 | R08 industry profile | NOT RUN | industry-specific requirements and overrides |
 | R09 Office templates | NOT RUN | actual bilingual Word/PPT renders, corporate master private |
-| R10–R12 actual-data/QA/integration | PARTIAL | four files committed and readback; 12/12 authored arithmetic/structure checks in JS runtime (not independent tests); live period queries, tenant isolation, actual rendered reports and human review pending |
+| R10–R12 actual-data/QA/integration | PARTIAL | six periodic files committed and readback; 12/12 initial arithmetic/structure, 24/24 nested fixture and 19/19 readback rollup/sample checks in JS runtime (not independent tests); live period queries, tenant isolation, actual rendered reports and human review pending |
 See research/PERIODIC_REPORT_SOURCE_REVIEW_01.md, templates/PERIODIC_REPORT_STANDARD.md, prompts/PERIODIC_REPORT_PROMPT.md, examples/PERIODIC_REPORT_WORKED_EXAMPLE.md. Keep parallel to existing P0–P8; no private data, vendor originals or Reach changes.
