@@ -11,3 +11,6 @@ Latest confirmed app denial was repeated via same registered site and Case navig
 
 ## Continuation observation (2026-12-13)
 Normal supported retry: authenticated ready, Case overview/content and expanded metadata of all three associated alert rows returned OK. Subsequent alert link open returned OUTCOME_UNVERIFIED, reason credential_isolation_unavailable, effect dispatched (outer INVALID_ARGUMENT). This is partial recovery, not closure of MCP-01/02. No alternate path used and no original source pivots obtained. Keep approved demo investigation PARTIAL; verify actual navigation and observation after a corrected candidate.
+
+## Subsequent continuation
+Previously blocked original-record link succeeded through normal navigation and observation; bounded query returned zero, two screenshot digests matched. Next resume original search readable, navigation back to Case HTTP 200 then observe FORBIDDEN credential_isolation unavailable (outer INVALID_ARGUMENT). MCP-01/02 remain intermittent and OPEN; successful zero-result search is not proof of no attack. No bypass or changes to Reach.
