@@ -1,0 +1,352 @@
+{
+  "version": "1.0",
+  "status": "DRAFT_AUTHOR_ONLY",
+  "sources": {
+    "CSF": {
+      "url": "https://csrc.nist.gov/pubs/sp/1301/final",
+      "basis": "Organizational profiles distinguish current and target posture; common tailoring principle."
+    },
+    "FIN": {
+      "url": "https://www.ffiec.gov/news/press-releases/2021/pr-06-30",
+      "basis": "US examiner guidance announcement emphasizes secure resilient financial services; not universal regulation."
+    },
+    "GOV": {
+      "url": "https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final",
+      "basis": "Sector-neutral risk communication applicable to government mission objectives."
+    },
+    "MED": {
+      "url": "https://hhscyber.hhs.gov/cybersecurity-performance-goals.html",
+      "basis": "Voluntary healthcare goals emphasize patient safety, data protection and preparedness."
+    },
+    "OT": {
+      "url": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "basis": "Final Rev 3 addresses OT performance, reliability and safety. Rev 4 draft not normative."
+    },
+    "IT": {
+      "url": "https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final",
+      "basis": "Sector-neutral risk outcomes; IT-specific items below are authored adaptations."
+    }
+  },
+  "profiles": [
+    {
+      "id": "FINANCE",
+      "sources": [
+        "CSF",
+        "FIN"
+      ],
+      "focus": {
+        "KO": "금융 서비스 연속성 및 거래 무결성",
+        "EN": "Financial service continuity and transaction integrity"
+      },
+      "items": [
+        {
+          "id": "FIN-01",
+          "metric_question": "SERVICE_CONTINUITY",
+          "role_id": "PAYMENT_SERVICE_OWNER",
+          "label": {
+            "KO": "서비스 중단 및 거래 처리 지연",
+            "EN": "Service outage and transaction delay"
+          },
+          "required_evidence": {
+            "KO": "거래 처리 결과, 서비스 가용성, 운영 장애 기록",
+            "EN": "Transaction outcomes, availability, operations incident records"
+          },
+          "review_request": {
+            "KO": "실제 서비스 영향과 복구 상태를 확인",
+            "EN": "Verify actual service impact and recovery state"
+          }
+        },
+        {
+          "id": "FIN-02",
+          "metric_question": "TRANSACTION_INTEGRITY",
+          "role_id": "FRAUD_RISK_OWNER",
+          "label": {
+            "KO": "비인가 거래 및 계정 악용",
+            "EN": "Unauthorized transactions and account abuse"
+          },
+          "required_evidence": {
+            "KO": "거래 ID, 인증 세션, 승인·원장 대조 자료",
+            "EN": "Transaction IDs, authentication sessions, approval and ledger reconciliation"
+          },
+          "review_request": {
+            "KO": "거래 무결성과 인증 범위를 대조",
+            "EN": "Reconcile transaction integrity and authentication scope"
+          }
+        },
+        {
+          "id": "FIN-03",
+          "metric_question": "DATA_EXPOSURE",
+          "role_id": "PRIVACY_RISK_OWNER",
+          "label": {
+            "KO": "고객정보 접근 및 유출",
+            "EN": "Customer data access and disclosure"
+          },
+          "required_evidence": {
+            "KO": "데이터 분류, 조회·전송 결과, 대상 및 범위",
+            "EN": "Data classification, access and transfer results, recipients and scope"
+          },
+          "review_request": {
+            "KO": "확인된 접근과 실제 유출을 분리",
+            "EN": "Distinguish verified access from actual disclosure"
+          }
+        }
+      ]
+    },
+    {
+      "id": "PUBLIC",
+      "sources": [
+        "CSF",
+        "GOV"
+      ],
+      "focus": {
+        "KO": "공공 서비스 연속성 및 행정정보 보호",
+        "EN": "Public service continuity and government information protection"
+      },
+      "items": [
+        {
+          "id": "PUB-01",
+          "metric_question": "MISSION_CONTINUITY",
+          "role_id": "PUBLIC_SERVICE_OWNER",
+          "label": {
+            "KO": "민원·필수 행정 서비스 영향",
+            "EN": "Citizen and essential government service impact"
+          },
+          "required_evidence": {
+            "KO": "업무 서비스 목록, 장애 기록, 대체 서비스 운영 결과",
+            "EN": "Service inventory, outage records, alternate-service results"
+          },
+          "review_request": {
+            "KO": "영향받은 서비스와 대체 절차를 확인",
+            "EN": "Verify affected services and continuity options"
+          }
+        },
+        {
+          "id": "PUB-02",
+          "metric_question": "PRIVILEGED_ACCESS",
+          "role_id": "IDENTITY_OWNER",
+          "label": {
+            "KO": "행정 시스템 권한 악용",
+            "EN": "Privileged government system access"
+          },
+          "required_evidence": {
+            "KO": "권한 부여 이력, 인증 세션, 변경 감사 로그",
+            "EN": "Entitlement history, authentication sessions, change audit logs"
+          },
+          "review_request": {
+            "KO": "정당한 권한과 비인가 행위를 대조",
+            "EN": "Reconcile authorized privileges and unauthorized activity"
+          }
+        },
+        {
+          "id": "PUB-03",
+          "metric_question": "DATA_EXPOSURE",
+          "role_id": "INFORMATION_OWNER",
+          "label": {
+            "KO": "행정정보 접근 및 공개 범위",
+            "EN": "Government information access and disclosure"
+          },
+          "required_evidence": {
+            "KO": "정보 분류, 접근·전송 기록, 승인 범위",
+            "EN": "Information classification, access and transfer records, approval scope"
+          },
+          "review_request": {
+            "KO": "정보 영향 범위와 보고 책임자를 확인",
+            "EN": "Verify information impact scope and reporting owner"
+          }
+        }
+      ]
+    },
+    {
+      "id": "HEALTHCARE",
+      "sources": [
+        "CSF",
+        "MED"
+      ],
+      "focus": {
+        "KO": "환자 안전과 진료 연속성",
+        "EN": "Patient safety and continuity of care"
+      },
+      "items": [
+        {
+          "id": "MED-01",
+          "metric_question": "CARE_CONTINUITY",
+          "role_id": "CLINICAL_OPERATIONS_OWNER",
+          "label": {
+            "KO": "진료 및 핵심 임상 서비스 장애",
+            "EN": "Care and critical clinical service disruption"
+          },
+          "required_evidence": {
+            "KO": "임상 서비스 장애 기록, 대체 진료 절차, 임상 책임자 확인",
+            "EN": "Clinical outage records, downtime procedures, clinical owner confirmation"
+          },
+          "review_request": {
+            "KO": "진료 영향 및 안전한 대체 절차를 확인",
+            "EN": "Verify care impact and safe continuity procedures"
+          }
+        },
+        {
+          "id": "MED-02",
+          "metric_question": "DEVICE_SAFETY",
+          "role_id": "CLINICAL_ENGINEERING_OWNER",
+          "label": {
+            "KO": "의료기기 통신 및 기능 이상",
+            "EN": "Medical device communication and functional anomalies"
+          },
+          "required_evidence": {
+            "KO": "기기 자산·기능 상태, 제조사 지원, 임상 승인 기록",
+            "EN": "Device inventory and functional state, vendor support, clinical approvals"
+          },
+          "review_request": {
+            "KO": "격리 권고 전 임상 안전성을 검토",
+            "EN": "Review clinical safety before recommending isolation"
+          }
+        },
+        {
+          "id": "MED-03",
+          "metric_question": "DATA_EXPOSURE",
+          "role_id": "PRIVACY_OWNER",
+          "label": {
+            "KO": "환자정보 접근·전송 범위",
+            "EN": "Patient information access and transfer scope"
+          },
+          "required_evidence": {
+            "KO": "정보 분류, 원본 접근·전송 감사 기록",
+            "EN": "Information classification and original access/transfer audit records"
+          },
+          "review_request": {
+            "KO": "실제 정보 노출 여부와 범위를 검토",
+            "EN": "Review actual information exposure and scope"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MANUFACTURING",
+      "sources": [
+        "CSF",
+        "OT"
+      ],
+      "focus": {
+        "KO": "생산 연속성 및 OT 공정 안전",
+        "EN": "Production continuity and OT process safety"
+      },
+      "items": [
+        {
+          "id": "OT-01",
+          "metric_question": "PROCESS_SAFETY",
+          "role_id": "OT_SAFETY_OWNER",
+          "label": {
+            "KO": "제어 명령과 공정 상태 변화",
+            "EN": "Control commands and process state changes"
+          },
+          "required_evidence": {
+            "KO": "제어기 감사 기록, 공정 값, 변경 승인, 운영자 확인",
+            "EN": "Controller audit, process values, change approval, operator confirmation"
+          },
+          "review_request": {
+            "KO": "공정 영향을 안전 담당자와 검증",
+            "EN": "Verify process impact with the safety owner"
+          }
+        },
+        {
+          "id": "OT-02",
+          "metric_question": "PRODUCTION_CONTINUITY",
+          "role_id": "PLANT_OPERATIONS_OWNER",
+          "label": {
+            "KO": "생산 중단 및 품질 영향",
+            "EN": "Production downtime and quality impact"
+          },
+          "required_evidence": {
+            "KO": "생산 이력, 장애 시간, 품질 및 복구 확인",
+            "EN": "Production history, downtime, quality and recovery verification"
+          },
+          "review_request": {
+            "KO": "실제 생산 영향과 복구 조건을 확인",
+            "EN": "Verify actual production impact and recovery criteria"
+          }
+        },
+        {
+          "id": "OT-03",
+          "metric_question": "REMOTE_ACCESS",
+          "role_id": "OT_NETWORK_OWNER",
+          "label": {
+            "KO": "IT-OT 경계와 외부 유지보수 접근",
+            "EN": "IT/OT boundary and external maintenance access"
+          },
+          "required_evidence": {
+            "KO": "세션 경로, 점프호스트, 승인 작업 및 대상 자산",
+            "EN": "Session path, jump host, approved job and target assets"
+          },
+          "review_request": {
+            "KO": "승인 범위와 실제 세션을 대조",
+            "EN": "Reconcile approved scope with actual sessions"
+          }
+        }
+      ]
+    },
+    {
+      "id": "IT",
+      "sources": [
+        "CSF",
+        "IT"
+      ],
+      "focus": {
+        "KO": "디지털 서비스 가용성 및 개발·클라우드 무결성",
+        "EN": "Digital service availability and development/cloud integrity"
+      },
+      "items": [
+        {
+          "id": "IT-01",
+          "metric_question": "SERVICE_CONTINUITY",
+          "role_id": "SRE_OWNER",
+          "label": {
+            "KO": "API 및 서비스 가용성",
+            "EN": "API and service availability"
+          },
+          "required_evidence": {
+            "KO": "요청 결과, 오류율, 서비스 상태와 시간 범위",
+            "EN": "Request outcomes, error rates, service status and time scope"
+          },
+          "review_request": {
+            "KO": "실제 서비스 영향과 복구 상태를 확인",
+            "EN": "Verify actual service impact and recovery state"
+          }
+        },
+        {
+          "id": "IT-02",
+          "metric_question": "CLOUD_IDENTITY",
+          "role_id": "CLOUD_SECURITY_OWNER",
+          "label": {
+            "KO": "클라우드 권한·토큰 사용",
+            "EN": "Cloud privilege and token usage"
+          },
+          "required_evidence": {
+            "KO": "ID·세션·API 감사 로그, 권한 변경 승인",
+            "EN": "Identity, session and API audit logs, entitlement change approval"
+          },
+          "review_request": {
+            "KO": "토큰 사용과 비인가 권한 효과를 구분",
+            "EN": "Distinguish token usage from unauthorized privilege effects"
+          }
+        },
+        {
+          "id": "IT-03",
+          "metric_question": "SUPPLY_CHAIN",
+          "role_id": "DEVSECOPS_OWNER",
+          "label": {
+            "KO": "빌드·배포 및 의존성 무결성",
+            "EN": "Build, deployment and dependency integrity"
+          },
+          "required_evidence": {
+            "KO": "빌드 provenance, 아티팩트 해시, 배포 승인, 실행 기록",
+            "EN": "Build provenance, artifact hashes, deployment approval, execution records"
+          },
+          "review_request": {
+            "KO": "승인 빌드와 실제 배포를 대조",
+            "EN": "Reconcile approved build with actual deployment"
+          }
+        }
+      ]
+    }
+  ]
+}
