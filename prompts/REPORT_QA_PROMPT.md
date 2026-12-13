@@ -30,3 +30,6 @@ For new multi-entity reports verify scope_contract 1.0, explicit scoped effect l
 
 ## Full Traces and GUIDE source verification v1.1
 Apply K-056–058. Check that evaluation parses actual final emitted prediction instead of top-level metadata; Traces top-level verdict matches hidden author truth in 10,000/10,000 but final differs in 1,502/10,000. Structural trace/evidence-ID consistency is not semantic entailment or independent accuracy. Reject unsupported credential mechanism or compromise claims and monitor recommendations without owner/window/trigger. Do not turn GUIDE's verified top-20 rank list into full queue recall or risk calibration. RW-39–41 authored, independent execution pending.
+
+## GUIDE original prefix follow-up v1.2
+Apply K-059/060. Reject unsupported unique-evidence-key assumptions, unscoped incident joins, repeated incident grades as independent alert evidence, and 100% accounting with unknown denominator. GUIDE versioned first 4 MiB: 15,987 rows, 9,676 org/incident pairs, 9,562 unscoped IncidentId values, 14,593 scoped alerts. Id repeated per incident in this prefix. 60 candidate pairs verified in separate private observable/evaluator files but all quarantine, zero independent heldout. Do not interpret blank action/verdict fields as absence. RW-42/43 authored, independent execution pending.
