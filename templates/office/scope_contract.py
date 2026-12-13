@@ -22,6 +22,8 @@ def validate_scope_contract(ledger):
         req(all(token(row.get('id')) for row in rows), 'Invalid canonical ' + name + ' ID')
         req(len({row['id'] for row in rows}) == len(rows), 'Duplicate canonical ' + name + ' ID')
         return {row['id']: row for row in rows}
+    # Required investigation coverage is distinct from alert inventory accounting.
+    req(not any(q['status'] == 'NOT_PERFORMED' for q in ledger['coverage']) or ledger['scope']['status'] == 'PARTIAL', 'Unperformed coverage requires PARTIAL')
     entities, obs, claims, decisions, actions = [index(name) for name in ('entities', 'observations', 'claims', 'decisions', 'actions')]
     case = next(d for d in decisions.values() if d['scope_type'] == 'CASE')
     local = [d for d in decisions.values() if d['scope_type'] != 'CASE']
