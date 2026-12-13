@@ -16,3 +16,7 @@ Freeze authoritative case scope, snapshot and complete available alert/record in
 
 ## Source-assertion-only development result
 Keep projected publisher fields distinct from original evidence and real incident scope. Actual two-chunk development review reconciled 7 exported alerts/153 rows into canonical ledger and neutral Office reports; outcome inconclusive because original identifiers/events/effect absent. Preserve competing hypotheses, row vs unique entity counts and discriminating evidence requests. Evaluate each new case on its evidence rather than copying the verdict. See evaluation/GUIDE_OBSERVABLE_INVESTIGATION_06.md.
+
+
+## Event-only comparative development source
+Do not fabricate alert IDs or a platform case from a source-format log export with no alert inventory. Count source rows, unique event identities and repeated rows separately. Bind derived counts to exact source events and preserve missing target/identity and query scope. Separate recorded API result, independent state, authorization, security effect and incident disposition. For the limited lab CloudTrail adapter, compare result cohorts without assuming that a failed request proves protection or an error-free response proves compromise. Use explicit source and evidence limitations and recommend only authorized read-only follow-up. See evaluation/CLOUDTRAIL_COMPARATIVE_LEDGER_09.md.

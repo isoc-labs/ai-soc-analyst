@@ -54,3 +54,6 @@ Four additional author-investigated GUIDE candidates (11 alerts/869 rows); cumul
 
 ## Original telemetry contrast 08
 Two pinned Splunk attack-range CloudTrail exports verified against Git LFS hashes. Development-only because expected source path labels exposed; 135 unique events across 143 rows, no independent resource-state or incident adjudication. Zero key overlap is not family independence. TII archive contains zero PCAP; CIC warning not accepted as evidence. No new heldout admissions, qualified 0. See research/ORIGINAL_TELEMETRY_QUALIFICATION_08.md.
+
+## CloudTrail comparative ledger 09
+Actual two lab event cohorts reviewed in comparative development ledger, 143 source rows/135 unique events; no supplied alert inventory, no independently authenticated original state or authorization, three inconclusive decisions. Exposed source group labels remain development-only, not gold. Six neutral reports checked structurally; independent adjudication and visual acceptance pending. Qualified heldout 0. See CLOUDTRAIL_COMPARATIVE_LEDGER_09.md.

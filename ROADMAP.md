@@ -81,3 +81,7 @@ Four additional actual author investigations, 11 export alerts/869 rows/10 chunk
 
 ## Original telemetry qualification 08
 SIABench pinned links verified: CIC warning HTML, TII ZIP actual 124,517 bytes/150 JSON/zero PCAP, no packet acquisition. Original TII v5 declared CC BY-SA 4.0. Two pinned Splunk CloudTrail lab exports acquired, publisher Git LFS hash/size 2/2 match; 143 rows/135 unique events, 8 exact duplicates, 50 explicit failure/rejection, 85 no error recorded, all null responseElements. 5/5 audit regressions. API result not independent resource state or compromise; development-only, heldout 0. Next original-format comparative ledger/report with authorization/effect discriminators, distinct original telemetry and human evaluation; branded QA pending. See research/ORIGINAL_TELEMETRY_QUALIFICATION_08.md. No source repeat or live actions.
+
+
+## Lab event comparative ledger 09
+Actual pinned CloudTrail comparison integrated without fake alerts: 143 rows/135 unique events/8 duplicates, 50 explicit errors and 85 no error recorded; 137 observations, 6 claims, 3 decisions, 1 action and six views. LAB_EVENT_EXPORT narrow contract and renderer; 8/8 research Python, 9/9 Office, Node new 12 negative plus positive, 6/6 neutral report hash/XML checks. No original authentication/state/authorization, independent adjudication or visual approval. Qualified heldout 0. Next distinct packet/original-state evidence, independent qualification and branded A/B/C QA. See evaluation/CLOUDTRAIL_COMPARATIVE_LEDGER_09.md. No repeat source audit or live actions.
