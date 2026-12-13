@@ -1,0 +1,30 @@
+# General report style standard v1.0
+Status: owner-directed scope; editable fictional reference modules prepared, actual-data and independent acceptance pending.
+
+## Owner decision
+Stop expansion of industry-specific submission templates. Retain the already implemented sector profiles and tests as optional research/extension assets; do not delete them, make them default, or multiply the standard catalog. Offer exactly three general-purpose report presentation styles for each report type. Select one style based on customer preference, regardless of sector. B is the default.
+
+| ID | Style (EN / KO) | Customer preference | Required structure |
+|---|---|---|---|
+| A | Executive brief / 핵심 요약형 | Decision and escalation focused | Lead with what happened, scope and outcome, why action is needed, decision, owner/timing, compact key facts, limits and closure criteria. |
+| B | Operational standard / 표준 운영형 | General operational reporting | Balanced conclusion, verified metric/assessment table, operational status, prioritized action and owner, review timing, limits, source basis and closure criteria. |
+| C | Evidence detail / 상세 분석형 | Technical, SOC analyst or audit review | Lead with conclusion and scope; include record-level evidence and claim linkage, coverage and alternative hypotheses as applicable, detailed investigation, actions and verification criteria. |
+
+## Report modules (same three styles for each)
+| Module | Body emphasis |
+|---|---|
+| 01 Case investigation | All associated Alert accounting, scoped verdict/outcome, impact and uncertainty, evidence and response |
+| 02 Alert triage | Detection reason, observation, independent verdict, additional investigation and Case escalation |
+| 03 Daily | New/changed cases, open items, urgent action and shift handover |
+| 04 Weekly | Recurrence, backlog, owner assignment and next-week plan |
+| 05 Monthly | Service scope, incidents, SLA, verified trends and improvement requests |
+| 06 Quarterly | Risk and control evidence, residual risk, decisions and next-quarter priorities |
+| 07 Half-year | Objective progress, recurring risks, improvements and resource adjustments |
+| 08 Annual | Strategic outcomes, risk and control effectiveness, investment and next-year priorities |
+
+Language (KO/EN), output format (Word/PPT), audience and service scope are request parameters, not additional styles. This catalog supersedes expansion of industry-default choices; the persona and cadence standards still govern content. Retain one verified Facts Ledger for all variants. Never change tenant, inventory, source timestamps, verdict, outcome, confidence, impact, coverage, numerical values or action semantics because of a selected style. Material uncertainty, source scope and response state must be visible even in A. Unsupported figures stay unknown, not zero; no invented trend, baseline, business impact, SLA target or compliance. Customer-facing labels are readable; internal identifiers remain traceable in appendices/notes. Do not force a fixed page count or hide material evidence to meet the style.
+
+## Reference artifact and qualification
+Private editable template package prepared in this chat: three style folders, each with KO/EN Word and PPT collections, eight modules in each collection. A/B have one sample slide per module; C has evidence and response/verification slides per module. All examples use the fictional SYN-FS-04 case from examples/WORKED_FEW_SHOT_CASES_01.json and existing exact synthetic periodic rollup fixture from examples/periodic/ROLLUP_VALIDATED_RESULTS.json. Actual private brand master and logos used; no corporate binary, customer evidence or private report uploaded to public Git. Twelve Office files were generated and reopened, ZIP integrity and per-file SHA-256 manifest checks passed, all 48 Word pages and 64 PPT slides rendered after revision. Visual montage and selected detailed checks only; independent human acceptance and full-size comprehensive review pending. These are editable sample modules, not a validated live-data renderer or approved customer output. Use actual validated data and review before submitting. No live MCP query or response performed in this task.
+
+User selection examples: Case / A / KO / Word; Monthly / B / EN / PPT; Alert / C / KO / Word. Use the same three styles rather than creating another template by customer industry.
