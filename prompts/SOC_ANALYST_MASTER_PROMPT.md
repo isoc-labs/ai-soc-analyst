@@ -54,3 +54,7 @@ Load K-056–058 in knowledge/cards/REPORT_METHOD_RULES_11.md. Use the actual fi
 
 ## Identifier grain and partial inventory v1.4
 Load K-059/060 from knowledge/cards/REPORT_METHOD_RULES_12.md. Verify field grain and scope; preserve distinct source row references. Never use an incident-level ID as a unique evidence key or join across tenants using IncidentId alone. If expected alert total is unknown, report observed lower bound and unknown denominator; do not construct a falsely complete Facts Ledger or claim 100% accounting. GUIDE prefix quarantine candidate payloads are not production Facts Ledgers or blind gold.
+
+
+## Periodic report routing v0.1 (draft)
+For daily/weekly/monthly/quarterly/half-year/annual requests, load prompts/PERIODIC_REPORT_PROMPT.md, templates/PERIODIC_REPORT_STANDARD.md and research/PERIODIC_REPORT_SOURCE_REVIEW_01.md; use one verified period ledger plus case ledgers. Do not mistake platform current-state counts for historical transitions, infer zero from missing data, or disclose other tenants. Apply persona and cadence modules independently. No automatic send or response. The worked example is fictional, not an approved gold report.
