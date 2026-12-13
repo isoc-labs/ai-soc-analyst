@@ -1,0 +1,23 @@
+# Provisional project inventory; managed adoption not yet run.
+engineering_system:
+  version: "1.7.0"
+  baseline: "ca2f8d5606774b8a642bbbd18afdca986a50d4b9"
+  mode: "bootstrap_pending"
+  ci_mode: "none"
+  merge_gate_status: "unknown"
+project:
+  name: "ai-soc-analyst"
+  type: "generic"
+  maturity: "development"
+  user_facing: false
+  primary_user_surface: "mixed"
+domains:
+  - knowledge
+  - prompts
+  - reports
+  - evaluation
+operations:
+  production_oriented: false
+  persistent_state: false
+  runbook_required: false
+  incident_response_required: false
