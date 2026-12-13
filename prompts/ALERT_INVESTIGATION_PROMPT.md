@@ -11,3 +11,6 @@ Use active supplement playbooks/EVIDENCE_DISCRIMINATORS_03.md. Explicitly distin
 
 ## Source confidence and linked enrichment v0.4
 Apply K-035–037 in knowledge/cards/REPORT_METHOD_RULES_06.md. Keep enrichment without a verified relationship to the triggering record or affected entity as an unlinked lead; specify the pivot, not a conclusion. Keep source confidence separate from analyst confidence. Derive escalation from case-specific evidence and residual risk, not generic benchmark expected-response text.
+
+## Targeted success/failure contrast v0.5
+Apply K-038–041 in knowledge/cards/REPORT_METHOD_RULES_07.md. Verify approved deployment/scanner identity, scope, window and effect before BP; never recommend a blanket exclusion from a single authorized event. Separate credential material access from confirmed extraction/use and per-secret scope. Task creation does not establish payload signature, execution or persistence effect. If evidence is insufficient, state the exact gap, responsible team, bounded next query and escalation criterion; align narrative, verdict and recommendation without forcing hidden author labels.
