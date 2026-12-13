@@ -12,3 +12,17 @@ See PROJECT_PLAN.md. Original analyst/ records historical. Issue #1 is active.
 | P7 | NOT RUN | RAG/local model comparison |
 | P8 | NOT RUN | Feedback and regression |
 Next: obtain remaining source evidence (Bench and Traces pinned originals verified; GUIDE v2 rank CSV and 4 MiB Test prefix verified, full incident CSVs pending; SIABench 3 JSON bytes verified, referenced PCAP not acquired), validate actual group-disjoint datasets; qualify layout extremes and semantic parity, run independent evaluation. Few-shot minimum ten authored examples and standalone Node achieved; broader audience-specific qualification pending. Layout regression 03 recorded; next improve density and canonical bilingual action/target semantics. See evaluation/EVIDENCE_RENDERER_VALIDATION_02.md. Track MCP dependency findings separately in docs/DEPENDENCY_FEEDBACK.md. Recheck after corrected candidate; no Reach changes. No release/human acceptance claimed.
+
+
+## Periodic reporting extension (owner request 2026-12-13)
+| Work | Status | Remaining |
+|---|---|---|
+| R01 public reporting research | PARTIAL | 11 source records reviewed at differing depths; raw bytes/revision and reuse rights not established; vendor PDF screenshot failed, complete Rapid7 linked sample and weekly/QBR detail failed; obtain actual complete half-year report if accessible |
+| R02 persona/cadence design | DRAFT | 6 personas × 6 cadence modules authored; customer contract/owner review |
+| R03 metric standard | DRAFT | definitions, population, coverage, aggregation and QA drafted; map actual DP fields and independent validation |
+| R04/R05 period templates | DRAFT | six cadence section orders; complete filled daily/weekly/quarterly/half-year/annual examples pending |
+| R06/R07 MSSP and executive reporting | DRAFT | role modules and one fictional monthly example; multi-tenant and executive scenarios pending |
+| R08 industry profile | NOT RUN | industry-specific requirements and overrides |
+| R09 Office templates | NOT RUN | actual bilingual Word/PPT renders, corporate master private |
+| R10–R12 actual-data/QA/integration | PARTIAL | four files committed and readback; 12/12 authored arithmetic/structure checks in JS runtime (not independent tests); live period queries, tenant isolation, actual rendered reports and human review pending |
+See research/PERIODIC_REPORT_SOURCE_REVIEW_01.md, templates/PERIODIC_REPORT_STANDARD.md, prompts/PERIODIC_REPORT_PROMPT.md, examples/PERIODIC_REPORT_WORKED_EXAMPLE.md. Keep parallel to existing P0–P8; no private data, vendor originals or Reach changes.
