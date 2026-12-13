@@ -9,3 +9,6 @@ Status: structural preflight tested; no independently adjudicated held-out cases
 
 ## Execution — 2026-12-13
 Functions validate_split_manifest.mjs and test_split_manifest.mjs executed using exact function definitions in ChatGPT JS runtime; 2 positive, 14 negative, 16/16 expected outcomes. Saved exact code and read back. Negative checks: same family/scenario across splits, global group overlap, exact digest overlap including cross-payload, gold or expected response field exposure, missing admission/group verification/revision/digest, duplicate ID, identical observable/evaluator digest, invalid split/adjudication. Positive checks include author-only heldout not counted as qualified and quarantined pending sample. Standalone Node command `node evaluation/test_split_manifest.mjs` available but not yet executed here. No independent adjudication or actual heldout corpus claimed. Test digest values are fictional placeholders, not source file hashes.
+
+## SIABench label leakage review
+Apply K-045: expected answers, original TP/FP directory names, label-bearing filenames and metadata must not reach the analyst. Use neutral opaque IDs and inspect actual sanitized payload including nested text. The three inspected source scenarios are development-only; no PCAP or blind evaluation obtained.
