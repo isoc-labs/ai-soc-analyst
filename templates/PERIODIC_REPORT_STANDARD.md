@@ -58,3 +58,6 @@ PR-Q01 scope and time boundary, PR-Q02 dedup and grain, PR-Q03 reconcile backlog
 
 ## Reference aggregate regression v0.2
 Use templates/periodic/periodic_rollup.py only for the documented fictional UTC snapshot fixture. Verified contiguous windows, cadence binding, nested reconciliation, nonnegative counters, pooled SLA denominator, null unsupported metrics and explicit tenant projection. Distinct closed cases remain unknown when only close transitions exist. Multi-tenant aggregation is restricted to the MSSP operations module with independently authorized, disjoint tenant scope; the fixture's caller-supplied scope is not an authorization mechanism. See evaluation/PERIODIC_ROLLUP_REGRESSION_01.md. Live period field mapping, full lifecycle/contract/DST handling, distinct persona narratives and actual Office render remain pending.
+
+## Live dashboard observation rules (PR-K09–12)
+Require observed applied tenant and interval, READY content and capture provenance. Discard mixed LOADING widget values. Relative snapshots at separate as-of times are not exact partitions or historical lifecycle flows; do not subtract their stock counts. Compact notation is not an exact count. Tenant filter observation is not RBAC verification. See evaluation/POC_PERIODIC_REPORT_PILOT_02.md.
