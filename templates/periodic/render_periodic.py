@@ -11,6 +11,13 @@ from pptx.enum.text import MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.xmlchemy import OxmlElement
 NAVY='0A182D'; BLUE='1F59E0'; GRAY='526174'; LIGHT='E8EEF6'
+FIXTURE_SHA256='e6683bf6947d9c011ff163e0aeef61cb12e74002bf73e7ff0b0779c50d8bbad6'
+
+def load_fixture(path):
+    raw=path.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=FIXTURE_SHA256:
+        raise ValueError('Only the exact validated fictional rollup fixture is supported')
+    return json.loads(raw)
 # One intended persona per cadence. No simulated actual compromise, cost or SLA target.
 MODULES={
 'daily':('Daily | SOC Analyst','일간 | SOC 분석가','Review the open queue at shift handover.','다음 근무조에 미종결 목록을 인계합니다.','SOC analyst','SOC 분석가','Next shift','다음 근무조','Reconcile open case IDs, priority, and original evidence.','미종결 Case ID, 우선순위 및 원본 증거를 대조합니다.'),
@@ -31,18 +38,21 @@ def content(k,d,lang):
     return dict(title=pick(0),decision=pick(2),owner=pick(4),due=pick(6),action=pick(8),labels=labels,values=values,summary=summary,sla=sla,limits=lim,scope=f'EXAMPLE-B | {start} - {end} UTC [start,end)',status=tr('FICTIONAL / PARTIAL / AUTHOR REVIEW ONLY','합성 자료 / 부분 검증 / 자체 검토'),source=f'ROLLUP_VALIDATED_RESULTS.json / {k}',tr=tr)
 def make_doc(c,lang,logo,path):
     d=Document();sec=d.sections[0];sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.top_margin=Inches(.72);sec.bottom_margin=Inches(.7);sec.left_margin=sec.right_margin=Inches(.8)
-    st=d.styles['Normal'];st.font.name='Arial';st.font.size=Pt(11);st.font.color.rgb=DColor.from_string(NAVY);st.element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'NanumGothic');st.paragraph_format.space_after=Pt(6)
+    st=d.styles['Normal'];st.font.name='Arial';st.font.size=Pt(12);st.font.color.rgb=DColor.from_string(NAVY);st.element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'NanumGothic');st.paragraph_format.space_after=Pt(9);st.paragraph_format.line_spacing=1.15
     d.add_picture(io.BytesIO(logo),width=Inches(1.9))
     p=d.add_paragraph(c['status']);p.runs[0].font.size=Pt(9);p.runs[0].font.color.rgb=DColor.from_string(BLUE)
     p=d.add_paragraph();r=p.add_run(c['title']);r.bold=True;r.font.size=Pt(22)
     d.add_paragraph(c['scope']);d.add_paragraph(c['summary']);d.add_paragraph(c['decision']).runs[0].bold=True
     tr=c['tr']
+    d.add_paragraph(tr('Owner / review: ','담당 / 검토: ')+c['owner']+' / '+c['due'])
     d.add_heading(tr('Case activity','Case 활동'),level=2)
     t=d.add_table(rows=0,cols=2);t.style='Light Shading Accent 1'
     for l,v in zip(c['labels'],c['values']):
         cells=t.add_row().cells;cells[0].text=l;cells[1].text=str(v)
+        for cell in cells:
+            cell.paragraphs[0].paragraph_format.space_before=Pt(4);cell.paragraphs[0].paragraph_format.space_after=Pt(4)
     d.add_heading('SLA',level=2);d.add_paragraph(c['sla'])
-    d.add_heading(tr('Recommended next action','다음 권고 조치'),level=2);d.add_paragraph(c['action']);d.add_paragraph(tr('Owner / review: ','담당 / 검토: ')+c['owner']+' / '+c['due']);d.add_paragraph(tr('Completion: documented evidence; not executed.','완료 기준: 근거 자료 확인 및 기록. 미실행.'))
+    d.add_heading(tr('Recommended next action','다음 권고 조치'),level=2);d.add_paragraph(c['action']);d.add_paragraph(tr('Completion: documented evidence; not executed.','완료 기준: 근거 자료 확인 및 기록. 미실행.'))
     d.add_heading(tr('Limits and source','한계 및 출처'),level=2);d.add_paragraph(c['limits']);p=d.add_paragraph(c['source']);p.runs[0].font.size=Pt(9)
     sec.footer.paragraphs[0].text=tr('Internal template exercise | not customer evidence','내부 양식 검증용 | 고객 증거 아님');d.save(path)
 def textbox(sl,x,y,w,h,text,size=18,bold=False,color=NAVY):
@@ -56,13 +66,13 @@ def make_ppt(c,template,path):
     layout=next(l for l in p.slide_layouts if l.name=='SC Blank');tr=c['tr']
     def page(title):
         sl=p.slides.add_slide(layout);textbox(sl,.55,.23,12.2,.65,title,28,True);textbox(sl,.57,.98,12,.35,c['scope'],13,color=GRAY);textbox(sl,.57,1.34,12,.32,c['status'],12,True,BLUE);return sl
-    sl=page(c['title']);textbox(sl,.58,1.92,12.1,1.02,c['summary'],23,True)
+    sl=page(c['title']);textbox(sl,.58,1.79,12.1,.85,c['summary'],22,True);textbox(sl,.6,2.67,12,.68,c['decision']+' | '+c['owner'],17,True,BLUE)
     for i,(label,value) in enumerate(zip(c['labels'],c['values'])):
-        x=.65+i*2.45;textbox(sl,x,3.13,2.3,.55,label,15,color=GRAY);textbox(sl,x,3.75,2.3,.8,str(value),35,True,BLUE)
+        x=.65+i*2.45;textbox(sl,x,3.47,2.3,.5,label,15,color=GRAY);textbox(sl,x,3.97,2.3,.7,str(value),32,True,BLUE)
     textbox(sl,.65,4.8,12,1.1,c['sla'],18);textbox(sl,.65,6.05,12,.55,tr('Close transitions ≠ unique closed cases.','종결 전환 수 ≠ 고유 종결 Case 수.'),14,color=GRAY)
     sl=page(tr('Decision and evidence required','의사결정 및 필요 근거'));textbox(sl,.6,1.88,12.1,.92,c['decision'],23,True);textbox(sl,.6,3.0,12,1,c['action'],20);textbox(sl,.6,4.08,12,.65,c['owner']+' / '+c['due'],18,True,BLUE);textbox(sl,.6,4.89,12,1.1,c['limits'],16,color=GRAY);textbox(sl,.6,6.23,12,.4,c['source'],12,color=GRAY);p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);a=p.parse_args();data=json.loads(a.source.read_text());a.out.mkdir(exist_ok=False)
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);a=p.parse_args();data=load_fixture(a.source);a.out.mkdir(exist_ok=False)
     with zipfile.ZipFile(a.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     for k,d in data.items():
         assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
