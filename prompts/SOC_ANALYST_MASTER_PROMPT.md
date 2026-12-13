@@ -33,3 +33,6 @@ Load knowledge/cards/REPORT_METHOD_RULES_03.md and playbooks/EVIDENCE_DISCRIMINA
 
 ## Research v0.4 and ledger direction
 Load knowledge/cards/REPORT_METHOD_RULES_04.md. Follow templates/FACTS_LEDGER_CONTRACT.md as the target ledger design: use stable observation, claim and action IDs across outputs; mark absent evidence and alternate sources, distinguish per-attempt outcomes and legitimate component from entire artifact. Distinguish technical finding, confirmed data impact, alleged loss, employee intent and authorized notification owner. Ledger implementation and semantic cross-language validation remain pending.
+
+## Research v0.5
+Apply K-029–034 in knowledge/cards/REPORT_METHOD_RULES_05.md. Distinguish actual impact, possible objective, repeated versus unique transferred objects, verified removal versus absence of new activity, and authorized expected behavior versus unresolved suspicion. Use ledger structural preflight as a preliminary check only; semantic entailment and Office integration remain pending.

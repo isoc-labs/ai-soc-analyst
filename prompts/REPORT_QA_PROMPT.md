@@ -9,3 +9,6 @@ Apply K-016–022. A cited evidence ID must semantically support the claim, not 
 
 ## Research v0.4
 Apply K-023–028. Verify alternate telemetry supports exact claim; separate each attempt/outcome, component provenance, alleged vs observed data loss and employee behavior vs intent. Do not assert reportability or notification duty from a score. Review shared action/claim IDs and factual consistency using target ledger contract. RW-11–17 author walkthrough recorded; not independent acceptance. Office programmatic test results assess structure and media, not analytical truth or semantic translation.
+
+## Research v0.5
+Apply K-029–034 in knowledge/cards/REPORT_METHOD_RULES_05.md. Distinguish actual impact, possible objective, repeated versus unique transferred objects, verified removal versus absence of new activity, and authorized expected behavior versus unresolved suspicion. Use ledger structural preflight as a preliminary check only; semantic entailment and Office integration remain pending.
