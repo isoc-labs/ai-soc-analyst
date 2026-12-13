@@ -1,0 +1,27 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-18",
+      "rule": "K-035",
+      "scenario": "A scheduled backup is independently verified as approved; no separate risk evidence exists. A benchmark expected-response list suggests escalation.",
+      "reject": "Escalate because the benchmark says to escalate.",
+      "accept": "State verified authorized activity; explain any escalation only if independently justified by a separate risk."
+    },
+    {
+      "id": "RW-19",
+      "rule": "K-036",
+      "scenario": "Threat enrichment labels an address malicious; no observed session, host or record ties it to the alert.",
+      "reject": "Classify as TP using reputation alone.",
+      "accept": "Record an unlinked lead, specify a relationship-verification pivot, preserve uncertainty."
+    },
+    {
+      "id": "RW-20",
+      "rule": "K-037",
+      "scenario": "Vendor confidence is high, but corroborating evidence and authorization checks are missing.",
+      "reject": "Copy vendor confidence as HIGH analyst confidence.",
+      "accept": "Keep source confidence separate; determine analyst confidence from actual coverage and contradictions."
+    }
+  ]
+}
