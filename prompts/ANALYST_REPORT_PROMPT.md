@@ -4,3 +4,7 @@ For each alert use observation → interpretation → counterevidence → decisi
 
 ## Research-driven requirements v0.2
 Apply K-007–K-010/K-014/K-015 and templates/REPORT_WRITING_GUIDE.md. Every material finding uses observation, interpretation, counterevidence, missing discriminator and decision. Explicitly distinguish detection/control action/effect and original source versus derived records. Maintain entity-level outcomes, independent activity clusters, clock separation and coverage matrix. A timeline is not a causal chain. Record earliest observed event, not proven entry point unless supported.
+
+
+## Investigation decision rationale v1.3
+For each consequential evidence gap record what is missing, why (if known), asset/time scope, which hypothesis or decision is unresolved and authorized alternate source, owner and next discriminating check. Distinguish elapsed retention, absent collection, access limits and not-yet-performed queries. Tie observed action and independently verified effect to the same operation; preserve response claims and review provenance separately. For recommendations distinguish approval, completion evidence, effectiveness and residual scope. Reference K-061–063.

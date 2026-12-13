@@ -21,3 +21,7 @@ Weighted score = sum(weight * rating / 4). Proposed acceptance >=85/100 plus all
 
 ## Review protocol
 Reviewer receives source evidence and report but not generator confidence as truth. Record actual findings, corrections and review minutes. For held-out evaluation separate incident groups and scenario variants; do not leak gold labels/evidence into prompts. Measure material claim accuracy, reference coverage, alert accounting, unsupported claims, customer decision comprehension and recommendation acceptance. Compare prompt versions on identical evidence and scope. Model-assisted checks may supplement, never replace human review.
+
+
+## Decision comprehension follow-up (proposed)
+Retain existing weights and hard gates. For the customer-comprehension and actionability dimensions, ask independent readers (before showing expected answers) whether escalation is already warranted or conditional, which evidence changes the assessment, who owns the next decision, what approval/dependency applies and how effectiveness is verified. Compare alternative reports on identical evidence, record actual answers/corrections/time and distinguish author review from human evaluation. Do not raise scores merely because source IDs or extra pages exist. See evaluation/DECISION_BRIEF_AUTHOR_REVIEW_01.md.

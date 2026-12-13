@@ -11,3 +11,7 @@ Explain per-target results when mixed. Show potential exposure separately from v
 
 ## Priority and evidence v0.4
 Explain why the customer should act now or defer: actual/potential impact, asset criticality, evidence coverage and deadline. Keep detection score, independent verdict, confidence and action urgency separate. Report counts at the correct case/alert/entity level. Do not claim corroboration from repeated vendor text. Use the relevant worked example only as a structure, not as current evidence.
+
+
+## Decision-ready narrative v1.3
+Use plain-language finding, evidence-limited effect and explicit customer decision; explain why now and what changes that decision. Separate confirmed local technical effect from business/service/customer impact and from containment/recovery effectiveness. State whether the escalation threshold is already met or a future condition. Give a role-owned immediate request and a proposed next review checkpoint, what evidence will close it, and necessary approval/service-dependency check for disruptive actions. Never invent SLA, affected count, action completion or external validation. Use the contrasting development examples in examples/DECISION_BRIEF_CONTRASTS_01.md, not their facts.

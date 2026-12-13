@@ -6,3 +6,7 @@ Apply K-009/K-011/K-012 and REPORT_WRITING_GUIDE. Use decision-led titles and a 
 
 ## Priority and queue scope v0.3
 Apply K-050–055. Present case urgency with evidence, asset criticality, scope, owner and explicit decision. If a queue rank is used, label organization/queue/time and denominator; do not compare ranks across unrelated queues or treat unranked as benign. Separate incident, alert and evidence counts. Do not infer impact or attack success from severity or category.
+
+
+## Decision quality v1.3
+Make the first substantive slide state the scoped technical outcome, actual business impact or why it is unknown, and requested owner decision. State why now; do not hide a confirmed local effect behind uncertain aggregate impact. Keep actual and conditional escalation distinct. Distinguish performed response, verified effectiveness and proposed follow-up. Put exact evidence links in notes/body; do not invent due dates, acceptance, business cost or customer impact.
