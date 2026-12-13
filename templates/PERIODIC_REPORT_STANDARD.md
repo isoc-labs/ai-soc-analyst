@@ -76,3 +76,6 @@ Existing periodic renderer reviewed with actual supplied corporate master/logo a
 
 ## Remaining cadence B review
 Official Master/logo applied to all five remaining B cadences with pinned fictional aggregate and decision-specific narrative. Combined with prior monthly review, six B cadence references have been rendered. A/B/C share exact counts, scope, exception handling, decisions, follow-up and closure; 19/19 periodic regression passed. The other five A/C corporate visual checks and actual-data admission remain pending. Do not treat fictional data, chart reconciliation or montage review as independent professional acceptance. See evaluation/PERIODIC_B_REMAINING_CADENCES_REVIEW_06.md.
+
+## Private lifecycle intake (preliminary)
+Existing renderer accepts private digest-bound exact-calendar lifecycle package, single PoC-APAC tenant. Scope, artifact integrity, declared counts and lifecycle replay verified structurally; source completeness and authorization are not independently proven. No unsupported SLA metrics or zero substitution; five calendar cadences, no annualRolling intake. All private outputs preliminary, not customer-approved. See evaluation/PERIODIC_PRIVATE_INTAKE_15.md for schema, CLI, tested scope and missing gates.

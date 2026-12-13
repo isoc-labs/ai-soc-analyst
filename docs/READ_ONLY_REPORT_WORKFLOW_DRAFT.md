@@ -34,3 +34,6 @@ Read current tool schema; use only supported UI operations. A dispatch status is
 - Human review pending: preliminary internal output only.
 
 These are workflow design cases, not proof of live automation or release acceptance. No private case data or customer evidence included.
+
+## Period intake handoff
+Use evaluation/PERIODIC_PRIVATE_INTAKE_15.md for exact private lifecycle intake. A relative dashboard snapshot or closed/total widget cannot populate lifecycle metrics. Require applied calendar window, explicit tenant, verified source references and opening/transition/ending inventories; reconcile actual transition IDs and state. Source assertions/authorization require independent validation even after structural pass. SLA absent is not zero. Current PoC-APAC session/control absent, no new actions or repeated login under MCP-12. No delivery or automated collection enabled.

@@ -1,5 +1,5 @@
 """Private template inputs; fictional aggregate reporting only."""
-import argparse, json, io, zipfile, hashlib
+import argparse, json, io, zipfile, hashlib, os
 from pathlib import Path
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor as DColor
@@ -109,6 +109,35 @@ def content(k,d,lang):
     return dict(title=tr('Monthly SOC service report','월간 보안 운영 보고서') if k=='monthly' else pick(0),headline=headline,decision=decision,owner=pick(4),due=review,action=action,closure=closure,labels=labels,values=values,summary=summary,sla=sla,sla_rows=sla_rows,reasoning=reasoning,limits=lim,scope=f'EXAMPLE-B | {start} - {end} UTC [start,end)',status=tr('FICTIONAL / PARTIAL / AUTHOR REVIEW ONLY','합성 자료 / 부분 검증 / 자체 검토'),source=f'ROLLUP_VALIDATED_RESULTS.json / {k}',tr=tr)
 
 
+def intake_content(d,lang):
+    """Only called by the private intake CLI after structural reconciliation."""
+    k=d['cadence'];ko=lang=='KO';tr=lambda en,kr:kr if ko else en
+    if lang not in ('KO','EN') or k not in MODULES or d['intake_status']!='STRUCTURAL_ONLY' or d['case_inventory_verified'] is not False or d['coverage']!='PARTIAL':
+        raise ValueError('Unsupported intake projection')
+    m=d['metrics'];a=MODULES[k];pick=lambda i:a[i+int(ko)]
+    values=[m[x] for x in ('opening_open','new_cases','reopen_transitions','close_transitions','ending_open')]
+    if any(type(v) is not int or v<0 for v in values) or values[0]+values[1]+values[2]-values[3]!=values[4] or m['sla'] is not None:
+        raise ValueError('Unsupported intake metrics')
+    unavailable=tr('Not supplied / not assessed','미제공 / 평가하지 않음')
+    labels=[tr('Opening open','기초 미종결'),tr('New cases','신규 Case'),tr('Reopen transitions','재개 전환'),tr('Close transitions','종결 전환'),tr('Ending open','기말 미종결')]
+    rows=[(tr(en,kr),unavailable) for en,kr in [('Due obligations','전체 평가 대상'),('Evaluable','평가 가능'),('Met','기준 충족'),('Not met','미충족'),('Unknown obligations count','미평가 대상 건수'),('Met / evaluable','충족 / 평가 가능'),('Evaluation coverage','평가 범위'),('Contract target','계약 목표')]]
+    scope=f"{d['authorized_tenants'][0]} | {d['start']} – {d['end']} | {d['timezone']} [start,end)"
+    demo=d['kind']=='DEMO'
+    return dict(title=pick(0),headline=tr(f'Provided lifecycle inventory: {values[4]} open cases',f'제공된 상태 이력: 기말 미종결 {values[4]}건'),
+      summary=tr(f'Supplied records reconcile: {values[0]} opening, {values[1]} new, {values[2]} reopened, {values[3]} close transitions, {values[4]} ending. Source completeness and actual risk are unverified.',f'제공 기록 대조: 기초 {values[0]}건, 신규 {values[1]}건, 재개 {values[2]}건, 종결 전환 {values[3]}건, 기말 {values[4]}건. 실제 원천의 완전성과 위험은 미검증.'),
+      sla=tr('SLA evidence not supplied. All counts, rates and contractual compliance are unassessed.','SLA 근거 미제공. 전체 대상·충족·미충족·미평가 건수 및 비율, 계약 준수 여부를 평가하지 않음.'),
+      decision=tr('Assign a review of source completeness and missing SLA evidence before operational conclusions.','운영 결론 전에 원천 완전성과 미확보 SLA 근거 검토를 배정합니다.'),
+      owner=pick(4),due=tr('Proposed: '+pick(6).lower(),'제안: '+pick(6)),
+      action=tr('Reconcile supplied case IDs with authorized source inventory and actual lifecycle clocks; obtain SLA contract and timing records.','제공 Case ID를 승인된 원천 목록 및 실제 상태 전환 시각과 대조하고 SLA 계약·시간 기록을 확보합니다.'),
+      closure=tr('Record source completeness, scope, timing and SLA gaps. Escalate corroborated harm; no response executed.','원천 완전성·범위·시각·SLA 공백을 기록합니다. 교차 확인된 피해는 상향 보고하며 대응 미실행.'),
+      labels=labels,values=values,sla_rows=rows,reasoning=tr('Supplied lifecycle counts: ','제공된 상태 전환 집계: ')+f'{values[0]} + {values[1]} + {values[2]} - {values[3]} = {values[4]}',
+      limits=tr('Structural reconciliation only; authorization, source completeness, original event semantics, compromise, business impact and SLA independently unverified.','구조 대조만 완료. 권한·원천 완전성·원본 이벤트 의미·침해·사업 영향·SLA는 독립 검증되지 않음.'),
+      scope=scope,status=tr('DEMO / PARTIAL / INTERNAL REVIEW' if demo else 'ACTUAL-SOURCE CLAIM / PARTIAL / INTERNAL REVIEW','가상 자료 / 부분 검증 / 내부 검토' if demo else '실제 원천 주장 / 부분 검증 / 내부 검토'),
+      source=tr('Private intake SHA-256: ','비공개 입력 SHA-256: ')+d['source_digest'],tr=tr,
+      footer=tr('Demo intake | Internal review only' if demo else 'Private intake | Internal review only','가상 입력 | 내부 검토용' if demo else '비공개 입력 | 내부 검토용'),
+      intake=True,source_digest=d['source_digest'])
+
+
 STYLE_LABELS={'A':('Executive brief','핵심 요약형'),'B':('Operational standard','표준 운영형'),'C':('Evidence detail','상세 분석형')}
 def style_label(style,lang):
     if style not in STYLE_LABELS:raise ValueError('Unsupported report style')
@@ -120,7 +149,7 @@ def methodology(c):
         tr('Case stock: counts reconcile across lifecycle transitions; closing transitions may repeat a case. Unique closed cases require case IDs and a complete transition inventory.','Case 잔량은 상태 전환으로 대조합니다. 한 Case가 여러 차례 종결될 수 있어 고유 종결 건수에는 ID 및 전체 전환 기록이 필요합니다.'),
         tr('SLA: met / evaluable and evaluable / due are separate measures. Verify the contract, start/stop/pause clocks and missing timing records before declaring compliance.','SLA 충족/평가 가능과 평가 가능/전체 대상은 별도 지표입니다. 계약·시작/종료/일시정지 시각 및 누락 기록을 확인해야 준수를 판단할 수 있습니다.'),
         tr('Independent evidence needed: case and alert inventory, original event records, confirmed outcomes and effects, collection uptime and comparable baseline. None supplied by this aggregate.','독립 증거 필요: Case·Alert 목록, 원본 이벤트, 확인된 공격 결과·영향, 수집 가동률, 비교 기준. 현재 집계에는 미제공입니다.'),
-        tr('Input: pinned fictional aggregate SHA-256 ','입력: 고정 합성 집계 SHA-256 ')+FIXTURE_SHA256]
+        (tr('Input: private intake SHA-256 ','입력: 비공개 집계 SHA-256 ')+c['source_digest']) if c.get('intake') else tr('Input: pinned fictional aggregate SHA-256 ','입력: 고정 합성 집계 SHA-256 ')+FIXTURE_SHA256]
 
 def make_doc(c,lang,logo,path,style='B'):
     label=style_label(style,lang)
@@ -142,7 +171,7 @@ def make_doc(c,lang,logo,path,style='B'):
                 sh=DX('w:shd');sh.set(qn('w:fill'),NAVY if i==0 else ('F1F4F8' if i%2 else 'FFFFFF'));cell._tc.get_or_add_tcPr().append(sh)
             if i==0:t.rows[0]._tr.get_or_add_trPr().append(DX('w:tblHeader'))
     hdr=sec.header.paragraphs[0];hdr.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));hdr.alignment=WD_ALIGN_PARAGRAPH.RIGHT
-    footer=sec.footer.paragraphs[0];r=footer.add_run(tr('Fictional exercise | Not customer evidence','합성 검증용 | 고객 증거 아님')+'    |    ');r.font.size=Pt(9);r.font.color.rgb=DColor.from_string(GRAY)
+    footer=sec.footer.paragraphs[0];r=footer.add_run(c.get('footer',tr('Fictional exercise | Not customer evidence','합성 검증용 | 고객 증거 아님'))+'    |    ');r.font.size=Pt(9);r.font.color.rgb=DColor.from_string(GRAY)
     field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');footer._p.append(field)
     para(c['title'],24,True,after=4);
     if style!='B':para(label,10,True,BLUE,4)
@@ -229,19 +258,26 @@ def make_ppt(c,template,path,style='B'):
         for y,item in zip((1.80,3.05,4.30,5.55),methodology(c)):textbox(sl,.67,y,12,1.1,item,16 if y<5.55 else 12)
     p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');a=p.parse_args();data=load_fixture(a.source)
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
+    intake=bool(a.intake_sha256 or a.tenant or a.evidence_root)
+    if intake:
+        if not all((a.intake_sha256,a.tenant,a.evidence_root)) or a.profile: p.error('Private intake requires digest, tenant, evidence root and no industry profile')
+        os.umask(0o077)
+        from period_intake import load_intake
+        d=load_intake(a.source,a.intake_sha256,a.tenant,a.evidence_root);data={d['cadence']:d}
+    else:data=load_fixture(a.source)
     if a.profile:
         from industry_profiles import load_profiles, select_industry, append_doc, append_ppt
         profiles=load_profiles(Path(__file__).with_name('industry_profiles.json'))
     a.out.mkdir(exist_ok=False)
     with zipfile.ZipFile(a.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     for k,d in data.items():
-        assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
+        if not intake:assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
         for lang in ('KO','EN'):
-            c=content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
+            c=intake_content(d,lang) if intake else content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
             if a.profile:
                 industry=select_industry(d,profiles,a.profile,lang);append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
-    files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==24
+    files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==(4 if intake else 24)
     manifest={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
     for f in files:
         with zipfile.ZipFile(f) as z:assert z.testzip() is None
