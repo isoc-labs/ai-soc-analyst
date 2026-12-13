@@ -68,7 +68,8 @@ class ScopeContractTests(unittest.TestCase):
         def omitted_action(l):l['views']['KO']['customer']['action_ids'].pop()
         def executed_action(l):l['actions'][0]['state']='EXECUTED'
         def wrong_contract(l):l['scope_contract']='2.0'
-        mutations=[change_case_outcome,change_case_verdict,hide_effect,wrong_operation,wrong_kind,wrong_entity,fake_original,omit_claim,omit_rationale,omit_decision,wrong_priority,override_role,wrong_instruction,wrong_criterion,duplicate_criterion,wrong_role,wrong_target,omitted_action,executed_action,wrong_contract]
+        def false_complete(l):l['scope']['status']='COMPLETE'
+        mutations=[false_complete,change_case_outcome,change_case_verdict,hide_effect,wrong_operation,wrong_kind,wrong_entity,fake_original,omit_claim,omit_rationale,omit_decision,wrong_priority,override_role,wrong_instruction,wrong_criterion,duplicate_criterion,wrong_role,wrong_target,omitted_action,executed_action,wrong_contract]
         for mutate in mutations:
             with self.subTest(mutation=mutate.__name__):
                 l=copy.deepcopy(self.l);mutate(l)
