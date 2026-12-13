@@ -39,3 +39,7 @@ All bytes of version 2 GUIDE_Test.csv were retrieved and verified by contiguous 
 
 ## GUIDE full-export candidate rebuild 04
 Private v2 rebuilt and verified 60 observable/evaluator pairs (47,686 exported rows, 9,011 alerts), preserving prior v1 and aliases. Full published-export coverage is separate from unknown real incident denominator. Explicit label-field/token separation verified, not independent reviewer access or absence of statistical leakage. All quarantined, 0 admitted/qualified; publisher grades not independently adjudicated. Maximum payload 3,834,153 bytes/10,147 records; require bounded case coverage receipts before analysis. No raw data or evaluator payloads in Git.
+
+
+## Bounded candidate delivery 05
+60 frozen GUIDE v2 observables mechanically reconciled across 413 chunks, 47,686 records/9,011 scoped alert identities. Transport receipts are NOT_PERFORMED for analysis. Synthetic author-review receipt tests do not demonstrate human or model review. All candidates remain quarantined, qualified heldout 0; no evaluator data used in delivery. See LARGE_CASE_BATCH_VALIDATION_05.md.

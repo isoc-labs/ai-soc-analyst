@@ -39,3 +39,7 @@ Distinguish platform involved hosts from independently affected assets. Compare 
 
 ## Private Ledger normalization follow-up
 Enforce PARTIAL in strict scope if any required investigation coverage is NOT_PERFORMED; a complete alert inventory cannot imply complete investigation. Do not convert an unavailable or unapplied original-event query into a zero-result search. Re-express an archived report brief as analyst/embedded observations, preserve missing source IDs and data-kind uncertainty, validate the actual ledger and exact source image bytes, and distinguish structural migration from a fresh investigation or regenerated Office report. See evaluation/PRIVATE_LEDGER_NORMALIZATION_06.md.
+
+
+## Large-case coverage QA
+For partitioned cases require frozen source inventory, exact chunk and receipt identity/digest reconciliation, no missing or duplicate records, explicit review status, and one final disposition per scoped alert after merging its entire chunk set. Distinguish delivery coverage, author-reported source-assertion review, independently verified original evidence, and actual investigation scope. Reject a 100% investigation or confirmed compromise conclusion based on transport receipts or unknown real denominator. Verify final claims, counterevidence, action ownership and scoped effect references against canonical ledger separately. See evaluation/LARGE_CASE_BATCH_VALIDATION_05.md. Actual GUIDE candidate delivery 60/60 mechanically verified; no analyst or independent evaluation completed.

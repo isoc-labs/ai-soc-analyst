@@ -65,3 +65,7 @@ Full exact v2 release acquired and parsed: 1,087,963,831 bytes, 4,147,992 rows, 
 
 ## GUIDE full-export candidate projection 04
 60/60 existing candidates rebuilt against complete export, 120 private files exact readback, 47,686 rows/9,011 alert identities, prior 229 projected records and aliases preserved. 3/3 synthetic methods PASS; 10 invalid payload mutations rejected, manifest preflight quarantine 60/qualified 0 and invalid promotion rejected. Largest observable 3,834,153 bytes / 10,147 records. Next bounded full-accounting large-case handling; original telemetry, independent adjudication/access and family qualification still pending. No repeat source download. See GUIDE_FULL_CANDIDATE_BUILD_04.json and GUIDE_V2_PREFIX_REVIEW_02.md.
+
+
+## Large-case bounded coverage 05
+Existing GUIDE v2 candidates 60/60 partitioned and readback verified: 413 chunks and transport receipts, 47,686 records/9,011 alerts exact, 293 cross-chunk alerts, max 80 chunks per case; 6/6 synthetic regression methods. Added separate author-reported review receipt reconciliation and prompt/ledger guidance; no actual review performed or gold admission. Next bounded analyst execution/claim/disposition integration, cross-chunk contradictions and independent qualification. See evaluation/LARGE_CASE_BATCH_VALIDATION_05.md, research/GUIDE_CASE_BATCH_COVERAGE_05.json. No source re-download or Reach changes.
