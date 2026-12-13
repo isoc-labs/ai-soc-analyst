@@ -27,3 +27,6 @@ Apply K-050–055. Reject false multi-source corroboration based on copied title
 
 ## Mixed-scope and raw Bench follow-up
 For new multi-entity reports verify scope_contract 1.0, explicit scoped effect linkage and aggregate uncertainty. Reject omitted action rationale, view-level owner/criterion overrides or local confirmed compromise hidden by an aggregate unknown title. Exact Bench corpus audit found all 120 rows using generic evidence patterns, with 18/18 test and 18/18 validation rows sharing train name-families. Use this corpus for development only, not independent heldout accuracy. See research/SOC_AGENT_BENCH_PINNED_REVIEW_02.md. Structural Office tests do not establish visual or semantic acceptance.
+
+## Full Traces and GUIDE source verification v1.1
+Apply K-056–058. Check that evaluation parses actual final emitted prediction instead of top-level metadata; Traces top-level verdict matches hidden author truth in 10,000/10,000 but final differs in 1,502/10,000. Structural trace/evidence-ID consistency is not semantic entailment or independent accuracy. Reject unsupported credential mechanism or compromise claims and monitor recommendations without owner/window/trigger. Do not turn GUIDE's verified top-20 rank list into full queue recall or risk calibration. RW-39–41 authored, independent execution pending.
