@@ -1,0 +1,248 @@
+{
+  "annualRolling": {
+    "authorized_tenants": [
+      "EXAMPLE-B"
+    ],
+    "cadence": "annualRolling",
+    "coverage": "PARTIAL",
+    "end": "2026-07-01T00:00:00Z",
+    "kind": "FICTIONAL",
+    "limits": [
+      "No verified case-level inventory or original events",
+      "No contractual SLA target or baseline",
+      "No measured compromise, business impact or source uptime",
+      "No executed response or independent review"
+    ],
+    "metrics": {
+      "baseline_change": null,
+      "business_impact": null,
+      "close_transitions": 186,
+      "confirmed_compromise": null,
+      "distinct_closed_cases": null,
+      "ending_open": 8,
+      "mtta": null,
+      "mttd": null,
+      "new_cases": 185,
+      "opening_open": 3,
+      "reopen_transitions": 6,
+      "sla": {
+        "due": 83,
+        "evaluable": 74,
+        "evaluation_coverage": 0.891566265060241,
+        "met": 65,
+        "ratio": 0.8783783783783784,
+        "target": null,
+        "unknown": 9
+      },
+      "telemetry_coverage": null
+    },
+    "persona": "mssp_customer",
+    "review": "AUTHOR_ONLY",
+    "start": "2025-07-01T00:00:00Z"
+  },
+  "daily": {
+    "authorized_tenants": [
+      "EXAMPLE-B"
+    ],
+    "cadence": "daily",
+    "coverage": "PARTIAL",
+    "end": "2026-07-01T00:00:00Z",
+    "kind": "FICTIONAL",
+    "limits": [
+      "No verified case-level inventory or original events",
+      "No contractual SLA target or baseline",
+      "No measured compromise, business impact or source uptime",
+      "No executed response or independent review"
+    ],
+    "metrics": {
+      "baseline_change": null,
+      "business_impact": null,
+      "close_transitions": 2,
+      "confirmed_compromise": null,
+      "distinct_closed_cases": null,
+      "ending_open": 8,
+      "mtta": null,
+      "mttd": null,
+      "new_cases": 2,
+      "opening_open": 8,
+      "reopen_transitions": 0,
+      "sla": {
+        "due": 1,
+        "evaluable": 1,
+        "evaluation_coverage": 1.0,
+        "met": 1,
+        "ratio": 1.0,
+        "target": null,
+        "unknown": 0
+      },
+      "telemetry_coverage": null
+    },
+    "persona": "mssp_customer",
+    "review": "AUTHOR_ONLY",
+    "start": "2026-06-30T00:00:00Z"
+  },
+  "halfYear": {
+    "authorized_tenants": [
+      "EXAMPLE-B"
+    ],
+    "cadence": "halfYear",
+    "coverage": "PARTIAL",
+    "end": "2026-07-01T00:00:00Z",
+    "kind": "FICTIONAL",
+    "limits": [
+      "No verified case-level inventory or original events",
+      "No contractual SLA target or baseline",
+      "No measured compromise, business impact or source uptime",
+      "No executed response or independent review"
+    ],
+    "metrics": {
+      "baseline_change": null,
+      "business_impact": null,
+      "close_transitions": 108,
+      "confirmed_compromise": null,
+      "distinct_closed_cases": null,
+      "ending_open": 8,
+      "mtta": null,
+      "mttd": null,
+      "new_cases": 105,
+      "opening_open": 7,
+      "reopen_transitions": 4,
+      "sla": {
+        "due": 47,
+        "evaluable": 43,
+        "evaluation_coverage": 0.9148936170212766,
+        "met": 39,
+        "ratio": 0.9069767441860465,
+        "target": null,
+        "unknown": 4
+      },
+      "telemetry_coverage": null
+    },
+    "persona": "mssp_customer",
+    "review": "AUTHOR_ONLY",
+    "start": "2026-01-01T00:00:00Z"
+  },
+  "monthly": {
+    "authorized_tenants": [
+      "EXAMPLE-B"
+    ],
+    "cadence": "monthly",
+    "coverage": "PARTIAL",
+    "end": "2026-07-01T00:00:00Z",
+    "kind": "FICTIONAL",
+    "limits": [
+      "No verified case-level inventory or original events",
+      "No contractual SLA target or baseline",
+      "No measured compromise, business impact or source uptime",
+      "No executed response or independent review"
+    ],
+    "metrics": {
+      "baseline_change": null,
+      "business_impact": null,
+      "close_transitions": 23,
+      "confirmed_compromise": null,
+      "distinct_closed_cases": null,
+      "ending_open": 8,
+      "mtta": null,
+      "mttd": null,
+      "new_cases": 22,
+      "opening_open": 8,
+      "reopen_transitions": 1,
+      "sla": {
+        "due": 11,
+        "evaluable": 10,
+        "evaluation_coverage": 0.9090909090909091,
+        "met": 9,
+        "ratio": 0.9,
+        "target": null,
+        "unknown": 1
+      },
+      "telemetry_coverage": null
+    },
+    "persona": "mssp_customer",
+    "review": "AUTHOR_ONLY",
+    "start": "2026-06-01T00:00:00Z"
+  },
+  "quarterly": {
+    "authorized_tenants": [
+      "EXAMPLE-B"
+    ],
+    "cadence": "quarterly",
+    "coverage": "PARTIAL",
+    "end": "2026-07-01T00:00:00Z",
+    "kind": "FICTIONAL",
+    "limits": [
+      "No verified case-level inventory or original events",
+      "No contractual SLA target or baseline",
+      "No measured compromise, business impact or source uptime",
+      "No executed response or independent review"
+    ],
+    "metrics": {
+      "baseline_change": null,
+      "business_impact": null,
+      "close_transitions": 63,
+      "confirmed_compromise": null,
+      "distinct_closed_cases": null,
+      "ending_open": 8,
+      "mtta": null,
+      "mttd": null,
+      "new_cases": 60,
+      "opening_open": 9,
+      "reopen_transitions": 2,
+      "sla": {
+        "due": 27,
+        "evaluable": 25,
+        "evaluation_coverage": 0.9259259259259259,
+        "met": 23,
+        "ratio": 0.92,
+        "target": null,
+        "unknown": 2
+      },
+      "telemetry_coverage": null
+    },
+    "persona": "mssp_customer",
+    "review": "AUTHOR_ONLY",
+    "start": "2026-04-01T00:00:00Z"
+  },
+  "weekly": {
+    "authorized_tenants": [
+      "EXAMPLE-B"
+    ],
+    "cadence": "weekly",
+    "coverage": "PARTIAL",
+    "end": "2026-07-01T00:00:00Z",
+    "kind": "FICTIONAL",
+    "limits": [
+      "No verified case-level inventory or original events",
+      "No contractual SLA target or baseline",
+      "No measured compromise, business impact or source uptime",
+      "No executed response or independent review"
+    ],
+    "metrics": {
+      "baseline_change": null,
+      "business_impact": null,
+      "close_transitions": 7,
+      "confirmed_compromise": null,
+      "distinct_closed_cases": null,
+      "ending_open": 8,
+      "mtta": null,
+      "mttd": null,
+      "new_cases": 7,
+      "opening_open": 8,
+      "reopen_transitions": 0,
+      "sla": {
+        "due": 3,
+        "evaluable": 3,
+        "evaluation_coverage": 1.0,
+        "met": 3,
+        "ratio": 1.0,
+        "target": null,
+        "unknown": 0
+      },
+      "telemetry_coverage": null
+    },
+    "persona": "mssp_customer",
+    "review": "AUTHOR_ONLY",
+    "start": "2026-06-24T00:00:00Z"
+  }
+}
