@@ -21,3 +21,6 @@ Apply K-038–042. Reject blanket detection exclusions, all-secret compromise fr
 
 ## Research v0.9
 Apply K-043–049. Reject invented endpoint/time for decoder alerts, reversed authentication attribution, verdicts inferred from workflow status, global containment inferred from single-operation denies, and absence claims when collection is disabled or unknown. Do not equate fixed source probabilities with independently calibrated confidence. For evaluation, inspect actual sanitized payload and source filenames/paths as well as field allowlists. RW-26–32 authored, not independently executed.
+
+## Research v1.0
+Apply K-050–055. Reject false multi-source corroboration based on copied titles, privileged-pod-as-escape claims, unsupported log-clearing intent, attack outcome from category alone, evidence-row-as-incident counts and per-alert verdict inherited from case grade. Verify queue scope, independent urgency rationale and full eligible denominator before reporting prioritization metrics. RW-33–38 authored, independent evaluation pending. Ten authored worked examples pass structural validation; do not label them human-reviewed gold.
