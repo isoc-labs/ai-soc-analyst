@@ -15,3 +15,6 @@ Apply K-029–034 in knowledge/cards/REPORT_METHOD_RULES_05.md. Distinguish actu
 
 ## Research v0.6
 Apply K-035–037. Reject unexplained escalation copied from benchmark or vendor response text, malicious verdicts supported only by unlinked IOC enrichment, and analyst confidence copied from source confidence without corroboration. RW-18–20 are authored regression cases, not independent evaluation. Structural ledger/Office integration now exists; semantic entailment and human review remain pending.
+
+## Research v0.7
+Apply K-038–042. Reject blanket detection exclusions, all-secret compromise from store access, payload claims based on task creation alone, and monitor decisions without an actionable discriminator. Keep tuning recommendations scoped, reviewable and not executed. Validate group-disjoint evaluation by scenario family and derived-source lineage, not just row IDs. RW-21–25 authored, independent execution pending.
