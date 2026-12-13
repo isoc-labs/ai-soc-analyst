@@ -1,0 +1,145 @@
+{
+  "repository": "alirezaaminzadeh/soc-agent-bench",
+  "revision": "4f4233dcfa28ba68ae67bc992951dca5bf742453",
+  "analysis_status": "DEVELOPMENT_RESEARCH_ONLY",
+  "splits": {
+    "train": {
+      "rows": 84,
+      "bytes": 67427,
+      "sha256": "dabc86af47311b8ad387ce172a1739c9d64226a9addb9b2035c527903d4461e6",
+      "family_counts": {
+        "backup_false_positive": 5,
+        "rdp_lateral_movement": 9,
+        "lsass_memory_dump": 5,
+        "scheduled_task_persist": 8,
+        "network_scan": 9,
+        "k8s_privileged_pod": 6,
+        "c2_beacon_dns": 8,
+        "log_clearing": 7,
+        "azure_ad_spray": 7,
+        "s3_data_exfil": 8,
+        "powershell_encoded": 8,
+        "ssh_bruteforce": 4
+      },
+      "author_tp_labels": {
+        "False": 5,
+        "True": 79
+      },
+      "author_confidence": {
+        "0.92": 5,
+        "0.85": 79
+      },
+      "generic_7_log_pattern": 84,
+      "selected_evidence_text_matches": 84,
+      "distinct_expected_action_lists": 1,
+      "expected_action_list_frequencies": [
+        84
+      ]
+    },
+    "validation": {
+      "rows": 18,
+      "bytes": 36544,
+      "sha256": "05f65d9898e32ac8606b838267713cf5b7f59bd4ccd46337e60f8deabdc85643",
+      "family_counts": {
+        "rdp_lateral_movement": 1,
+        "log_clearing": 2,
+        "backup_false_positive": 2,
+        "ssh_bruteforce": 5,
+        "lsass_memory_dump": 3,
+        "c2_beacon_dns": 1,
+        "scheduled_task_persist": 1,
+        "azure_ad_spray": 1,
+        "k8s_privileged_pod": 1,
+        "powershell_encoded": 1
+      },
+      "author_tp_labels": {
+        "True": 16,
+        "False": 2
+      },
+      "author_confidence": {
+        "0.85": 16,
+        "0.92": 2
+      },
+      "generic_7_log_pattern": 18,
+      "selected_evidence_text_matches": 18,
+      "distinct_expected_action_lists": 1,
+      "expected_action_list_frequencies": [
+        18
+      ]
+    },
+    "test": {
+      "rows": 18,
+      "bytes": 36985,
+      "sha256": "a38f547b1098b4ae2025008b8d77dce46412bf7ac705f55a09529fda466304e6",
+      "family_counts": {
+        "backup_false_positive": 3,
+        "azure_ad_spray": 2,
+        "scheduled_task_persist": 1,
+        "k8s_privileged_pod": 3,
+        "lsass_memory_dump": 2,
+        "s3_data_exfil": 2,
+        "c2_beacon_dns": 1,
+        "network_scan": 1,
+        "ssh_bruteforce": 1,
+        "log_clearing": 1,
+        "powershell_encoded": 1
+      },
+      "author_tp_labels": {
+        "False": 3,
+        "True": 15
+      },
+      "author_confidence": {
+        "0.92": 3,
+        "0.85": 15
+      },
+      "generic_7_log_pattern": 18,
+      "selected_evidence_text_matches": 18,
+      "distinct_expected_action_lists": 1,
+      "expected_action_list_frequencies": [
+        18
+      ]
+    }
+  },
+  "unique_episode_ids": 120,
+  "rows_total": 120,
+  "unique_name_families": 12,
+  "family_grouping_method": "remove terminal _v followed by digits from scenario_name; heuristic, not semantic deduplication",
+  "train_validation_family_overlap": [
+    "azure_ad_spray",
+    "backup_false_positive",
+    "c2_beacon_dns",
+    "k8s_privileged_pod",
+    "log_clearing",
+    "lsass_memory_dump",
+    "powershell_encoded",
+    "rdp_lateral_movement",
+    "scheduled_task_persist",
+    "ssh_bruteforce"
+  ],
+  "train_test_family_overlap": [
+    "azure_ad_spray",
+    "backup_false_positive",
+    "c2_beacon_dns",
+    "k8s_privileged_pod",
+    "log_clearing",
+    "lsass_memory_dump",
+    "network_scan",
+    "powershell_encoded",
+    "s3_data_exfil",
+    "scheduled_task_persist",
+    "ssh_bruteforce"
+  ],
+  "validation_test_family_overlap": [
+    "azure_ad_spray",
+    "backup_false_positive",
+    "c2_beacon_dns",
+    "k8s_privileged_pod",
+    "log_clearing",
+    "lsass_memory_dump",
+    "powershell_encoded",
+    "scheduled_task_persist",
+    "ssh_bruteforce"
+  ],
+  "validation_rows_with_train_family": 18,
+  "test_rows_with_train_family": 18
+}
