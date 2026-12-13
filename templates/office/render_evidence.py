@@ -11,8 +11,20 @@ from pptx.oxml.xmlchemy import OxmlElement
 from render_branded_partial import LABELS, BLUE, NAVY, GRAY, validate, font, run, para, head, table, idx, meta, rows, action_lines
 
 
+from scope_contract import validate_scope_contract, scoped_title, scoped_rows, scoped_action_lines
+
+
+def report_action_lines(l,v,a,lang):
+    return scoped_action_lines(l,v,a,lang,LABELS[lang],action_lines)
+
+
+def report_rows(l,v):
+    return scoped_rows(l,v,rows)
+
+
 def prepare(l, root):
     """Resolve all evidence and presentation references before creating output."""
+    validate_scope_contract(l)
     s=l['scope']; cc=idx(l['claims']); dd=idx(l['decisions']); ev={}
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',s['case_id']): raise ValueError('Unsafe or oversized case ID')
     root=root.resolve()
@@ -60,14 +72,15 @@ def prepare(l, root):
             v=l['views'][lang][aud]
             if line_cost('\n'.join(v['claim_text'][i]+f' [{i}]' for i in v['summary_claim_ids']),80)>10 or line_cost(v['decision_request'],80)>4: raise ValueError('First page line budget exceeded')
             for i in v['priority_action_ids']:
-                a=idx(l['actions'])[i]; lines=action_lines(l,v,a,LABELS[lang])
+                a=idx(l['actions'])[i]; lines=report_action_lines(l,v,a,lang)
                 if line_cost(lines[0],70)>4: raise ValueError('Priority action header too long')
     return ev
 
 
 def title(l,lang):
     d=next(d for d in l['decisions'] if d['scope_type']=='CASE')
-    return {'KO':{'UNKNOWN':'침해 결과 미확인','ATTEMPT_OBSERVED':'공격 시도 관측','BLOCKED_OBSERVED':'차단 관측','SUCCESS_CONFIRMED':'공격 성공 확인','NOT_APPLICABLE':'공격 결과 해당 없음'},'EN':{'UNKNOWN':'Compromise outcome unconfirmed','ATTEMPT_OBSERVED':'Attempt observed','BLOCKED_OBSERVED':'Blocking observed','SUCCESS_CONFIRMED':'Successful attack confirmed','NOT_APPLICABLE':'Attack outcome not applicable'}}[lang][d['outcome']]
+    fallback={'KO':{'UNKNOWN':'침해 결과 미확인','ATTEMPT_OBSERVED':'공격 시도 관측','BLOCKED_OBSERVED':'차단 관측','SUCCESS_CONFIRMED':'공격 성공 확인','NOT_APPLICABLE':'공격 결과 해당 없음'},'EN':{'UNKNOWN':'Compromise outcome unconfirmed','ATTEMPT_OBSERVED':'Attempt observed','BLOCKED_OBSERVED':'Blocking observed','SUCCESS_CONFIRMED':'Successful attack confirmed','NOT_APPLICABLE':'Attack outcome not applicable'}}[lang][d['outcome']]
+    return scoped_title(l,lang,fallback)
 
 
 def evidence_text(e):
@@ -87,17 +100,20 @@ def doc(l,lang,aud,logo,ev,out):
     head(d,'우선 조치' if lang=='KO' else 'Immediate next steps',lang)
     aa=idx(l['actions'])
     for i in v['priority_action_ids']:
-        a=action_lines(l,v,aa[i],lab);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
-    d.add_page_break();head(d,lab['alerts'],lang);table(d,['ID',lab['score'],lab['platform'],lab['decision']],rows(l,v),lang)
+        a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
+    d.add_page_break();head(d,lab['alerts'],lang);table(d,['ID',lab['score'],lab['platform'],lab['decision']],report_rows(l,v),lang)
     head(d,lab['observed'],lang)
     for i in v['claim_ids']:
         if i not in v['summary_claim_ids']:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
     head(d,lab['actions'],lang)
     for i in v['action_ids']:
-        for j,line in enumerate(action_lines(l,v,aa[i],lab)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
+        for j,line in enumerate(report_action_lines(l,v,aa[i],lang)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
     if aud=='analyst':
         head(d,lab['trace'],lang)
         for c in l['claims']:para(d,f"{c['id']} | {c['status']} | support: {', '.join(c['observation_ids']) or '—'} | contrary: {', '.join(c['contrary_ids']) or '—'}",lang,10)
+        if l.get('scope_contract')=='1.0':
+            for dec in l['decisions']:
+                para(d,f"{dec['id']} | {dec['scope_type']} / {dec['scope_id']} / {dec['entity_id']} | {dec['verdict']} / {dec['outcome']} / {dec['confidence']}\nClaims: {', '.join(dec['claim_ids'])} | Effect: {dec.get('effect_claim_id','—')} | Operation: {dec.get('operation_id','—')}\n{dec['rationale']}",lang,9)
         for o in l['observations']:para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}",lang,9)
         head(d,lab['limits'],lang)
         for q in l['coverage']:para(d,f"{q['id']} | {q['status']} | {q['source']}\n{q['filters']} | {q['zone']} | count: {q['result_count']}\n{q['limitations']}",lang,10)
@@ -182,12 +198,12 @@ def deck(l,lang,template,ev,out):
     txt(sl,.8,5.2,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',17,True,BLUE)
     txt(sl,.8,5.62,11.65,1.1,decision,17,True)
     aa=idx(l['actions']);cc=idx(l['claims'])
-    groups(lab['actions'],[(i,'\n'.join(action_lines(l,v,aa[i],lab))) for i in v['priority_action_ids']])
+    groups(lab['actions'],[(i,'\n'.join(report_action_lines(l,v,aa[i],lang))) for i in v['priority_action_ids']])
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if other:groups(lab['observed'],other)
-    rs=rows(l,v)
+    rs=report_rows(l,v)
     if rs:groups(lab['alerts'],[(row[0],f'{lab["score"]}: {row[1]} | {lab["platform"]}: {row[2]} | {lab["decision"]}: {row[3]}') for row in rs])
-    extra=[(i,'\n'.join(action_lines(l,v,aa[i],lab))) for i in v['action_ids'] if i not in v['priority_action_ids']]
+    extra=[(i,'\n'.join(report_action_lines(l,v,aa[i],lang))) for i in v['action_ids'] if i not in v['priority_action_ids']]
     if extra:groups(lab['actions'],extra)
     for eid in v['evidence_ids']:
         e,data,(w,h)=ev[eid];sl=new(lab['source']);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
