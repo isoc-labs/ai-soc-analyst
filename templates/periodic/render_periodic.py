@@ -65,7 +65,18 @@ def content(k,d,lang):
     equation=f"{values[0]} + {values[1]} + {values[2]} - {values[3]} = {values[4]}"
     reasoning=tr('Opening + new + reopen - close transitions = ending: ','기초 + 신규 + 재개 - 종결 전환 = 기말: ')+equation+'. '+tr('Close transitions are not distinct closed cases.','종결 전환은 고유 종결 Case 수가 아닙니다.')
     lim=tr('No verified case inventory, original events, compromise, business impact, source uptime or comparable baseline. No detection trend or funnel is supported.','검증된 Case 목록·원본 이벤트·침해·사업 영향·수집원 가동률·비교 기준이 없습니다. 탐지 추세 또는 Funnel의 근거가 없습니다.')
-    return dict(title=tr('Monthly SOC service report','월간 보안 운영 보고서') if k=='monthly' else pick(0),headline=headline,decision=pick(2),owner=pick(4),due=pick(6),action=pick(8),labels=labels,values=values,summary=summary,sla=sla,sla_rows=sla_rows,reasoning=reasoning,limits=lim,scope=f'EXAMPLE-B | {start} - {end} UTC [start,end)',status=tr('FICTIONAL / PARTIAL / AUTHOR REVIEW ONLY','합성 자료 / 부분 검증 / 자체 검토'),source=f'ROLLUP_VALIDATED_RESULTS.json / {k}',tr=tr)
+    decision,action,review=pick(2),pick(8),pick(6)
+    closure=tr('Document evidence; recommended, not executed.','근거 자료 확인 및 기록. 권고, 미실행.')
+    if k=='monthly':
+        unmet=evaluable-met
+        headline=tr(f'Open cases {values[0]} to {values[4]} | SLA exceptions need review',f'미종결 {values[0]}→{values[4]}건 | SLA 예외 검토 필요') if unmet or unknown else tr(f'Open cases {values[0]} to {values[4]} | Review SLA evidence',f'미종결 {values[0]}→{values[4]}건 | SLA 근거 검토')
+        summary=tr(f'{values[1]} new cases; reopen transitions: {values[2]}; close transitions: {values[3]}. Net change in open cases: {values[4]-values[0]}. This is not a measure of threat reduction.',f'신규 Case {values[1]}건, 재개 전환 {values[2]}건, 종결 전환 {values[3]}건. 미종결 순변동 {values[4]-values[0]}건은 위협 감소의 증거가 아닙니다.')
+        sla=tr(f'Met {met}/{evaluable} evaluable ({pct(ratio)}); not met {unmet}; unknown {unknown}/{due}. Coverage {pct(coverage)}. Contract target not supplied.',f'충족 {met}/{evaluable}건({pct(ratio)}), 미충족 {unmet}건, 미평가 {unknown}/{due}건. 평가 범위 {pct(coverage)}. 계약 목표 미제공.')
+        decision=tr(f'Assign review of {values[4]} open cases and SLA evidence; defer contractual judgment.',f'미종결 {values[4]}건과 SLA 근거 검토를 배정하고 계약 준수 판정은 유보합니다.')
+        action=tr(f'Reconcile {values[4]} open case IDs, owners and age; verify timing separately for unmet ({unmet}) and unevaluated ({unknown}) obligations.',f'미종결 {values[4]}건의 ID·담당·체류 시간을 대조합니다. 미충족 {unmet}건과 미평가 {unknown}건의 시간 근거를 개별 검증합니다.')
+        closure=tr('Record case assignments, applicable contract terms, timing evidence or the specific gap per obligation. Escalate verified breach or confirmed harm to the responsible owner. No action executed.','Case 담당 배정, 적용 계약 조건, 평가 대상별 시간 근거 또는 미확인 사유를 기록합니다. 계약 위반 또는 실제 피해 확인 시 책임자에게 상향 보고합니다. 조치 미실행.')
+        review=tr('Proposed: next service review','제안: 다음 서비스 검토')
+    return dict(title=tr('Monthly SOC service report','월간 보안 운영 보고서') if k=='monthly' else pick(0),headline=headline,decision=decision,owner=pick(4),due=review,action=action,closure=closure,labels=labels,values=values,summary=summary,sla=sla,sla_rows=sla_rows,reasoning=reasoning,limits=lim,scope=f'EXAMPLE-B | {start} - {end} UTC [start,end)',status=tr('FICTIONAL / PARTIAL / AUTHOR REVIEW ONLY','합성 자료 / 부분 검증 / 자체 검토'),source=f'ROLLUP_VALIDATED_RESULTS.json / {k}',tr=tr)
 
 
 def make_doc(c,lang,logo,path):
@@ -98,7 +109,7 @@ def make_doc(c,lang,logo,path):
     d.add_page_break();heading(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'));para(c['reasoning'])
     table([tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[4.15,2.42])
     para(tr('Rates are not contractual compliance judgments.','두 비율은 계약상 준수 여부를 판정하지 않습니다.'),10,False,GRAY)
-    heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'));para(c['action']);para(tr('Completion: documented evidence; recommended, not executed.','완료 기준: 근거 자료 확인 및 기록. 권고, 미실행.'))
+    heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'));para(c['action']);para(c['closure'])
     heading(tr('Limits and source','한계 및 출처'));para(c['limits'],11);para(c['source'],9,False,GRAY);d.save(path)
 def textbox(sl,x,y,w,h,text,size=18,bold=False,color=NAVY):
     sh=sl.shapes.add_textbox(I(x),I(y),I(w),I(h));tf=sh.text_frame;tf.word_wrap=True;tf.margin_left=tf.margin_right=I(0);tf.margin_top=tf.margin_bottom=I(0)
@@ -126,7 +137,7 @@ def make_ppt(c,template,path):
     textbox(sl,6.85,3.58,5.65,1.4,c['sla'],18)
     textbox(sl,6.85,5.0,5.65,.46,tr('No comparable baseline or confirmed compromise count.','비교 기준 및 확정 침해 건수 미확인.'),12,color=GRAY)
     textbox(sl,.67,5.72,12,.3,tr('Decision requested','필요한 결정'),14,True,BLUE)
-    textbox(sl,.67,6.05,12,.65,c['decision']+' | '+c['owner'],17,True)
+    textbox(sl,.67,6.05,12,.65,c['decision']+' | '+c['owner'],16,True)
     sl=page(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'))
     textbox(sl,.67,1.68,6.1,.4,tr('Case stock and transitions (count)','Case 잔량 및 전환 (건)'),18,True)
     cd=CategoryChartData();cd.categories=c['labels'];cd.add_series(tr('Count','건수'),c['values'])
@@ -139,9 +150,9 @@ def make_ppt(c,template,path):
     textbox(sl,.67,5.88,12,.75,c['reasoning'],16)
     sl=page(tr('Required follow-up and closure evidence','필요 후속 조치 및 완료 근거'))
     textbox(sl,.67,1.75,12,.4,tr('Responsible role / review: ','담당 / 검토: ')+c['owner']+' / '+c['due'],17,True,BLUE)
-    textbox(sl,.67,2.25,12,1.0,c['action'],21,True)
+    textbox(sl,.67,2.25,12,1.0,c['action'],19,True)
     textbox(sl,.67,3.42,12,.35,tr('Closure criteria','완료 조건'),15,True,BLUE)
-    textbox(sl,.67,3.9,12,.85,tr('Document evidence; recommended, not executed.','근거 자료를 확인하고 기록합니다. 권고, 미실행.'),18)
+    textbox(sl,.67,3.9,12,.95,c['closure'],16)
     textbox(sl,.67,5.0,12,.35,tr('Limits','한계'),15,True,BLUE)
     textbox(sl,.67,5.45,12,1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
     p.save(path)

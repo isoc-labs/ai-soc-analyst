@@ -45,6 +45,23 @@ class ReportProjectionTests(unittest.TestCase):
             self.assertIn('평가 불가' if lang=='KO' else 'Not assessable',c['sla'])
         d['metrics']['sla']['ratio']=0
         with self.assertRaises(ValueError):content('monthly',d,'EN')
+    def test_monthly_decision_and_exception_distinction(self):
+        d=self.data['monthly'];en=content('monthly',d,'EN');ko=content('monthly',d,'KO')
+        self.assertIn('not met 1; unknown 1/11',en['sla'])
+        self.assertIn('미충족 1건, 미평가 1/11건',ko['sla'])
+        self.assertIn('unmet (1) and unevaluated (1)',en['action'])
+        self.assertIn('미충족 1건과 미평가 1건',ko['action'])
+        self.assertIn('defer contractual judgment',en['decision'])
+        self.assertIn('계약 준수 판정은 유보',ko['decision'])
+        self.assertIn('Proposed:',en['due'])
+        self.assertIn('No action executed',en['closure'])
+        self.assertIn('조치 미실행',ko['closure'])
+        self.assertIn('not a measure of threat reduction',en['summary'])
+        no_due=copy.deepcopy(d)
+        no_due['metrics']['sla'].update(due=0,evaluable=0,met=0,unknown=0,ratio=None,evaluation_coverage=None)
+        c=content('monthly',no_due,'EN')
+        self.assertNotIn('exceptions need review',c['headline'])
+        self.assertIn('Not assessable',c['sla'])
     def test_all_six_periods_exact_tables_and_chart(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);p=Presentation();p.slide_width=Inches(13.333);p.slide_height=Inches(7.5)

@@ -70,3 +70,6 @@ Use templates/periodic/period_receipt.mjs for bounded structural checks of fixed
 
 ### Industry Office integration
 Optional --profile finance|public|healthcare|manufacturing|it on render_periodic.py adds an explicitly unassessed appendix using the canonical 15-question pack and industry_overlay.py. All existing period metrics and scope preserved. Five-profile monthly neutral Office integration and six-cadence healthcare CLI smoke tested; corporate template visual and human semantic acceptance remain pending. Use the exact fictional fixture only. See evaluation/INDUSTRY_PROFILE_REGRESSION_01.md.
+
+## Canonical B monthly decision review
+Existing periodic renderer reviewed with actual supplied corporate master/logo and exact fictional June aggregate. First page separates backlog changes from risk change and met, unmet and unevaluated due obligations; decision asks for accountable review, actual contract/timing proof, specific missing evidence, proposed checkpoint and conditional escalation. 4 outputs/10 final pages and slides reviewed; all six cadence structural regression passed. No actual-data admission or independent visual/semantic acceptance. See evaluation/COMPETITOR_B_MONTHLY_BRANDED_REVIEW_04.md.
