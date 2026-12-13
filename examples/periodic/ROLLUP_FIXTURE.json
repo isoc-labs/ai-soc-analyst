@@ -1,0 +1,248 @@
+{
+  "kind": "FICTIONAL",
+  "timezone": "UTC",
+  "asOf": "2026-07-01T00:00:00Z",
+  "tenant": "EXAMPLE-B",
+  "columns": [
+    "period",
+    "opening",
+    "new",
+    "reopened",
+    "closeTransitions",
+    "ending",
+    "evaluable",
+    "met",
+    "unknown"
+  ],
+  "monthly": [
+    [
+      "2025-07",
+      3,
+      12,
+      0,
+      10,
+      5,
+      5,
+      4,
+      1
+    ],
+    [
+      "2025-08",
+      5,
+      14,
+      1,
+      15,
+      5,
+      6,
+      5,
+      1
+    ],
+    [
+      "2025-09",
+      5,
+      11,
+      0,
+      10,
+      6,
+      4,
+      3,
+      1
+    ],
+    [
+      "2025-10",
+      6,
+      15,
+      0,
+      16,
+      5,
+      5,
+      5,
+      0
+    ],
+    [
+      "2025-11",
+      5,
+      12,
+      1,
+      12,
+      6,
+      5,
+      4,
+      1
+    ],
+    [
+      "2025-12",
+      6,
+      16,
+      0,
+      15,
+      7,
+      6,
+      5,
+      1
+    ],
+    [
+      "2026-01",
+      7,
+      13,
+      1,
+      14,
+      7,
+      6,
+      6,
+      0
+    ],
+    [
+      "2026-02",
+      7,
+      14,
+      0,
+      13,
+      8,
+      5,
+      4,
+      1
+    ],
+    [
+      "2026-03",
+      8,
+      18,
+      1,
+      18,
+      9,
+      7,
+      6,
+      1
+    ],
+    [
+      "2026-04",
+      9,
+      20,
+      0,
+      21,
+      8,
+      8,
+      7,
+      1
+    ],
+    [
+      "2026-05",
+      8,
+      18,
+      1,
+      19,
+      8,
+      7,
+      7,
+      0
+    ],
+    [
+      "2026-06",
+      8,
+      22,
+      1,
+      23,
+      8,
+      10,
+      9,
+      1
+    ]
+  ],
+  "segments": [
+    [
+      "2026-06-01..23",
+      8,
+      15,
+      1,
+      16,
+      8,
+      7,
+      6,
+      1
+    ],
+    [
+      "2026-06-24..29",
+      8,
+      5,
+      0,
+      5,
+      8,
+      2,
+      2,
+      0
+    ],
+    [
+      "2026-06-30",
+      8,
+      2,
+      0,
+      2,
+      8,
+      1,
+      1,
+      0
+    ]
+  ],
+  "periods": {
+    "daily": {
+      "opening": 8,
+      "new": 2,
+      "reopened": 0,
+      "closeTransitions": 2,
+      "ending": 8,
+      "evaluable": 1,
+      "met": 1,
+      "unknown": 0
+    },
+    "weekly": {
+      "opening": 8,
+      "new": 7,
+      "reopened": 0,
+      "closeTransitions": 7,
+      "ending": 8,
+      "evaluable": 3,
+      "met": 3,
+      "unknown": 0
+    },
+    "monthly": {
+      "opening": 8,
+      "new": 22,
+      "reopened": 1,
+      "closeTransitions": 23,
+      "ending": 8,
+      "evaluable": 10,
+      "met": 9,
+      "unknown": 1
+    },
+    "quarterly": {
+      "opening": 9,
+      "new": 60,
+      "reopened": 2,
+      "closeTransitions": 63,
+      "ending": 8,
+      "evaluable": 25,
+      "met": 23,
+      "unknown": 2
+    },
+    "halfYear": {
+      "opening": 7,
+      "new": 105,
+      "reopened": 4,
+      "closeTransitions": 108,
+      "ending": 8,
+      "evaluable": 43,
+      "met": 39,
+      "unknown": 4
+    },
+    "annualRolling": {
+      "opening": 3,
+      "new": 185,
+      "reopened": 6,
+      "closeTransitions": 186,
+      "ending": 8,
+      "evaluable": 74,
+      "met": 65,
+      "unknown": 9
+    }
+  }
+}
