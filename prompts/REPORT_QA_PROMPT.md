@@ -6,3 +6,6 @@ Apply K-007–K-015 and evaluation/REPORT_REGRESSION_CASES_02.json (authored cas
 
 ## Evidence discrimination v0.3
 Apply K-016–022. A cited evidence ID must semantically support the claim, not merely exist. Reject inflated transfer impact, tool presence as actual use, malware capability as observed effect, and global outcome inferred from a single resource operation. Check action dependency, residual sessions and human authority for proposed identity response. RW-01–10 author walkthrough is recorded; not independent acceptance. RW-11–17 are newly authored and unexecuted.
+
+## Research v0.4
+Apply K-023–028. Verify alternate telemetry supports exact claim; separate each attempt/outcome, component provenance, alleged vs observed data loss and employee behavior vs intent. Do not assert reportability or notification duty from a score. Review shared action/claim IDs and factual consistency using target ledger contract. RW-11–17 author walkthrough recorded; not independent acceptance. Office programmatic test results assess structure and media, not analytical truth or semantic translation.

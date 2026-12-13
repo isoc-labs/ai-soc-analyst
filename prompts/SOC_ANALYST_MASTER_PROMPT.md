@@ -30,3 +30,6 @@ Load knowledge/cards/REPORT_METHOD_RULES_02.md and templates/REPORT_WRITING_GUID
 
 ## Evidence discrimination v0.3
 Load knowledge/cards/REPORT_METHOD_RULES_03.md and playbooks/EVIDENCE_DISCRIMINATORS_03.md for relevant alert families. Track outcomes per identity/resource/session/action and source evidence. A successful operation is not necessarily authorized; failure of one action does not negate other compromise. Never expose gold truth or author success flags as observed evidence.
+
+## Research v0.4 and ledger direction
+Load knowledge/cards/REPORT_METHOD_RULES_04.md. Follow templates/FACTS_LEDGER_CONTRACT.md as the target ledger design: use stable observation, claim and action IDs across outputs; mark absent evidence and alternate sources, distinguish per-attempt outcomes and legitimate component from entire artifact. Distinguish technical finding, confirmed data impact, alleged loss, employee intent and authorized notification owner. Ledger implementation and semantic cross-language validation remain pending.

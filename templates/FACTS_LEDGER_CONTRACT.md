@@ -1,0 +1,11 @@
+# Canonical facts ledger design — draft v0.3
+The current Office renderer accepts bilingual presentation text plus shared alert verdicts; this is not yet a complete semantic ledger. Implement the following before claiming KR/EN factual parity. No real tenant record belongs in Git.
+Canonical objects:
+- scope: tenant/site, case ID, snapshot time, source time zone and data kind (live/demo/replay/unknown), accessible alert IDs, unavailable alert IDs and expected total.
+- observations: stable observation ID, source record ID, source view/type (original, embedded normalized, vendor assertion, analyst observation), field/value with units, original/display/capture clocks separately, evidence artifact ID when present, source coverage and provenance verification.
+- claims: claim ID, entity ID, statement of fact/interpretation/unknown, linked observation IDs, contrary IDs, missing discriminators; status OBSERVED, INFERRED, SOURCE_ASSERTION or UNKNOWN; author must not promote assertion without support.
+- decisions: alert/case/individual action scope, verdict/outcome/confidence, claim refs and rationale. No inferred outcome may silently become confirmed in translation.
+- actions: shared immutable action ID, priority, responsible role ID, target entity ID, reason claim IDs, completion criterion ID, escalation criterion ID, RECOMMENDED_NOT_EXECUTED. Language views carry prose for shared action IDs, not independent priorities/owners.
+- coverage: search ID, authorized source, exact filters/time/zone, result count and limits; not performed vs performed zero results; no negative claim without coverage.
+- evidence: artifact ID, exact source/record, local digest, source digest if independently available, verification level and original bytes kept privately.
+Presentation mappings must reference stable claim/action IDs, preserving status/number/units/time/target and evidence links in both languages. A machine can check IDs, equality and references; humans or independent semantic review still check entailment, translation and relevance. A partially observed case remains PARTIAL. No fabricated evidence, no automated case mutations. Current implementation only validates limited presentation structure; schema, generator and cross-language tests pending.
