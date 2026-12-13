@@ -74,8 +74,8 @@ def make_ppt(c,template,path):
 def main():
     p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);a=p.parse_args();data=load_fixture(a.source)
     if a.profile:
-        from industry_profiles import load_profiles, overlay, append_doc, append_ppt
-        profile=load_profiles(Path(__file__).with_name('INDUSTRY_PROFILES.json'))[a.profile]
+        from industry_profiles import load_profiles, select_industry, append_doc, append_ppt
+        profiles=load_profiles(Path(__file__).with_name('industry_profiles.json'))
     a.out.mkdir(exist_ok=False)
     with zipfile.ZipFile(a.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     for k,d in data.items():
@@ -83,7 +83,7 @@ def main():
         for lang in ('KO','EN'):
             c=content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'));make_ppt(c,a.template,stem.with_suffix('.pptx'))
             if a.profile:
-                industry=overlay(d,profile,lang)['industry'];append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
+                industry=select_industry(d,profiles,a.profile,lang);append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
     files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==24
     manifest={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
     for f in files:
