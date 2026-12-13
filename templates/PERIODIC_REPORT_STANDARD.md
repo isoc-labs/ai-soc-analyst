@@ -55,3 +55,6 @@ No denominator => null, not 0%. No weighted average of percentages without denom
 
 ## Minimum QA
 PR-Q01 scope and time boundary, PR-Q02 dedup and grain, PR-Q03 reconcile backlog, PR-Q04 verdict/outcome separation, PR-Q05 metric lineage and missing data, PR-Q06 comparable baseline/target, PR-Q07 owner/criteria, PR-Q08 tenant isolation, PR-Q09 bilingual facts, PR-Q10 real rendered artifact review, PR-Q11 human approval not assumed. Partial results allowed with precise exclusions. See examples/PERIODIC_REPORT_WORKED_EXAMPLE.md. No claim of actual platform field availability until tested.
+
+## Reference aggregate regression v0.2
+Use templates/periodic/periodic_rollup.py only for the documented fictional UTC snapshot fixture. Verified contiguous windows, cadence binding, nested reconciliation, nonnegative counters, pooled SLA denominator, null unsupported metrics and explicit tenant projection. Distinct closed cases remain unknown when only close transitions exist. Multi-tenant aggregation is restricted to the MSSP operations module with independently authorized, disjoint tenant scope; the fixture's caller-supplied scope is not an authorization mechanism. See evaluation/PERIODIC_ROLLUP_REGRESSION_01.md. Live period field mapping, full lifecycle/contract/DST handling, distinct persona narratives and actual Office render remain pending.
