@@ -32,6 +32,10 @@ function runTests(){
  ["decision-parity",l=>l.views.EN.customer.decision_ids=["D1"]],
  ["analyst-incomplete",l=>{for(const lang of ["KO","EN"]){l.views[lang].analyst.claim_ids=["C1"];delete l.views[lang].analyst.claim_text.C2}}]
  ];
+ const exportFixture=()=>{const l=fixture();Object.assign(l.scope,{inventory_basis:'PUBLISHED_EXPORT',expected_real_alert_count:null,data_kind:'UNKNOWN'});return l};
+ validateLedger(exportFixture());
+ for(const [name,mutate] of [['export-real-total',l=>l.scope.expected_real_alert_count=1],['export-complete',l=>l.scope.status='COMPLETE'],['export-original',l=>l.observations[0].source_type='ORIGINAL'],['export-TP',l=>l.decisions[0].verdict='TP']]){const l=exportFixture();mutate(l);let rejected=false;try{validateLedger(l)}catch(e){rejected=true}if(!rejected)throw Error(name+' accepted')}
+ console.log('Export scope: 1 positive / 4 negative PASS');
  const good=validateLedger(fixture());const results=cases.map(([name,mutate])=>{const l=fixture();mutate(l);try{validateLedger(l);return {name,pass:false}}catch(e){return {name,pass:true,reason:e.message}}});
  const positive=fixture();positive.scope.accessible_alert_ids=[];positive.scope.unavailable_alert_ids=["AL1"];validateLedger(positive);
  return {positive:2,negative:results.length,passed:results.filter(x=>x.pass).length+2,results,good};

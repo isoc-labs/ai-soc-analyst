@@ -106,6 +106,9 @@ def scope_line(l,lang):
     """Accounted includes explicitly inaccessible alerts; it does not mean investigated."""
     s=l['scope']; accessible=len(s['accessible_alert_ids']); unavailable=len(s['unavailable_alert_ids'])
     expected=s.get('expected_total')
+    if s.get('inventory_basis')=='PUBLISHED_EXPORT':
+        if lang=='KO':return f'배포본 Alert {accessible+unavailable}/{expected} (접근 {accessible}, 불가 {unavailable}) | 실제 전체 미확인 | 대응 미실행'
+        return f'Export alerts {accessible+unavailable}/{expected} ({accessible} accessible, {unavailable} unavailable) | real total unknown | response not executed'
     total=str(expected) if expected is not None else ('미확인' if lang=='KO' else 'unknown')
     if lang=='KO':
         return f'Alert 회계 {accessible+unavailable}/{total} | 접근 가능 {accessible}, 접근 불가 {unavailable} | 대응 미실행'

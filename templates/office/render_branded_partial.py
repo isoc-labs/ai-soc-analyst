@@ -111,6 +111,7 @@ def make_deck(l,lang,template,out):
 
 def main():
     a=argparse.ArgumentParser();a.add_argument('ledger',type=Path);a.add_argument('--validator',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--logos',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args();print(validate(q.ledger,q.validator));l=json.loads(q.ledger.read_text());case=next(d for d in l['decisions'] if d['scope_type']=='CASE');
+    if l['scope'].get('inventory_basis')=='PUBLISHED_EXPORT':raise ValueError('Use evidence-aware renderer for export-only accounting')
     if case['outcome']!='UNKNOWN' or l['scope']['status']!='PARTIAL':raise ValueError('This pilot renderer supports PARTIAL / UNKNOWN only')
     if not re.fullmatch(r'[A-Za-z0-9_-]+',l['scope']['case_id']):raise ValueError('Unsafe case ID')
     if l['evidence']:raise ValueError('This pilot has no screenshot renderer; do not omit provided evidence')

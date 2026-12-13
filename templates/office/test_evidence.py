@@ -56,6 +56,10 @@ class EvidencePresentationTests(unittest.TestCase):
             self.assertIn('2/2',scope_line(l,'KO'))
             l['scope'].update(expected_total=None)
             self.assertIn('2/unknown',scope_line(l,'EN'))
+            l['scope'].update(inventory_basis='PUBLISHED_EXPORT',expected_total=2,expected_real_alert_count=None)
+            self.assertIn('Export alerts 2/2',scope_line(l,'EN'))
+            self.assertIn('real total unknown',scope_line(l,'EN'))
+            self.assertIn('실제 전체 미확인',scope_line(l,'KO'))
             self.assertIn('QA-SITE / QA-TENANT',scope_context(l))
             l['observations'][0].update(record_id='R1',original_time='2026-01-01T00:00:00Z')
             l['claims'][0]['contrary_ids']=['O1']

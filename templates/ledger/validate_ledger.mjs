@@ -16,6 +16,10 @@ function validateLedger(l){
  const ac=uniq(s.accessible_alert_ids,"accessible alert IDs"),un=uniq(s.unavailable_alert_ids,"unavailable alert IDs");
  const all=uniq([...ac,...un],"alert overlap");req(Number.isSafeInteger(s.expected_total)&&s.expected_total===all.length,"alert count");
  req(!un.length||s.status==="PARTIAL","unavailable alerts require PARTIAL");
+ if(s.inventory_basis!==undefined){
+  req(s.inventory_basis==="PUBLISHED_EXPORT"&&s.expected_real_alert_count===null&&s.status==="PARTIAL"&&s.data_kind==="UNKNOWN","published export scope / real denominator");
+ }
+
  const ev=index(l.evidence,"evidence"),co=index(l.coverage,"coverage"),ob=index(l.observations,"observations"),cl=index(l.claims,"claims"),de=index(l.decisions,"decisions"),act=index(l.actions,"actions"),ent=index(l.entities,"entities");
  for(const e of ev.values()){req(str(e.source)&&str(e.record_id)&&/^[a-f0-9]{64}$/.test(e.local_sha256),"evidence metadata");enumOf(e.verification,["LOCAL_HASH_ONLY","MCP_HASH_MATCH"],"evidence verification");if(e.verification==="MCP_HASH_MATCH")req(e.source_sha256===e.local_sha256,"evidence digest mismatch")}
  for(const c of co.values()){req(str(c.source)&&str(c.filters)&&str(c.limitations)&&str(c.zone),"coverage metadata");enumOf(c.status,["PERFORMED","NOT_PERFORMED"],"coverage state");if(c.status==="PERFORMED")req(time(c.start)&&time(c.end)&&Date.parse(c.end)>=Date.parse(c.start)&&Number.isSafeInteger(c.result_count)&&c.result_count>=0,"coverage window/count");else req(c.result_count===null,"unperformed count")}
@@ -26,6 +30,11 @@ function validateLedger(l){
  req(new Set(seen).size===all.length&&seen.length===all.length,"decision accounting");req([...de.values()].filter(d=>d.scope_type==="CASE").length===1,"case decision count");
  for(const a of act.values()){req([a.priority,a.role_id,a.completion,a.escalation].every(str)&&ent.has(a.target_id),"action fields");req(a.state==="RECOMMENDED_NOT_EXECUTED","response state");refs(a.reason_claim_ids,cl,"action reasons");req(a.reason_claim_ids.length>0,"action reason")}
  req(act.size>0,"action register");
+ if(s.inventory_basis==="PUBLISHED_EXPORT"){
+  req([...ob.values()].every(o=>o.source_type!=="ORIGINAL"),"export-only original observation");
+  req([...de.values()].every(d=>d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN"),"export-only unsupported decision");
+ }
+
  const views=l.views;req(views&&Object.keys(views).sort().join(",")==="EN,KO","language set");
  for(const lang of ["KO","EN"]){req(Object.keys(views[lang]).sort().join(",")==="analyst,customer,executive","audience set");for(const v of Object.values(views[lang])){refs(v.claim_ids,cl,"view claims");refs(v.action_ids,act,"view actions");refs(v.decision_ids,de,"view decisions");req(v.claim_ids.length&&v.action_ids.length&&v.decision_ids.length,"empty view");req(Object.keys(v.claim_text).sort().join("|")===[...v.claim_ids].sort().join("|")&&Object.values(v.claim_text).every(str),"claim text mapping");req(Object.keys(v.action_text).sort().join("|")===[...v.action_ids].sort().join("|")&&Object.values(v.action_text).every(str),"action text mapping")}}
  for(const audience of ["analyst","customer","executive"]){for(const k of ["claim_ids","action_ids","decision_ids"])req(JSON.stringify(views.KO[audience][k])===JSON.stringify(views.EN[audience][k]),"KO/EN "+audience+" "+k)}
