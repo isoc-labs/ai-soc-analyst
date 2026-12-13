@@ -57,3 +57,7 @@ Existing evidence and periodic generators improved without a duplicate renderer.
 
 ## GUIDE candidate inventory continuation 02
 Existing 60 candidate groups: exact pinned source prefix expanded 16 to 64 MiB (255,863 complete rows, 2,937 scoped rows), distinct scoped Alert IDs 675→2,267 (+1,592 across 29 groups), all prior sets retained. Full export inventory unknown; qualified independent gold still 0. See research/GUIDE_V2_PREFIX_REVIEW_02.md and GUIDE_CANDIDATE_SCOPE_EXTENSION_02.json. Continue from byte 67108864, not a repeat prefix fetch. No evidence or labels changed, no new candidate admissions.
+
+
+## GUIDE full published Test.csv inventory 03
+Full exact v2 release acquired and parsed: 1,087,963,831 bytes, 4,147,992 rows, 47,686 scoped rows, 9,011 distinct scoped alerts in the same 60 groups. 16 additional ranges after 64 MiB; contiguous receipts, final SHA-256, five-part exact set reconciliation PASS, 5/5 synthetic tests. Compared with 4 MiB +8,793 across 38 groups. Full published-export inventory only; real investigation completeness, independently verified originals, group disjointness and human adjudication not established. All previous candidate payloads remain quarantined, 0 qualified. Next rebuild restricted candidates using full-export scope and independently assess adequacy; no repeat download. See research/GUIDE_V2_PREFIX_REVIEW_02.md and GUIDE_CANDIDATE_FULL_*_03.json. PoC-only and report QA gates unchanged.
