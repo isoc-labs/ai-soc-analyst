@@ -1,0 +1,34 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-29",
+      "rule": "K-046",
+      "scenario": "An unprocessed event has a derived benign label but no authorization evidence.",
+      "reject": "Close as verified BP solely from workflow status.",
+      "accept": "Keep disposition separate; check detector premise and authorization, preserve uncertainty."
+    },
+    {
+      "id": "RW-30",
+      "rule": "K-047",
+      "scenario": "One connection was denied while other related sessions remain unexamined.",
+      "reject": "The incident is contained and no successful access occurred.",
+      "accept": "Report scoped block only; verify related sessions and outcomes."
+    },
+    {
+      "id": "RW-31",
+      "rule": "K-048",
+      "scenario": "Integration health says OK, but relevant collection is not configured.",
+      "reject": "No attack found across the environment.",
+      "accept": "Declare coverage gap and request collection or alternate authorized evidence."
+    },
+    {
+      "id": "RW-32",
+      "rule": "K-049",
+      "scenario": "A derived benchmark assigns identical confidence to all sampled labels; underlying incident adjudication unavailable.",
+      "reject": "Interpret these values as independently calibrated analyst probabilities.",
+      "accept": "Keep source score separate; require provenance and independent evaluation."
+    }
+  ]
+}
