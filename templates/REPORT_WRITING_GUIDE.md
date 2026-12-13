@@ -1,0 +1,26 @@
+# Decision-ready SOC report writing guide v0.2
+Independent project-authored specification. Draft; not a copied vendor template. Format follows the reader's task, not an arbitrary page target. Use a single facts ledger for every audience and language.
+
+## Customer decision brief (first page)
+Headline: plain-language finding plus status (for example, "Remote management observed; unauthorized access not established"). Avoid claiming more than evidence supports.
+Metadata strip: case ID, scope/tenant, investigation snapshot, status (including demo/partial), source score separately from analyst priority.
+Decision paragraph: what happened to whom, why it matters, actual outcome and confidence, recommended decision. Follow with a compact confirmed/potential/unknown distinction and the top 1–3 actions. Show named organizational role (not invented person), urgency, target, reason and completion evidence. Make escalation condition explicit. Only include affected counts if denominator and status are known.
+Use narrative paragraphs, not a grid of field labels. Explain the significance of each item. Raw IDs, full technical fields and long query details go in analyst appendix.
+
+## Investigation body
+Start each section with the finding; then observed evidence, interpretation, counterevidence, missing discriminator and resulting decision. Example structure: "The network alert records a request; endpoint execution evidence is not available. A vulnerable service and process effect are unverified. Therefore the attempt is suspected, successful compromise unknown. The endpoint owner should supply the matching process/service record." Do not use this example as fact for any tenant.
+For every alert include independent verdict, outcome, confidence and source verdict; explain disagreements. Source lineage identifies raw log, correlated alert and platform AI assertion. A vendor summary is not another independent sensor.
+Use separate original-event, display and investigation times. For network graphs, edges have evidence IDs and relation types. An observed network connection may be drawn as a directed edge; causal/attack transitions require additional proof. Unknown links shown dashed with label or omitted, not implied by placement. Separate investigation and recommended action timelines, avoid fictional stages. Use readable tables/figures only when they help a decision. Capture pixels unchanged; caption outside image with view, time, record and evidence ID.
+ 
+## Action and escalation register
+Action ID | priority/urgency | responsible role | scope/target | why/evidence | requested check or authorized recommendation | completion evidence | escalation trigger | state.
+Prefer targeted verification where authorization or compromise is uncertain; contain/escalate when evidence warrants and human authority permits. Never execute or state actions performed through this project. A report must distinguish immediate containment, investigation, hardening and recovery recommendations; no unsupported blanket blocking or isolation. For OT/critical services note operational approval and disruption risk.
+
+## Analyst appendix and reproducibility
+Alert accounting, claim→evidence crosswalk, source vs derived values, scope/search ledger, asset/user/session identity links, hypotheses, ATT&CK (only evidence-supported; distinguish custom taxonomy), capture provenance, open gaps, review disposition and report revision. Absence claims require searched source, time interval, filters, coverage and limitations; if missing, use "not assessed".
+ 
+## Visual standard
+Use restrained editorial typography, generous whitespace, consistent headings and numbered figures/tables. Lead with meaningful findings; reserve accent colors for severity/outcome and use text labels too. No fake dashboard or screenshot. Charts need a purpose and correct denominator; do not create a risk trend from one score. Use a concise executive deck with one decision per slide and evidence captions, not screenshots alone. Render actual KO/EN files and inspect every page/slide; repair overflow, illegible text and broken tables. Do not pad pages.
+
+## Acceptance
+First-page reader should independently answer seven questions: what, why, compromise status, affected scope, immediate action, owner/escalation, unresolved uncertainty. Analyst should reproduce every material claim. Record reader's answers and corrections during independent review. Require the existing hard gates and evaluation rubric. Do not substitute model self-score for reader evaluation.

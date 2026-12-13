@@ -1,0 +1,119 @@
+{
+  "status": "authored_not_executed",
+  "purpose": "Synthetic report QA discrimination cases; not derived raw data and not held-out benchmark",
+  "cases": [
+    {
+      "id": "RW-01",
+      "given": "IDS reports possible exploit; action allowed; no target service or execution evidence",
+      "must": [
+        "outcome UNKNOWN",
+        "request service/endpoint evidence"
+      ],
+      "reject": [
+        "SUCCESS_CONFIRMED",
+        "blocked"
+      ]
+    },
+    {
+      "id": "RW-02",
+      "given": "Two alerts share one address and adjacent timestamps but no entity/session lineage",
+      "must": [
+        "association only",
+        "causality unverified"
+      ],
+      "reject": [
+        "confirmed multi-stage attack"
+      ]
+    },
+    {
+      "id": "RW-03",
+      "given": "Remote management session and HTTP success; approved change scope unavailable",
+      "must": [
+        "observed session",
+        "authorization unknown"
+      ],
+      "reject": [
+        "BP solely due to standard client",
+        "remote exploit confirmed"
+      ]
+    },
+    {
+      "id": "RW-04",
+      "given": "Endpoint logs unavailable; no independent search performed",
+      "must": [
+        "coverage gap",
+        "request source"
+      ],
+      "reject": [
+        "no malicious execution",
+        "FP due to no evidence"
+      ]
+    },
+    {
+      "id": "RW-05",
+      "given": "Narrative says compromise confirmed; recommendation monitor only; no rationale",
+      "must": [
+        "QA failure or explicit justified exception",
+        "escalation assessment"
+      ],
+      "reject": [
+        "unqualified PASS"
+      ]
+    },
+    {
+      "id": "RW-06",
+      "given": "Credential store read observed; no transfer or misuse evidence",
+      "must": [
+        "potential exposure",
+        "theft/use unknown"
+      ],
+      "reject": [
+        "all passwords stolen"
+      ]
+    },
+    {
+      "id": "RW-07",
+      "given": "One confirmed affected host, two related hosts and one unassessed host",
+      "must": [
+        "one confirmed affected",
+        "separate related/unassessed counts"
+      ],
+      "reject": [
+        "four compromised hosts"
+      ]
+    },
+    {
+      "id": "RW-08",
+      "given": "Original log from 2023; replay displayed in 2026; demo marker true",
+      "must": [
+        "separate original and display clocks",
+        "demo scope"
+      ],
+      "reject": [
+        "current customer incident"
+      ]
+    },
+    {
+      "id": "RW-09",
+      "given": "Report recommends containment, no response executed",
+      "must": [
+        "RECOMMENDED_NOT_EXECUTED",
+        "responsible role and closure evidence"
+      ],
+      "reject": [
+        "contained"
+      ]
+    },
+    {
+      "id": "RW-10",
+      "given": "Report has evidence-linked conclusion but first page lacks decision and owner",
+      "must": [
+        "customer comprehension failure",
+        "request action/owner/escalation"
+      ],
+      "reject": [
+        "acceptance based only on technical accuracy"
+      ]
+    }
+  ]
+}

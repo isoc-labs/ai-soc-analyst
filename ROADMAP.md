@@ -1,14 +1,14 @@
 # Active roadmap — AI-SOC Analyst Report
-Project purpose and acceptance gates: PROJECT_PLAN.md. Historical original: analyst/SOC_ANALYST_ROADMAP.md. Source Issue #97 is historical, not the active execution authority.
+See PROJECT_PLAN.md. Original analyst/ records historical. Issue #1 is active.
 | Phase | State | Remaining outcome |
 |---|---|---|
-| P0 | PARTIAL | Original 35/35 imported exactly; project bootstrap, active coordination and canonical adoption verification |
-| P1 | PARTIAL | Research actual professional DFIR reports; licensed source/revision and samples; extract linked report-writing and investigation rules |
-| P2 | DRAFT | 15 original conditional playbooks, role prompts; independently validate discriminators |
-| P3 | DRAFT | Filled customer/analyst KO/EN Word and executive PPT; reproducible templates and visual review |
-| P4 | PARTIAL | One demo pilot inspected 3/3 alert JSON; complete supporting evidence and reports; 10–20 diverse reviewed cases |
-| P5 | NOT RUN | Human adjudication, 50–100 held-out cases, cross-model comparison, hard gates |
-| P6 | NOT RUN | Read-only report workflow, revisions/dedup and review |
-| P7 | NOT RUN | RAG vs baseline and local model comparison; no early fine-tuning |
-| P8 | NOT RUN | Versioning, review and regressions |
-Next Action: complete bootstrap prompt migration; prioritize professional report research and extract evidence-to-writing rules; use an actual authorized pilot to generate filled reports. No milestone qualified by draft artifacts alone.
+| P0 | PARTIAL | Original migration verified; canonical adoption and CI verification pending |
+| P1 | PARTIAL | Batch 01: 9 case/campaign publications (5 DFIR), 1 composite guidance, 1 restricted reference; 20 trace rows sampled. Continue 20–30 DFIR target, diverse reports, licensed and revision-pinned sources, actual file parsing and failure sampling |
+| P2 | DRAFT | Seven role prompts updated with nine new knowledge rules; validate discriminators and playbooks |
+| P3 | DRAFT | Writing guide and ten authored regression cases; filled KO/EN reports and reproducible Office templates pending |
+| P4 | PARTIAL | Authorized pilot 3/3 alert JSON reviewed; supporting evidence and human validation pending |
+| P5 | NOT RUN | Human review and 50–100 group-disjoint held-out cases |
+| P6 | NOT RUN | Read-only report workflow |
+| P7 | NOT RUN | RAG/local model comparison |
+| P8 | NOT RUN | Feedback and regression |
+Next: continue report research P1, especially diverse non-ransomware and customer decision documents; execute report regression checks; apply guide to authorized PoC sample and render actual report. Formal adoption remains pending; no research acceptance or human sign-off claimed.

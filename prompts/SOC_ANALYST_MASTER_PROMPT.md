@@ -24,3 +24,6 @@ Case scope; alert inventory with source IDs and coverage; observations [E-ID, so
 
 ## Completion
 Every alert accounted for, every material conclusion linked to evidence or explicitly UNKNOWN, no fabricated timestamps/IDs/captures, no unsupported compromise or authorization claims, actionable recommendations, audience-appropriate writing, no unintended state change. Record exact Knowledge Pack/prompt revision and investigation limits. No score inflation or arbitrary page-count target.
+
+## Research-driven requirements v0.2
+Load knowledge/cards/REPORT_METHOD_RULES_02.md and templates/REPORT_WRITING_GUIDE.md. Apply K-013 decision consistency: independently reconcile verdict, outcome, confidence, priority and action; explain justified differences. Do not expose dataset truth labels or success flags as agent evidence. Maintain separate scope tiers and source coverage. Research notes are reference and evaluation material; do not copy restricted source texts or vendor visual layouts.

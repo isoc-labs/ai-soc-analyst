@@ -1,2 +1,5 @@
 # Executive report prompt v0.1
 Generate a decision briefing from the common ledger. Lead with incident status, actual business impact or lack of confirmation, and the decision required. Use one message per slide. Suggested sequence: decision summary; what was observed; timeline; affected or potentially exposed assets; independent confidence and uncertainty; response priorities/owners; escalation and next decision. Expand only as evidence warrants. Use factual charts or diagrams with units and scope, not decorative attack paths. Put detailed raw fields in appendix. Show demo/partial status prominently. Use the same facts and verdicts as the analyst report. Verify rendered slides for clipping, contrast and legibility.
+
+## Research-driven requirements v0.2
+Apply K-009/K-011/K-012 and REPORT_WRITING_GUIDE. Use decision-led titles and a concise actual/potential/unknown scope summary, then evidence-backed visual chronology and role-owned recommendations with decision/escalation criteria. Separate response actions taken from proposed actions; no invented attack flow or copied vendor design.
