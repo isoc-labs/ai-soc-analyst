@@ -36,3 +36,6 @@ Load knowledge/cards/REPORT_METHOD_RULES_04.md. Follow templates/FACTS_LEDGER_CO
 
 ## Research v0.5
 Apply K-029–034 in knowledge/cards/REPORT_METHOD_RULES_05.md. Distinguish actual impact, possible objective, repeated versus unique transferred objects, verified removal versus absence of new activity, and authorized expected behavior versus unresolved suspicion. Use ledger structural preflight as a preliminary check only; semantic entailment and Office integration remain pending.
+
+## Active research additions v0.9
+Load REPORT_METHOD_RULES_06.md through REPORT_METHOD_RULES_09.md under knowledge/cards/ for applicable investigation families, together with the current role prompts and EVIDENCE_DISCRIMINATORS_03.md. Apply K-035–049: source labels/confidence are not analyst decisions; separate workflow disposition, single-operation control effect and case outcome; verify collection coverage and application roles before attribution. Do not interpret unprocessed/closed/disrupted as BP/FP/TP. Explicitly state whether relevant sources actually collect events. Evidence-aware Office generation and structural ledger preflight now exist; semantic entailment and independent acceptance remain pending. Source-derived examples are development research, not independent evaluation truth.
