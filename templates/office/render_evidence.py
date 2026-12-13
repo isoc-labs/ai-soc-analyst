@@ -78,6 +78,16 @@ def prepare(l, root):
             if len(v.get('decision_request',''))>200: raise ValueError('Decision request too long')
         for k in ('summary_claim_ids','priority_action_ids','evidence_ids'):
             if l['views']['KO'][aud][k]!=l['views']['EN'][aud][k]: raise ValueError('Presentation parity '+k)
+    # A finding-led title is optional and must be linked to claims on every first page.
+    headline=l.get('presentation_headline')
+    if headline is not None:
+        if not isinstance(headline,dict) or set(headline)!={'KO','EN','claim_ids'}:raise ValueError('Headline fields')
+        ids=headline['claim_ids']
+        if not isinstance(ids,list) or not ids or len(set(ids))!=len(ids):raise ValueError('Headline references')
+        for lang in ('KO','EN'):
+            if not isinstance(headline[lang],str) or not headline[lang].strip() or line_cost(headline[lang],58)>2:raise ValueError('Headline length')
+            for aud in ('customer','analyst','executive'):
+                if not set(ids)<=set(l['views'][lang][aud]['summary_claim_ids']):raise ValueError('Headline unsupported by selected summary')
     # Fixed first-page fields must fit; reject rather than silently omit or clip.
     if line_cost(meta(l),100)>3: raise ValueError('Case header too long')
     if line_cost(scope_context(l),120)>2: raise ValueError('Case scope context too long')
@@ -95,7 +105,9 @@ def prepare(l, root):
 def title(l,lang):
     d=next(d for d in l['decisions'] if d['scope_type']=='CASE')
     fallback={'KO':{'UNKNOWN':'침해 결과 미확인','ATTEMPT_OBSERVED':'공격 시도 관측','BLOCKED_OBSERVED':'차단 관측','SUCCESS_CONFIRMED':'공격 성공 확인','NOT_APPLICABLE':'공격 결과 해당 없음'},'EN':{'UNKNOWN':'Compromise outcome unconfirmed','ATTEMPT_OBSERVED':'Attempt observed','BLOCKED_OBSERVED':'Blocking observed','SUCCESS_CONFIRMED':'Successful attack confirmed','NOT_APPLICABLE':'Attack outcome not applicable'}}[lang][d['outcome']]
-    return scoped_title(l,lang,fallback)
+    mandatory=scoped_title(l,lang,fallback)
+    if mandatory!=fallback:return mandatory
+    return l.get('presentation_headline',{}).get(lang,fallback)
 
 
 def evidence_text(e):
@@ -150,17 +162,42 @@ def linked_evidence_rows(l,v,lang):
             yield [cid,'—',missing,missing]
 
 
-def editorial_table(d,headers,rows,lang,widths):
+def editorial_table(d,headers,rows,lang,widths,size=10):
     t=d.add_table(rows=1,cols=len(headers));t.autofit=False
     for col,w in zip(t.columns,widths):col.width=Inches(w)
     for i,row in enumerate([headers]+list(rows)):
         cells=t.rows[0].cells if i==0 else t.add_row().cells
         for cell,value,w in zip(cells,row,widths):
             cell.width=Inches(w);p=cell.paragraphs[0];p.paragraph_format.space_before=Pt(3);p.paragraph_format.space_after=Pt(3)
-            run(p,value,lang,10,i==0,'FFFFFF' if i==0 else NAVY)
+            run(p,value,lang,size,i==0,'FFFFFF' if i==0 else NAVY)
             sh=DX('w:shd');sh.set(qn('w:fill'),NAVY if i==0 else ('F1F4F8' if i%2 else 'FFFFFF'));cell._tc.get_or_add_tcPr().append(sh)
+        t.rows[i]._tr.get_or_add_trPr().append(DX('w:cantSplit'))
         if i==0:t.rows[0]._tr.get_or_add_trPr().append(DX('w:tblHeader'))
     return t
+
+
+def lab_register(d,l,lang):
+    """Compact lossless source projection: common fields once; every row keeps its alias and source lines."""
+    events=[o for o in l['observations'] if o['field']=='CLOUDTRAIL_DELETEGROUP']
+    expected={'source_sha256','source_lines','event_source','event_name','api_result','error_code','response_elements_null','target_alias','principal_alias','request_alias'}
+    common=('source_sha256','event_source','event_name','api_result','response_elements_null')
+    groups={}
+    for o in events:
+        if set(o['value'])!=expected or o['record_id']!=o['id'][2:] or o['unit']!='unique event' or any(o.get(k) is not None for k in ('display_time','capture_time','evidence_id')):return False
+        key=(o['entity_id'],o['coverage_id'],o['source_type'],*(o['value'][k] for k in common))
+        groups.setdefault(key,[]).append(o)
+    for key,obs in groups.items():
+        entity,coverage,source_type,digest,service,operation,result,null=key
+        head(d,('이벤트 원장' if lang=='KO' else 'Event register')+' — '+entity,lang)
+        para(d,f'{coverage} | {source_type} | CLOUDTRAIL_DELETEGROUP | unique event | {service} / {operation} | {result} | responseElements null={null}',lang,9,after=3)
+        para(d,'SHA-256: '+digest,lang,9,False,GRAY,4)
+        para(d,'원본 시각 UTC / 표시·캡처 시각 및 증거 이미지 미제공 / O- 접두사를 제외하면 Record ID' if lang=='KO' else 'Original time UTC / display and capture time, evidence image not supplied / Record ID = observation ID without O- prefix',lang,9,False,GRAY,5)
+        header=['Observation / lines','UTC original time','Error','Request','Target / principal']
+        rows=[]
+        for o in obs:
+            v=o['value'];rows.append([o['id']+'\n'+', '.join(map(str,v['source_lines'])),o['original_time'],v['error_code'] or '—',v['request_alias'] or '—',(v['target_alias'] or '—')+'\n'+(v['principal_alias'] or '—')])
+        editorial_table(d,header,rows,lang,[1.25,1.48,1.30,1.10,1.54],size=8.5)
+    return True
 
 
 def doc(l,lang,aud,logo,ev,out):
@@ -169,32 +206,37 @@ def doc(l,lang,aud,logo,ev,out):
     p=sec.header.paragraphs[0];p.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));p.alignment=WD_ALIGN_PARAGRAPH.RIGHT
     f=sec.footer.paragraphs[0];run(f,s['case_id']+' | '+s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING | ',lang,8,False,GRAY);field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');f._p.append(field)
     para(d,lab[aud],lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
-    para(d,scope_context(l)+f" | score {s.get('score','—')}",lang,10,False,GRAY,3)
+    para(d,scope_context(l)+(f" | score {s['score']}" if s.get('score') is not None else ''),lang,10,False,GRAY,3)
     para(d,scope_line(l,lang),lang,10,False,GRAY,8)
     head(d,lab['assessment'],lang)
-    for i in v['summary_claim_ids']:para(d,v['claim_text'][i]+f' [{i}]',lang,11)
+    for i in v['summary_claim_ids']:para(d,v['claim_text'][i]+f' [{i}]',lang,11,after=8)
     para(d,unresolved_line(l,v,lang),lang,10,False,GRAY,8)
     head(d,'지금 필요한 결정' if lang=='KO' else 'Decision requested',lang);para(d,v.get('decision_request','—'),lang,11,True)
     head(d,'우선 조치' if lang=='KO' else 'Immediate next steps',lang)
     aa=idx(l['actions'])
     for i in v['priority_action_ids']:
         a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
-    dt,dh=decision_table_labels(l,lang,lab);d.add_page_break();head(d,dt,lang);editorial_table(d,dh,report_rows(l,v),lang,[1.45,.75,1.65,2.82])
-    head(d,lab['observed'],lang)
-    for i in v['claim_ids']:
-        if i not in v['summary_claim_ids']:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
+    dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
+    widths=[1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82]
+    editorial_table(d,dh,report_rows(l,v),lang,widths)
+    d.add_page_break()
+    others=[i for i in v['claim_ids'] if i not in v['summary_claim_ids']]
+    if others:head(d,lab['observed'],lang)
+    for i in others:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
     head(d,'주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references',lang)
     editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
     head(d,lab['actions'],lang)
     for i in v['action_ids']:
         for j,line in enumerate(report_action_lines(l,v,aa[i],lang)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
     if aud=='analyst':
-        head(d,lab['trace'],lang)
+        d.add_page_break();head(d,lab['trace'],lang)
         for c in l['claims']:para(d,f"{c['id']} | {c['status']} | support: {', '.join(c['observation_ids']) or '—'} | contrary: {', '.join(c['contrary_ids']) or '—'}",lang,10)
         if l.get('scope_contract')=='1.0':
             for dec in l['decisions']:
                 para(d,f"{dec['id']} | {dec['scope_type']} / {dec['scope_id']} / {dec['entity_id']} | {dec['verdict']} / {dec['outcome']} / {dec['confidence']}\nClaims: {', '.join(dec['claim_ids'])} | Effect: {dec.get('effect_claim_id','—')} | Operation: {dec.get('operation_id','—')}\n{dec['rationale']}",lang,9)
+        compact=s.get('inventory_basis')=='LAB_EVENT_EXPORT' and lab_register(d,l,lang)
         for o in l['observations']:
+            if compact and o['field']=='CLOUDTRAIL_DELETEGROUP':continue
             para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}",lang,9)
             if o.get('derived_from'):
                 para(d,('집계 근거: ' if lang=='KO' else 'Derived from: ')+', '.join(o['derived_from']),lang,9)
@@ -273,24 +315,58 @@ def deck(l,lang,template,ev,out):
                 h=units*.33
                 txt(sl,.8,y,11.65,.36,label,16,True,BLUE)
                 txt(sl,.8,y+.37,11.65,h-.34,body,17);y+=h
-    summary='\n'.join(v['claim_text'][i]+f' [{i}]' for i in v['summary_claim_ids'])
+    summary='\n'.join(v['claim_text'][i] for i in v['summary_claim_ids'])
     decision=v['decision_request']
     # The decision must appear on the first slide; reject excessive text, never silently move it.
     if line_cost(summary,80)>10 or line_cost(decision,80)>4:raise ValueError('Executive first page too long')
     sl=new(title(l,lang));txt(sl,.8,1.53,11.65,.27,scope_context(l),11,False,GRAY)
     txt(sl,.8,1.84,11.65,.30,scope_line(l,lang),12,False,GRAY)
-    txt(sl,.8,2.2,11.65,2.72,summary,16)
-    txt(sl,.8,4.97,11.65,.26,unresolved_line(l,v,lang),11,False,GRAY)
+    txt(sl,.8,2.2,11.65,2.55,summary,18)
+    txt(sl,.8,4.82,11.65,.34,('근거: ' if lang=='KO' else 'Basis: ')+', '.join(v['summary_claim_ids']),11,False,GRAY)
     txt(sl,.8,5.28,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',16,True,BLUE)
     txt(sl,.8,5.65,11.65,.84,decision,16,True)
     aa=idx(l['actions'])
     txt(sl,.8,6.52,11.65,.27,first_owner_line(l,v,lang),11,True,BLUE)
-    groups(lab['actions'],[(i,'\n'.join(report_action_lines(l,v,aa[i],lang))) for i in v['priority_action_ids']])
+    def action_slide(aid):
+        parts=report_action_lines(l,v,aa[aid],lang)
+        # Keep the full action on one slide when it fits a conservative row budget.
+        heights=[max(.92,line_cost(x,94)*.29+.20) for x in parts[1:]]
+        if len(parts)==4 and line_cost(parts[0],95)<=3 and sum(heights)+.18*len(heights)<=4.50:
+            sl=new(lab['actions']);txt(sl,.8,1.62,11.65,.55,parts[0],15,True,BLUE);y=2.30
+            for label,body in zip((lab['action'],lab['completion'],lab['escalation']),parts[1:]):
+                h=max(.92,line_cost(body,94)*.29+.20)
+                txt(sl,.8,y,1.67,.45,label,15,True,BLUE)
+                txt(sl,2.55,y,9.90,h,body,16);y+=h+.18
+            if y>6.80:raise ValueError('Action slide exceeds layout budget')
+        else:groups(lab['actions'],[(aid,'\n'.join(parts))])
+    for aid in v['priority_action_ids']:action_slide(aid)
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
-    if other:groups(lab['observed'],other)
     rs=report_rows(l,v)
     dt,dh=decision_table_labels(l,lang,lab)
-    if rs:groups(dt,[(row[0],f'{dh[1]}: {row[1]} | {dh[2]}: {row[2]} | {dh[3]}: {row[3]}') for row in rs])
+    combine=bool(s.get('inventory_basis')=='LAB_EVENT_EXPORT' and len(rs)<=3 and len(other)==1 and line_cost(other[0][1],80)<=4)
+    if other and not combine:groups(lab['observed'],other)
+    def slide_table(t,headers,records,widths,font_size=14,note=None):
+        for n in range(0,len(records),7):
+            chunk=records[n:n+7];sl=new(t+(f' ({n//7+1}/{(len(records)+6)//7})' if len(records)>7 else ''))
+            tbl=sl.shapes.add_table(len(chunk)+1,len(headers),I(.8),I(1.70),I(11.65),I(.55+len(chunk)*.70)).table
+            for col,w in zip(tbl.columns,widths):col.width=I(w)
+            for i,row in enumerate([headers]+chunk):
+                tbl.rows[i].height=I(.55 if i==0 else .70)
+                for j,value in enumerate(row):
+                    cell=tbl.cell(i,j);cell.fill.solid();cell.fill.fore_color.rgb=C.from_string(NAVY if i==0 else ('F1F4F8' if i%2 else 'FFFFFF'))
+                    cell.margin_left=cell.margin_right=I(.08);cell.margin_top=cell.margin_bottom=I(.05);cell.vertical_anchor=MSO_ANCHOR.MIDDLE
+                    q=cell.text_frame.paragraphs[0];q.space_before=q.space_after=P(0)
+                    r=q.add_run();r.text=str(value);r.font.name=font(lang);r.font.size=P(font_size);r.font.bold=i==0;r.font.color.rgb=C.from_string('FFFFFF' if i==0 else NAVY)
+                    ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
+            if note and n+len(chunk)==len(records):
+                y=1.95+.55+len(chunk)*.70
+                txt(sl,.8,y,11.65,.42,note[0],16,True,BLUE)
+                txt(sl,.8,y+.48,11.65,1.18,note[1],17)
+    if rs and all(all(line_cost(val,b)<=3 for val,b in zip(row,(24,10,34,62))) for row in rs):
+        slide_table(dt,dh,rs,(2.10,1.05,3.05,5.45),note=other[0] if combine else None)
+    elif rs:
+        groups(dt,[(row[0],f'{dh[1]}: {row[1]} | {dh[2]}: {row[2]} | {dh[3]}: {row[3]}') for row in rs])
+        if combine:groups(lab['observed'],other)
     refs=list(linked_evidence_rows(l,v,lang));ref_title='주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references'
     # Dense editable reference tables for bounded rows. Long values retain the
     # existing lossless segmented-text fallback, never truncate or shrink.
@@ -313,8 +389,8 @@ def deck(l,lang,template,ev,out):
                     ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
     elif refs:
         groups(ref_title,[(row[0]+' / '+row[1],row[2]+' | '+row[3]) for row in refs])
-    extra=[(i,'\n'.join(report_action_lines(l,v,aa[i],lang))) for i in v['action_ids'] if i not in v['priority_action_ids']]
-    if extra:groups(lab['actions'],extra)
+    for i in v['action_ids']:
+        if i not in v['priority_action_ids']:action_slide(i)
     for eid in v['evidence_ids']:
         e,data,(w,h)=ev[eid];sl=new(lab['source']);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
         detail=evidence_text(e)
