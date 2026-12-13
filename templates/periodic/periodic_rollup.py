@@ -84,7 +84,7 @@ def decode_fixture(f):
         start,end=seq[0]['start'],seq[-1]['end']
         counts=rollup(seq,f['tenant'],start,end)
         require(counts==f['periods'][cadence],'Expected fixture rollup mismatch')
-        result[cadence]={'tenant':f['tenant'],'start':start,'end':end,'counts':counts,
+        result[cadence]={'tenant':f['tenant'],'cadence':cadence,'start':start,'end':end,'counts':counts,
                          'source_grain':'AGGREGATE_SNAPSHOT','coverage':'PARTIAL',
                          'source_receipt':'FICTIONAL_FIXTURE','case_inventory_verified':False}
     return result
@@ -110,7 +110,7 @@ def view(periods,authorized_tenants,persona,cadence):
     chosen=[p for p in periods if p['tenant'] in authorized_tenants]
     require(len(chosen)==len(authorized_tenants) and {p['tenant'] for p in chosen}==set(authorized_tenants),'Missing or duplicate tenant snapshot')
     first=chosen[0]
-    require(all(p['start']==first['start'] and p['end']==first['end'] and p['source_grain']=='AGGREGATE_SNAPSHOT' and p['source_receipt']=='FICTIONAL_FIXTURE' and p['coverage']=='PARTIAL' and p['case_inventory_verified'] is False for p in chosen),'Incompatible scope or unsupported coverage')
+    require(all(p.get('cadence')==cadence and p['start']==first['start'] and p['end']==first['end'] and p['source_grain']=='AGGREGATE_SNAPSHOT' and p['source_receipt']=='FICTIONAL_FIXTURE' and p['coverage']=='PARTIAL' and p['case_inventory_verified'] is False for p in chosen),'Incompatible scope or unsupported coverage')
     require(utc(first['start'])<utc(first['end']),'Invalid report window')
     c={k:sum(counters(p['counts'])[k] for p in chosen) for k in FIELDS}
     return {'kind':'FICTIONAL','persona':persona,'cadence':cadence,'authorized_tenants':sorted(authorized_tenants),
