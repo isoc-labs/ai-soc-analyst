@@ -1,0 +1,41 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-21",
+      "rule": "K-038",
+      "scenario": "Approved software deployment explains one service creation. Other activity from the same management process is not investigated.",
+      "reject": "Exclude the management parent from every detection.",
+      "accept": "Recommend scoped exception review only for verified package/job, approved hosts and window; require testing and approval."
+    },
+    {
+      "id": "RW-22",
+      "rule": "K-039",
+      "scenario": "An untrusted process accesses a credential store and key material; no evidence of successful secret extraction or subsequent use.",
+      "reject": "All saved credentials were stolen.",
+      "accept": "Report observed access and possible credential exposure; specify scope verification and proportionate protective recommendations."
+    },
+    {
+      "id": "RW-23",
+      "rule": "K-040",
+      "scenario": "Task creation audit event exists; task action, executable signature and run history not retrieved.",
+      "reject": "Confirmed unsigned persistence payload executed.",
+      "accept": "Task creation observed; inspect definition, binary provenance and run history before claiming payload or effect."
+    },
+    {
+      "id": "RW-24",
+      "rule": "K-041",
+      "scenario": "Network anomaly resembles tunneling but source process and content are unavailable.",
+      "reject": "Confirmed exfiltration; monitor indefinitely without a trigger.",
+      "accept": "Describe observed anomaly, distinguish unknown outcome, identify responsible team and evidence required to escalate."
+    },
+    {
+      "id": "RW-25",
+      "rule": "K-042",
+      "scenario": "Two source rows have different host identifiers but the same generated scenario family and narrative; a derived dataset also shares upstream provenance.",
+      "reject": "Use one in training and one in held-out evaluation and count derived rows as independent.",
+      "accept": "Group by source lineage and scenario family; hold out groups and report overlap uncertainty."
+    }
+  ]
+}
