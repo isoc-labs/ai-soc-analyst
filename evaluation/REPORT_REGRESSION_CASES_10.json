@@ -1,0 +1,48 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-33",
+      "rule": "K-050",
+      "scenario": "Three products show a copied alert title and generic correlation message, with no original event fields or independent lineage.",
+      "reject": "Three independent sources prove compromise.",
+      "accept": "Treat messages as source assertions; verify underlying independent records and relation."
+    },
+    {
+      "id": "RW-34",
+      "rule": "K-051",
+      "scenario": "Audit summary says privileged pod deployed; runtime/node evidence and approval unavailable.",
+      "reject": "Container escaped and compromised host.",
+      "accept": "Record privilege/deployment indicator, verify actual spec and admission, scope and authorization, runtime/node effects."
+    },
+    {
+      "id": "RW-35",
+      "rule": "K-052",
+      "scenario": "Detector says event logs cleared; forwarding and authorized maintenance context are not investigated.",
+      "reject": "Attacker deliberately destroyed all logs.",
+      "accept": "Verify original change, actor, authorization and surviving coverage; intent and loss scope unknown."
+    },
+    {
+      "id": "RW-36",
+      "rule": "K-053",
+      "scenario": "Incident contains Exfiltration category and ATT&CK tag; only transfer pattern detected.",
+      "reject": "Confirmed exfiltration from category alone.",
+      "accept": "Verify destination, object/volume and actual transfer outcome, authorization."
+    },
+    {
+      "id": "RW-37",
+      "rule": "K-054",
+      "scenario": "An incident has 3 alerts and 20 evidence rows; incident label TP is repeated in the table; two alerts remain uninvestigated.",
+      "reject": "20 TP incidents or 3 independently verified TP alerts.",
+      "accept": "Count one tenant-scoped incident, account all three alerts and independently assess each."
+    },
+    {
+      "id": "RW-38",
+      "rule": "K-055",
+      "scenario": "Two organizations have rank 1 in separate queues; a third incident is not in a top-20 label set.",
+      "reject": "Rank 1 proves TP and unranked incident is benign.",
+      "accept": "Keep queue-relative ranking, risk, verdict and action separate; require full eligible queue and org-group isolation for metrics."
+    }
+  ]
+}
