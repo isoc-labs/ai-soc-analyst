@@ -14,3 +14,6 @@ Apply K-035–037 in knowledge/cards/REPORT_METHOD_RULES_06.md. Keep enrichment 
 
 ## Targeted success/failure contrast v0.5
 Apply K-038–041 in knowledge/cards/REPORT_METHOD_RULES_07.md. Verify approved deployment/scanner identity, scope, window and effect before BP; never recommend a blanket exclusion from a single authorized event. Separate credential material access from confirmed extraction/use and per-secret scope. Task creation does not establish payload signature, execution or persistence effect. If evidence is insufficient, state the exact gap, responsible team, bounded next query and escalation criterion; align narrative, verdict and recommendation without forcing hidden author labels.
+
+## Decoder and session attribution v0.6
+Apply K-043–044. Preserve missing endpoint and clock fields; verify packet/record provenance, application roles, request/response direction, authorization and outcome. An IDS TP or failed-login indicator is not proof of successful intrusion.
