@@ -15,3 +15,6 @@ Apply K-045: expected answers, original TP/FP directory names, label-bearing fil
 
 ## Standalone Node verification — 2026-12-13
 Reconstructed exact committed files locally; git hash-object matches validator 4c3ef5554af0bd600ef9e8b0c165c52f036d0ecb and test 6234c326e4683cffcc412f9e50d969faa9c15e6b. Node v22.16.0 executed test_split_manifest.mjs, exit 0, 16/16 expected outcomes (2 positive/14 negative). Standalone test no longer pending. No real admitted heldout corpus, no independently adjudicated examples. ROOK/WitFoo share upstream lineage and sampled fixed confidence/label probability vectors; preserve provenance, do not use these as independent gold.
+
+## Pinned Bench full-corpus audit
+Three original Parquet splits verified at 4f4233dcfa28ba68ae67bc992951dca5bf742453, 120 rows parsed and inspected for development. All 18 validation and 18 test rows share train scenario name-families (terminal _vN heuristic); all 120 use generic seven-log pattern. No independent adjudication. Do not admit any of these rows to blind heldout, and do not treat split overlap as a measured model accuracy defect. Raw provenance verified for this dataset only. See research/SOC_AGENT_BENCH_PINNED_REVIEW_02.md.
