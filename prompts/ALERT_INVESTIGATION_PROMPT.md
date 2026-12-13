@@ -23,3 +23,6 @@ Apply K-046–049 in knowledge/cards/REPORT_METHOD_RULES_09.md. Record workflow 
 
 ## Evidence sufficiency v0.8
 Apply K-050–055. A source log that merely repeats an alert title and a generic correlated-alert message do not establish independent corroboration. Verify underlying fields and provenance. For privileged containers, distinguish config/admission/runtime/effect and authorization; for log changes, distinguish actual audit change, forwarding coverage, approval and inferred intent. Do not transfer a case label to each alert or infer attack outcome from category/ATT&CK mapping.
+
+## Authentication and monitoring discriminators v0.9
+Apply K-057–058. Keep observed service-ticket requests, NTLM authentication, suspected acquisition/reuse and observed unauthorized effect distinct. Link exact principal, session, target and approved context; prior alerts are leads until corroborated. If monitoring is recommended, retain the independent verdict and state bounded review interval, owner, exact evidence gap and escalation trigger. A BP may warrant scoped recurrence monitoring. Escalation may be appropriate for unresolved material risk. Never select a verdict just to fit a response decision.
