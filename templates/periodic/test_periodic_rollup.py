@@ -84,6 +84,8 @@ class PeriodicTests(unittest.TestCase):
             ([a],['EXAMPLE-B','EXAMPLE-B'],'mssp_operations','monthly'),
             ([a],['EXAMPLE-B'],'invalid','monthly'),
             ([a],['EXAMPLE-B'],'analyst','hourly'),
+            ([a],['EXAMPLE-B'],'analyst','daily'),
+            ([a,{**b,'cadence':'weekly'}],['EXAMPLE-B','EXAMPLE-C'],'mssp_operations','monthly'),
             ([a,{**b,'start':'2026-06-02T00:00:00Z'}],['EXAMPLE-B','EXAMPLE-C'],'mssp_operations','monthly'),
             ([{**a,'coverage':'COMPLETE'}],['EXAMPLE-B'],'analyst','monthly'),
             ([{**a,'case_inventory_verified':True}],['EXAMPLE-B'],'analyst','monthly'),
