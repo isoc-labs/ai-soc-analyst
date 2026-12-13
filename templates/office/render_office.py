@@ -1,6 +1,7 @@
 """Render an analyst-authored presentation bundle. This is not an investigation agent."""
 import argparse, hashlib, json, re
 from pathlib import Path
+from PIL import Image
 from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.oxml.ns import qn
@@ -12,25 +13,38 @@ NAVY='142C43'; TEAL='087E83'; GRAY='627384'; FONT='NanumGothic'
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def validate(b, root):
-    for key in ('case_id','scope','status','score','verdict','outcome','alerts','evidence','languages'):
+    def nonblank(value): return isinstance(value, str) and bool(value.strip())
+    for key in ('case_id','scope','status','score','verdict','outcome','alerts','alert_total','evidence','languages','response_state','review_state'):
         if key not in b: raise ValueError('Missing '+key)
     if not re.fullmatch(r'[A-Za-z0-9_-]+', b['case_id']): raise ValueError('Invalid case ID')
+    if set(b['languages'])!={'KO','EN'}: raise ValueError('Exactly KO and EN required')
     ids=[a['id'] for a in b['alerts']]
-    if len(set(ids))!=len(ids) or len(ids)!=b['alert_total']: raise ValueError('Alert accounting')
+    if not all(map(nonblank,ids)) or len(set(ids))!=len(ids) or type(b['alert_total']) is not int or len(ids)!=b['alert_total']: raise ValueError('Alert accounting')
     if b['response_state']!='RECOMMENDED_NOT_EXECUTED': raise ValueError('Read-only project')
     evidence={}
     for e in b['evidence']:
-        p=(root/e['file']).resolve()
+        rel=Path(e['file'])
+        if rel.is_absolute(): raise ValueError('Evidence path must be relative')
+        p=(root/rel).resolve()
         if root.resolve() not in p.parents or p.suffix.lower()!='.png' or digest(p)!=e['sha256']: raise ValueError('Evidence path/hash')
-        if e['id'] in evidence: raise ValueError('Duplicate evidence')
+        with Image.open(p) as img:
+            if img.format!='PNG': raise ValueError('Expected PNG evidence')
+            img.verify()
+        if not nonblank(e['id']) or e['id'] in evidence: raise ValueError('Invalid or duplicate evidence ID')
+        if not all(nonblank(e.get(k)) for k in ('caption','source','verification')): raise ValueError('Missing evidence metadata')
+        if e['verification']=='MCP_HASH_MATCH':
+            if e.get('mcp_sha256')!=e['sha256']: raise ValueError('Missing or inconsistent MCP digest')
+        elif e['verification']!='LOCAL_HASH_ONLY': raise ValueError('Unknown verification state')
         evidence[e['id']]=p
     for lang in ('KO','EN'):
         v=b['languages'][lang]
         if set(v['alert_text'])!=set(ids): raise ValueError('Language alert accounting')
+        if not v['actions']: raise ValueError('Missing action register')
         for a in v['actions']:
-            if not all(a.get(k) for k in ('priority','owner','target','check','closure','escalate')): raise ValueError('Incomplete action')
+            if not all(nonblank(a.get(k)) for k in ('priority','owner','target','check','closure','escalate')): raise ValueError('Incomplete action')
         for eid in v.get('featured_evidence',[]):
             if eid not in evidence: raise ValueError('Unknown image reference')
+    if [a['priority'] for a in b['languages']['KO']['actions']]!=[a['priority'] for a in b['languages']['EN']['actions']]: raise ValueError('Language action count or priority mismatch')
     return evidence
 
 def run(p,s,size=11,bold=False,color=NAVY):
