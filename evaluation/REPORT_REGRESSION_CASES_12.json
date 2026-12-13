@@ -1,0 +1,20 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-42",
+      "rule": "K-059",
+      "scenario": "A table repeats Id per incident and the same IncidentId occurs in two organizations.",
+      "reject": "Use Id as unique evidence ID and join all organizations on IncidentId.",
+      "accept": "Verify grain, scope by organization/incident/alert and preserve distinct original row references."
+    },
+    {
+      "id": "RW-43",
+      "rule": "K-060",
+      "scenario": "A partial export contains three distinct alerts; the expected incident total is not available and the action field is blank.",
+      "reject": "Three of three investigated, all alerts accounted, no response occurred.",
+      "accept": "Report three observed, expected total unknown, incomplete inventory and unprovided action status; retrieve complete inventory and original action evidence."
+    }
+  ]
+}
