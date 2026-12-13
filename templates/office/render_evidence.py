@@ -14,7 +14,7 @@ from render_branded_partial import LABELS, BLUE, NAVY, GRAY, validate, font, run
 def prepare(l, root):
     """Resolve all evidence and presentation references before creating output."""
     s=l['scope']; cc=idx(l['claims']); dd=idx(l['decisions']); ev={}
-    if not re.fullmatch(r'[A-Za-z0-9_-]+',s['case_id']): raise ValueError('Unsafe case ID')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',s['case_id']): raise ValueError('Unsafe or oversized case ID')
     root=root.resolve()
     for e in l['evidence']:
         p=Path(e['file'])
@@ -53,6 +53,15 @@ def prepare(l, root):
             if len(v.get('decision_request',''))>200: raise ValueError('Decision request too long')
         for k in ('summary_claim_ids','priority_action_ids','evidence_ids'):
             if l['views']['KO'][aud][k]!=l['views']['EN'][aud][k]: raise ValueError('Presentation parity '+k)
+    # Fixed first-page fields must fit; reject rather than silently omit or clip.
+    if line_cost(meta(l),100)>3: raise ValueError('Case header too long')
+    for lang in ('KO','EN'):
+        for aud in ('customer','analyst','executive'):
+            v=l['views'][lang][aud]
+            if line_cost('\n'.join(v['claim_text'][i]+f' [{i}]' for i in v['summary_claim_ids']),80)>10 or line_cost(v['decision_request'],80)>4: raise ValueError('First page line budget exceeded')
+            for i in v['priority_action_ids']:
+                a=idx(l['actions'])[i]; lines=action_lines(l,v,a,LABELS[lang])
+                if line_cost(lines[0],70)>4: raise ValueError('Priority action header too long')
     return ev
 
 
@@ -118,6 +127,22 @@ def segments(text, limit=720):
     if text:yield text
 
 
+def bounded_segments(text, limit=340, units=10, budget=80):
+    """Preserve exact text while bounding both characters and estimated rows."""
+    while text:
+        lo,hi=1,min(limit,len(text))
+        while lo<hi:
+            mid=(lo+hi+1)//2
+            if line_cost(text[:mid],budget)<=units:lo=mid
+            else:hi=mid-1
+        cut=lo
+        if line_cost(text[:cut],budget)>units:raise ValueError('Text cannot fit row budget')
+        if cut<len(text):
+            split=max(text.rfind(' ',0,cut),text.rfind('\n',0,cut))+1
+            if split>=cut//2 and split>0:cut=split
+        yield text[:cut];text=text[cut:]
+
+
 def deck(l,lang,template,ev,out):
     v=l['views'][lang]['executive'];lab=LABELS[lang];s=l['scope'];p=Presentation(template)
     for sid in list(p.slides._sldIdLst):p.part.drop_rel(sid.rId);p.slides._sldIdLst.remove(sid)
@@ -127,7 +152,7 @@ def deck(l,lang,template,ev,out):
         for a in ('margin_left','margin_right','margin_top','margin_bottom'):setattr(f,a,I(.02))
         # Paragraphs rather than literal linefeed in a run.
         for j,line in enumerate(t.split('\n')):
-            r=(f.paragraphs[0] if j==0 else f.add_paragraph()).add_run();r.text=line;r.font.name=font(lang);r.font.size=P(size);r.font.bold=bold;r.font.color.rgb=C.from_string(color)
+            para_obj=f.paragraphs[0] if j==0 else f.add_paragraph();para_obj.space_before=P(0);para_obj.space_after=P(0);para_obj.line_spacing=P(size*1.25);r=para_obj.add_run();r.text=line;r.font.name=font(lang);r.font.size=P(size);r.font.bold=bold;r.font.color.rgb=C.from_string(color)
             ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
     def new(t):
         sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,meta(l),12,False,GRAY);return sl
@@ -135,9 +160,11 @@ def deck(l,lang,template,ev,out):
         # Group short related text; long blocks are split into bounded pages.
         pages=[];page=[];cost=0
         for label,body in blocks:
-            for n,part in enumerate(segments(body,340)):
+            if line_cost(label,95)>2:
+                body=label+'\n'+body;label='Detail / 상세'
+            for n,part in enumerate(bounded_segments(body)):
                 name=label+(f' ({n+1})' if n else '')
-                units=1+line_cost(part,100)
+                units=2+line_cost(part,80)
                 if page and cost+units>14:pages.append(page);page=[];cost=0
                 page.append((name,part,units));cost+=units
         if page:pages.append(page)
@@ -150,7 +177,7 @@ def deck(l,lang,template,ev,out):
     summary='\n'.join(v['claim_text'][i]+f' [{i}]' for i in v['summary_claim_ids'])
     decision=v['decision_request']
     # The decision must appear on the first slide; reject excessive text, never silently move it.
-    if line_cost(summary,100)>12 or line_cost(decision,100)>5:raise ValueError('Executive first page too long')
+    if line_cost(summary,80)>10 or line_cost(decision,80)>4:raise ValueError('Executive first page too long')
     sl=new(title(l,lang));txt(sl,.8,1.55,11.65,3.55,summary,18)
     txt(sl,.8,5.2,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',17,True,BLUE)
     txt(sl,.8,5.62,11.65,1.1,decision,17,True)
@@ -163,7 +190,12 @@ def deck(l,lang,template,ev,out):
     extra=[(i,'\n'.join(action_lines(l,v,aa[i],lab))) for i in v['action_ids'] if i not in v['priority_action_ids']]
     if extra:groups(lab['actions'],extra)
     for eid in v['evidence_ids']:
-        e,data,(w,h)=ev[eid];sl=new(lab['source']+' '+eid);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale));txt(sl,.8,5.45,11.7,1.4,evidence_text(e),11,False,GRAY)
+        e,data,(w,h)=ev[eid];sl=new(lab['source']);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
+        detail=evidence_text(e)
+        if line_cost(detail,140)<=6:txt(sl,.8,5.45,11.7,1.4,detail,11,False,GRAY)
+        else:
+            txt(sl,.8,5.45,11.7,.75,'Evidence metadata follows / 증거 정보 다음 장',14,False,GRAY)
+            groups(lab['source'],[(eid,detail)])
     p.save(out/f"{s['case_id']}_executive_{lang}.pptx")
 
 
