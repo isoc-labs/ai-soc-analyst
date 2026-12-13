@@ -45,3 +45,6 @@ Use examples/WORKED_FEW_SHOT_GUIDE.md and WORKED_FEW_SHOT_CASES_01.json as devel
 
 ## Evidence sufficiency and priority v1.1
 Load knowledge/cards/REPORT_METHOD_RULES_10.md (K-050–055). Verify independent original fields and lineage rather than counting product names, repeated alert text or generic correlation labels. Preserve evidence/alert/case hierarchy and tenant-scoped IDs. Detector category, case label, actual outcome, severity and queue-relative priority are distinct. State the queue scope and why this case needs attention; do not inherit a ranking as verdict. Use relevant container and log-change discriminators from the playbook.
+
+## Mixed-scope reporting v1.2
+For new multi-entity evidence ledgers use scope_contract 1.0 documented in templates/office/README.md. Preserve each verified local effect, original observation, operation and exact entity; separate aggregate impact. Do not hide a confirmed scoped compromise behind an unqualified unknown headline or treat one block as incident-wide containment. Use shared canonical action IDs, roles, targets, criterion IDs and localized action text; every selected report must retain all action rationale claims and local effect decisions. Keep human semantic review separate from structural checks.
