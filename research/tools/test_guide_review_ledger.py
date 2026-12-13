@@ -31,6 +31,18 @@ class GuideLedgerTests(unittest.TestCase):
         self.assertEqual(c['fully_reviewed_export_alerts'],2)
         for aud in ('customer','executive','analyst'):
             self.assertEqual(l['views']['EN'][aud]['decision_ids'],l['views']['KO'][aud]['decision_ids'])
+    def test_scoped_original_query_plan(self):
+        p,h,plan,chunks,r=sample()
+        q={'source':'Identity audit','role_id':'IAM','question':'Verify actual session result','alert_ids':['AL001']}
+        q2={'source':'Endpoint audit','role_id':'SOC','question':'Verify operation','alert_ids':['AL002']}
+        r['original_queries']=[q,q2]
+        l,_=build_ledger(p,h,plan,chunks,r,'2026-01-01T00:00:00Z')
+        self.assertEqual([x['source'] for x in l['coverage'][1:]],['Identity audit','Endpoint audit'])
+        self.assertTrue(all(x['status']=='NOT_PERFORMED' and x['result_count'] is None and x['zone']=='UNKNOWN' for x in l['coverage'][1:]))
+        self.assertIn('Owner: IAM',l['coverage'][1]['filters'])
+        for change in (lambda v:v.pop(),lambda v:v.append(copy.deepcopy(v[0])),lambda v:v[0].update(alert_ids=['AL404']),lambda v:v[0].update(role_id='bad role'),lambda v:v[0].update(result_count=0),lambda v:v[0].update(question=' ')):
+            a=copy.deepcopy(r);change(a['original_queries'])
+            with self.assertRaises(ValueError):build_ledger(p,h,plan,chunks,a,'2026-01-01T00:00:00Z')
     def test_reject_missing_or_unsupported_assessment(self):
         p,h,plan,chunks,r=sample()
         mutations=[lambda a:a['alert_assessments'].pop('AL001'),

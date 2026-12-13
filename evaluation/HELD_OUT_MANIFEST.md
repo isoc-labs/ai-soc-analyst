@@ -47,3 +47,7 @@ Private v2 rebuilt and verified 60 observable/evaluator pairs (47,686 exported r
 
 ## Observable-only development investigation 06
 One GUIDE candidate actually reviewed by implementing ChatGPT author, 153 exported rows/7 alerts across two chunks; no evaluator read during this execution but no independently enforced isolation. Reviewed candidate remains development-only; not blind gold. All 60 quarantined, qualified heldout 0. No human adjudication or accuracy claim. See evaluation/GUIDE_OBSERVABLE_INVESTIGATION_06.md.
+
+
+## Diverse observable-only development review 07
+Four additional author-investigated GUIDE candidates (11 alerts/869 rows); cumulative five candidates reviewed, 18 alerts/1,022 rows. No evaluator read in this execution, no enforced independent isolation, original telemetry, human adjudication or measured accuracy. All 60 remain quarantined, five reviewed development-only and not eligible for blind evaluation by the same author. Qualified heldout 0. See GUIDE_DIVERSE_INVESTIGATIONS_07.md.

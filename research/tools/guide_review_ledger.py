@@ -7,6 +7,7 @@ import argparse
 import collections
 import json
 import os
+import re
 from pathlib import Path
 from guide_case_batches import (encode, sha, require, validate_delivery,
     reconcile_review_receipts, load_observable_manifest, transport_receipt)
@@ -30,7 +31,8 @@ def load_case(source,batches,cid):
 
 def build_ledger(p,digest,plan,chunks,review,snapshot):
     cid=plan['case_id']
-    require(set(review)=={'case_id','plan_sha256','review_receipts','alert_assessments','case_assessment','action'},'assessment fields')
+    required={'case_id','plan_sha256','review_receipts','alert_assessments','case_assessment','action'}
+    require(set(review) in (required,required|{'original_queries'}),'assessment fields')
     require(review['case_id']==cid and review['plan_sha256']==sha(encode(plan)),'assessment binding')
     result=reconcile_review_receipts(p,digest,plan,chunks,review['review_receipts'])
     notes={x['record_id']:x for r in review['review_receipts'] for x in r['record_reviews']}
@@ -57,8 +59,21 @@ def build_ledger(p,digest,plan,chunks,review,snapshot):
        'entities':[{'id':'CASE-EXPORT','label':'Export case (not verified affected asset)'}]+[{'id':aid,'label':'Alert scope '+aid} for aid in sorted(by_alert)],
        'evidence':[],
        'coverage':[{'id':'Q-EXPORT','source':'GUIDE v2 published Test.csv restricted observable projection','filters':'Frozen observable SHA-256: '+digest+'; plan SHA-256: '+sha(encode(plan)),'zone':'UTC','limitations':'Review of publisher-derived assertions only. UTC review snapshot; supplied timestamps perturbed. Export denominator known, real incident denominator unknown. No raw event, identities, authorization or actual effects verified.','status':'PERFORMED','start':snapshot,'end':snapshot,'result_count':len(rows)},
-                   {'id':'Q-ORIGINAL','source':'Original mail, web, identity and endpoint telemetry','filters':'No authorized original telemetry supplied','zone':'UTC','limitations':'Original queries not performed','status':'NOT_PERFORMED','result_count':None}],
+                   {'id':'Q-ORIGINAL','source':'Original telemetry relevant to the scoped hypotheses','filters':'No authorized original telemetry supplied','zone':'UTC','limitations':'Original queries not performed','status':'NOT_PERFORMED','result_count':None}],
        'observations':[],'claims':[],'decisions':[],'actions':[],'views':{}}
+    # Requested original sources are a plan, never a performed query or negative finding.
+    if 'original_queries' in review:
+        queries=review['original_queries'];require(isinstance(queries,list) and 1<=len(queries)<=16,'original query inventory')
+        planned=[];covered=set();seen=set()
+        for i,q in enumerate(queries,1):
+            require(isinstance(q,dict) and set(q)=={'source','role_id','question','alert_ids'},'original query fields')
+            require(all(isinstance(q[k],str) and q[k].strip() for k in ('source','role_id','question')),'original query text')
+            require(re.fullmatch(r'[A-Za-z0-9_-]{1,64}',q['role_id']) is not None,'original query role')
+            aids=q['alert_ids'];require(isinstance(aids,list) and aids and all(isinstance(a,str) and a in by_alert for a in aids) and len(aids)==len(set(aids)),'original query alert scope')
+            key=(q['source'],q['role_id'],q['question']);require(key not in seen,'duplicate original query');seen.add(key);covered.update(aids)
+            planned.append({'id':f'Q-ORIGINAL-{i:02d}','source':q['source'],'filters':f"Owner: {q['role_id']} | Export alerts: {', '.join(aids)} | Question: {q['question']}",'zone':'UNKNOWN','limitations':'Actual identity and unperturbed event window must be recovered from authorized original records; no query executed. Published timestamps are not an original-event query window.','status':'NOT_PERFORMED','result_count':None})
+        require(covered==set(by_alert),'original query plan omits alerts')
+        l['coverage']=l['coverage'][:1]+planned
     for r in rows:
         rid=r['record_alias']
         l['observations'].append({'id':'O-'+rid,'record_id':rid,'field':'GUIDE projected source assertions','value':r['source_assertions'],'unit':'record','entity_id':r['alert_alias'],'coverage_id':'Q-EXPORT','source_type':'VENDOR_ASSERTION','original_time':None,'display_time':None,'capture_time':None,'evidence_id':None})
