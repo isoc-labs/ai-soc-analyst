@@ -12,3 +12,6 @@ Functions validate_split_manifest.mjs and test_split_manifest.mjs executed using
 
 ## SIABench label leakage review
 Apply K-045: expected answers, original TP/FP directory names, label-bearing filenames and metadata must not reach the analyst. Use neutral opaque IDs and inspect actual sanitized payload including nested text. The three inspected source scenarios are development-only; no PCAP or blind evaluation obtained.
+
+## Standalone Node verification — 2026-12-13
+Reconstructed exact committed files locally; git hash-object matches validator 4c3ef5554af0bd600ef9e8b0c165c52f036d0ecb and test 6234c326e4683cffcc412f9e50d969faa9c15e6b. Node v22.16.0 executed test_split_manifest.mjs, exit 0, 16/16 expected outcomes (2 positive/14 negative). Standalone test no longer pending. No real admitted heldout corpus, no independently adjudicated examples. ROOK/WitFoo share upstream lineage and sampled fixed confidence/label probability vectors; preserve provenance, do not use these as independent gold.
