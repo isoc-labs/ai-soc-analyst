@@ -1,0 +1,13 @@
+# Initial evidence-to-prompt rules
+Status: DRAFT. Observations from prior actual public row inspections and authorized PoC pilot. No third-party raw rows or private case evidence reproduced. No model training claimed.
+
+| ID | Source and observed pattern | Reusable rule | Applied prompt | Verification pending |
+|---|---|---|---|---|
+| K-001 | [SOC-Agent-Traces 10K](https://huggingface.co/datasets/alirezaaminzadeh/soc-agent-traces-10k), train row 0: structured tool calls/evidence/decision; a claimed time window disagreed with one retrieved event | Record requested and actual query coverage; cross-check event time; tool success or model confidence is not adjudication | Master, QA | Broader stratified samples; source revision/license |
+| K-002 | [WitFoo](https://huggingface.co/datasets/witfoo/precinct6-cybersecurity), attack_reports train 100 sampled row positions: all template reports; 19 rows reference duplicates | Treat generated narratives as structure examples only; split related incident groups; do not equate template text with human gold | Case, QA | Signals join, source revision/license; cross-batch group audit |
+| K-003 | [SOC-AgentBench](https://huggingface.co/datasets/alirezaaminzadeh/soc-agent-bench), train rows 0–14: structured scenarios, gold fields and variants | Keep evaluator-only gold fields out of agent context; group variants; test authorized backup vs malicious lookalike | Master, QA, rubric | Run held-out human-reviewed evaluation; source revision/license |
+| K-004 | Authorized Stellar Cyber PoC pilot: displayed description and exact source/destination fields conflict | Compare summary to exact fields; never silently copy a conflicting actor attribution | Case, Alert | Repeated cases, source-event verification |
+| K-005 | Authorized PoC pilot: demo/replay markers and original vs displayed dates differ | Separate clocks, label simulated records; don't report current customer compromise | Master, Customer | Validate across varied tenant samples |
+| K-006 | Authorized PoC pilot: generic IDS and remote-management metadata; process creation with dual-use tooling | Distinguish protocol/behavior detection, authorization and successful exploitation; demand discriminating evidence before FP/BP/TP | Alert, QA | Independent human adjudication and source telemetry |
+
+Public audit source: original pinned Analyst branch commit 4f7dcb32b4884ca14b5c6854621ca76b7e46c2c2, analyst/validation/PUBLIC_SAMPLE_AUDIT*.md. Exact dataset revisions and full licensed corpus admission remain pending. The PoC-derived rules are generalized, not incident reports or customer evidence. These rules have been incorporated into prompt drafts but not yet regression-tested.

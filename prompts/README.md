@@ -1,0 +1,2 @@
+# Prompt routing
+Read SOC_ANALYST_MASTER_PROMPT.md, then CASE_INVESTIGATION_PROMPT.md and ALERT_INVESTIGATION_PROMPT.md plus relevant original analyst/playbooks. Generate audience-specific output using CUSTOMER_REPORT_PROMPT.md, ANALYST_REPORT_PROMPT.md or EXECUTIVE_REPORT_PROMPT.md. Always apply REPORT_QA_PROMPT.md and evaluation/REPORT_QUALITY_RUBRIC.md. All drafts pending independent validation. Initial knowledge rules in knowledge/cards/INITIAL_RULES.md; source audits under analyst/validation. Do not expose gold labels to the investigation agent.
