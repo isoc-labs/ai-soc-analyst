@@ -72,12 +72,18 @@ def make_ppt(c,template,path):
     textbox(sl,.65,4.8,12,1.1,c['sla'],18);textbox(sl,.65,6.05,12,.55,tr('Close transitions ≠ unique closed cases.','종결 전환 수 ≠ 고유 종결 Case 수.'),14,color=GRAY)
     sl=page(tr('Decision and evidence required','의사결정 및 필요 근거'));textbox(sl,.6,1.88,12.1,.92,c['decision'],23,True);textbox(sl,.6,3.0,12,1,c['action'],20);textbox(sl,.6,4.08,12,.65,c['owner']+' / '+c['due'],18,True,BLUE);textbox(sl,.6,4.89,12,1.1,c['limits'],16,color=GRAY);textbox(sl,.6,6.23,12,.4,c['source'],12,color=GRAY);p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);a=p.parse_args();data=load_fixture(a.source);a.out.mkdir(exist_ok=False)
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);a=p.parse_args();data=load_fixture(a.source)
+    if a.profile:
+        from industry_profiles import load_profiles, overlay, append_doc, append_ppt
+        profile=load_profiles(Path(__file__).with_name('INDUSTRY_PROFILES.json'))[a.profile]
+    a.out.mkdir(exist_ok=False)
     with zipfile.ZipFile(a.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     for k,d in data.items():
         assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
         for lang in ('KO','EN'):
             c=content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'));make_ppt(c,a.template,stem.with_suffix('.pptx'))
+            if a.profile:
+                industry=overlay(d,profile,lang)['industry'];append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
     files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==24
     manifest={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
     for f in files:
