@@ -1,0 +1,18 @@
+# Layout regression 03 — 2026-12-13
+Status: bounded synthetic technical regression; not release-qualified report or human review.
+## Implemented
+- Renderer a0c57e741488189117f51e68e90246b0e67e341c (commit 19947e79fec8264cccb4e4274f7e8804e22b33d2): split by both character and estimated line budgets, preserve every character in split strings; fixed paragraph spacing, move long labels into the body, paginate long evidence metadata separately. Reject excessive fixed first-page case header, summary, decision and priority header before creating output rather than clipping. Existing prior private demo ledger passes new prepare gate (two resolved evidence images). Not a fresh real-case investigation.
+- Updated tests 746518190a7027a5157dc1b60e6dba8e1dd3ba98 (commit 9b284459da29c56fdbbc67549e71c38505cab678): four unittest methods PASS, including previous mutation subcases and six exact-reconstruction/row-budget examples (newline-heavy Latin/Korean, unbroken identifiers, CJK and blank lines). Both exact Git blobs matched the local tested files.
+- Reproducible full-ledger fixture generator a8aad64c38ebba0d4b9580e40796e6925ab334ef (commit 9bed3dac8897a62a2620d8bc9e12c2078ed42734). Generates clearly labeled fictional PNG, computes actual local digest, writes complete v0.4 ledger with long captions, repeated title and 16 newline-heavy claim lines in both languages. Generator tested locally; reconstructed ledger matches rendered regression input except newly generated PNG digest. All six regenerated artifacts passed ZIP and actual image digest checks; this second generated set was not separately rendered.
+## Rendering verification
+First stress fixture rendered six files using private supplied corporate template/brand source: 12 DOCX pages and 24 PPT slides. All six ZIP integrity and image byte presence verified. Terminal long-claim and metadata markers found 6/6 (Word rendered PDF extraction, PPT slide XML). All page/slide montages visually inspected; no obvious clipping at montage scale. Limitations: conservative row budgeting creates sparse continuation slides; long prose can split across sentence boundaries; image detail/metadata association and visual density need improvement. Marker presence is not proof of every glyph being visible or semantic translation. Full-size inspection and representative multi-alert/long action/role-target label stress remain pending. Do not publish synthetic reports as customer-ready.
+## Standalone Few-shot regression
+Actual dev-dratlas isolated QA directory, Node v24.21.0, exit 0. Copied only public synthetic examples and test/validator from GitHub; no existing project or Reach worktree touched. git hash-object matched 377f8c7ea130d0f696fedf332a7fbad058122512, c6ec67c20d26ef49bdaff83d25dea94d673e11ff, 116dacf26e834db0a34bc795496b598a5762c9e6. 10/10 cases, 14/14 negative mutations PASS; 11 alerts, 28 observations, 30 claims, 10 actions, 60 view mappings, 35 coverage entries. Standalone Node pending flag resolved for this pack. Human judgement, translation equivalence and blind heldout/cross-model performance remain unverified.
+## Reproduce
+From repository root:
+```sh
+python templates/office/build_layout_fixture.py /private/new-fixture-dir
+python templates/office/render_evidence.py /private/new-fixture-dir/ledger.json --validator templates/ledger/validate_ledger.mjs --template /private/corporate.pptx --logos /private/logos.zip --output /private/new-output-dir
+node evaluation/test_worked_few_shots.mjs
+```
+All paths must be authorized and new output directories. Corporate binaries and real tenant evidence remain private. No source data, case state, response or Reach changes.
