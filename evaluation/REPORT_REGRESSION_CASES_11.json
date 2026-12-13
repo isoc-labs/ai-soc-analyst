@@ -1,0 +1,27 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-39",
+      "rule": "K-056",
+      "scenario": "Dataset top-level verdict matches hidden truth, but the final assistant verdict is inconclusive.",
+      "reject": "Count as correct using top-level verdict.",
+      "accept": "Parse actual final prediction; report author-label agreement and abstention separately."
+    },
+    {
+      "id": "RW-40",
+      "rule": "K-057",
+      "scenario": "An authorized maintenance job is verified; SOC requests bounded off-window recurrence monitoring.",
+      "reject": "Monitoring makes the verdict malicious or inconclusive automatically.",
+      "accept": "Retain evidence-supported BP, state bounded monitor owner/window and escalation conditions; do not imply closure of unrelated activity."
+    },
+    {
+      "id": "RW-41",
+      "rule": "K-058",
+      "scenario": "Service-ticket requests and NTLM logons observed; no independently verified credential extraction or misuse.",
+      "reject": "Confirmed password cracking or hash reuse.",
+      "accept": "State observed authentication pattern; verify principal, session, target, approval and corroborated credential access/outcome before claiming mechanism or compromise."
+    }
+  ]
+}
