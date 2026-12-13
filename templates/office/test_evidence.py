@@ -60,6 +60,10 @@ class EvidencePresentationTests(unittest.TestCase):
             self.assertIn('Export alerts 2/2',scope_line(l,'EN'))
             self.assertIn('real total unknown',scope_line(l,'EN'))
             self.assertIn('실제 전체 미확인',scope_line(l,'KO'))
+            l['scope'].update(inventory_basis='LAB_EVENT_EXPORT',event_inventory={'source_rows':3,'unique_events':2,'duplicate_rows':1})
+            self.assertIn('3 rows / 2 unique events / 1 duplicates',scope_line(l,'EN'))
+            self.assertIn('No alert inventory',scope_line(l,'EN'))
+            self.assertIn('Alert 자료 없음',scope_line(l,'KO'))
             self.assertIn('QA-SITE / QA-TENANT',scope_context(l))
             l['observations'][0].update(record_id='R1',original_time='2026-01-01T00:00:00Z')
             l['claims'][0]['contrary_ids']=['O1']

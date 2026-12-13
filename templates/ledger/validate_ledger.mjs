@@ -17,7 +17,11 @@ function validateLedger(l){
  const all=uniq([...ac,...un],"alert overlap");req(Number.isSafeInteger(s.expected_total)&&s.expected_total===all.length,"alert count");
  req(!un.length||s.status==="PARTIAL","unavailable alerts require PARTIAL");
  if(s.inventory_basis!==undefined){
-  req(s.inventory_basis==="PUBLISHED_EXPORT"&&s.expected_real_alert_count===null&&s.status==="PARTIAL"&&s.data_kind==="UNKNOWN","published export scope / real denominator");
+  req(s.expected_real_alert_count===null&&s.status==="PARTIAL","export scope / real denominator");
+  if(s.inventory_basis==="LAB_EVENT_EXPORT"){
+   req(s.data_kind==="DEMO"&&all.length===0,"lab event export has no alert inventory");
+  }else req(s.inventory_basis==="PUBLISHED_EXPORT"&&s.data_kind==="UNKNOWN","published export scope");
+
  }
 
  const ev=index(l.evidence,"evidence"),co=index(l.coverage,"coverage"),ob=index(l.observations,"observations"),cl=index(l.claims,"claims"),de=index(l.decisions,"decisions"),act=index(l.actions,"actions"),ent=index(l.entities,"entities");
@@ -35,6 +39,46 @@ function validateLedger(l){
   req([...de.values()].every(d=>d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN"),"export-only unsupported decision");
  }
 
+ if(s.inventory_basis==="LAB_EVENT_EXPORT"){
+  const inventory=s.event_inventory;
+  req(inventory&&Object.keys(inventory).sort().join(",")==="duplicate_rows,source_rows,unique_events","event inventory fields");
+  const count=x=>Number.isSafeInteger(x)&&x>=0;
+  req(Object.values(inventory).every(count)&&inventory.unique_events>0&&inventory.source_rows===inventory.unique_events+inventory.duplicate_rows,"event inventory totals");
+  req(ev.size===0&&[...de.values()].every(d=>d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN"),"lab export cannot confirm incident outcome");
+  const events=[...ob.values()].filter(o=>o.field==="CLOUDTRAIL_DELETEGROUP"),summaries=[...ob.values()].filter(o=>o.field==="API_RESULT_SUMMARY");
+  req(events.length===inventory.unique_events&&events.length+summaries.length===ob.size&&summaries.length===2,"lab observation inventory");
+  uniq(events.map(o=>o.record_id),"unique event aliases");
+  const lines=new Set(),covered=new Set(),groups=new Set();
+  for(const o of events){
+   const v=o.value;
+   req(o.source_type==="EMBEDDED"&&o.evidence_id===null&&time(o.original_time)&&o.display_time===null&&o.capture_time===null,"lab event provenance");
+   req(v&&v.event_source==="iam.amazonaws.com"&&v.event_name==="DeleteGroup"&&/^[a-f0-9]{64}$/.test(v.source_sha256),"lab event source");
+   req(Array.isArray(v.source_lines)&&v.source_lines.length&&v.source_lines.every(n=>count(n)&&n>0),"source line positions");
+   for(const n of v.source_lines){const key=v.source_sha256+":"+n;req(!lines.has(key),"duplicate source line");lines.add(key)}
+   req(v.response_elements_null===true&&str(v.request_alias),"event result provenance");
+   req((v.api_result==="REJECTED_OR_FAILED"&&str(v.error_code))||(v.api_result==="NO_ERROR_RECORDED"&&v.error_code===null&&str(v.target_alias)),"event API result mismatch");
+  }
+  for(const o of summaries){
+   req(o.source_type==="ANALYST_OBSERVATION"&&o.evidence_id===null&&o.original_time===null&&o.display_time===null&&o.capture_time===null,"summary provenance");
+   req(!groups.has(o.entity_id),"duplicate cohort");groups.add(o.entity_id);
+   refs(o.derived_from,ob,"summary derived refs");req(o.derived_from.length>0,"empty cohort");
+   const members=o.derived_from.map(id=>ob.get(id)),v=o.value,errors=Object.create(null);
+   let n=0,missing=0;
+   for(const e of members){
+    req(e.field==="CLOUDTRAIL_DELETEGROUP"&&e.entity_id===o.entity_id&&e.coverage_id===o.coverage_id&&!covered.has(e.id),"cohort membership");covered.add(e.id);
+    req(e.value.api_result===v.api_result,"cohort result mismatch");
+    const k=e.value.error_code??"ABSENT_OR_NULL";errors[k]=(errors[k]??0)+1;
+    n+=e.value.source_lines.length;missing+=e.value.target_alias===null?1:0;
+   }
+   req(v.source_rows===n&&v.unique_events===members.length&&v.duplicate_rows===n-members.length&&v.null_response_elements===members.length&&v.missing_target_records===missing,"cohort count mismatch");
+   req(Object.keys(errors).length===Object.keys(v.error_codes).length&&Object.entries(errors).every(([k,n])=>v.error_codes[k]===n),"cohort error counts");
+   req(co.get(o.coverage_id).result_count===n,"cohort coverage count");
+   req([...de.values()].filter(d=>d.scope_type==="ENTITY_ACTION"&&d.entity_id===o.entity_id&&d.scope_id===o.entity_id&&d.api_result_summary_id===o.id).length===1,"cohort decision accounting");
+  }
+  req(covered.size===events.length&&lines.size===inventory.source_rows,"source row accounting");
+  req(new Set(summaries.map(o=>o.value.api_result)).size===2,"contrast result classes");
+  req([...de.values()].filter(d=>d.scope_type==="ENTITY_ACTION").length===summaries.length,"extra cohort decision");
+ }
  const views=l.views;req(views&&Object.keys(views).sort().join(",")==="EN,KO","language set");
  for(const lang of ["KO","EN"]){req(Object.keys(views[lang]).sort().join(",")==="analyst,customer,executive","audience set");for(const v of Object.values(views[lang])){refs(v.claim_ids,cl,"view claims");refs(v.action_ids,act,"view actions");refs(v.decision_ids,de,"view decisions");req(v.claim_ids.length&&v.action_ids.length&&v.decision_ids.length,"empty view");req(Object.keys(v.claim_text).sort().join("|")===[...v.claim_ids].sort().join("|")&&Object.values(v.claim_text).every(str),"claim text mapping");req(Object.keys(v.action_text).sort().join("|")===[...v.action_ids].sort().join("|")&&Object.values(v.action_text).every(str),"action text mapping")}}
  for(const audience of ["analyst","customer","executive"]){for(const k of ["claim_ids","action_ids","decision_ids"])req(JSON.stringify(views.KO[audience][k])===JSON.stringify(views.EN[audience][k]),"KO/EN "+audience+" "+k)}

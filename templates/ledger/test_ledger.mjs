@@ -36,6 +36,39 @@ function runTests(){
  validateLedger(exportFixture());
  for(const [name,mutate] of [['export-real-total',l=>l.scope.expected_real_alert_count=1],['export-complete',l=>l.scope.status='COMPLETE'],['export-original',l=>l.observations[0].source_type='ORIGINAL'],['export-TP',l=>l.decisions[0].verdict='TP']]){const l=exportFixture();mutate(l);let rejected=false;try{validateLedger(l)}catch(e){rejected=true}if(!rejected)throw Error(name+' accepted')}
  console.log('Export scope: 1 positive / 4 negative PASS');
+ const labFixture=()=>{
+  const l=fixture(),base=l.observations[0],d=l.decisions[0];
+  Object.assign(l.scope,{inventory_basis:"LAB_EVENT_EXPORT",data_kind:"DEMO",expected_real_alert_count:null,accessible_alert_ids:[],expected_total:0,event_inventory:{source_rows:3,unique_events:2,duplicate_rows:1}});
+  l.evidence=[];l.entities.push({id:"G1"},{id:"G2"});l.observations=[];l.decisions=[d];l.coverage[0].result_count=2;
+  l.coverage.push({...l.coverage[0],id:"Q3",result_count:1});
+  for(let i=1;i<=2;i++){
+   const entity_id="G"+i,coverage_id=i===1?"Q1":"Q3",id="E"+i,api_result=i===1?"REJECTED_OR_FAILED":"NO_ERROR_RECORDED",error_code=i===1?"AccessDenied":null;
+   const value={source_sha256:String(i).repeat(64),source_lines:i===1?[1,2]:[1],event_source:"iam.amazonaws.com",event_name:"DeleteGroup",api_result,error_code,response_elements_null:true,request_alias:"REQ"+i,target_alias:"T"+i};
+   l.observations.push({...base,id,record_id:id,entity_id,coverage_id,field:"CLOUDTRAIL_DELETEGROUP",source_type:"EMBEDDED",evidence_id:null,value});
+   l.observations.push({...base,id:"S"+i,record_id:"S"+i,entity_id,coverage_id,field:"API_RESULT_SUMMARY",source_type:"ANALYST_OBSERVATION",evidence_id:null,original_time:null,derived_from:[id],value:{api_result,source_rows:value.source_lines.length,unique_events:1,duplicate_rows:value.source_lines.length-1,missing_target_records:0,null_response_elements:1,error_codes:{[error_code??"ABSENT_OR_NULL"]:1}}});
+   l.decisions.push({...d,id:"D"+(i+1),scope_type:"ENTITY_ACTION",entity_id,scope_id:entity_id,api_result_summary_id:"S"+i});
+  }
+  l.claims[0].observation_ids=["S1","S2"];
+  for(const lang of ["KO","EN"])for(const v of Object.values(l.views[lang]))v.decision_ids=["D1","D2","D3"];
+  return l
+ };
+ validateLedger(labFixture());
+ const labMutations=[
+  ["fake-alert",l=>{l.scope.accessible_alert_ids=["AL1"];l.scope.expected_total=1}],
+  ["wrong-total",l=>l.scope.event_inventory.source_rows=4],
+  ["false-complete",l=>l.scope.status="COMPLETE"],
+  ["original-upgrade",l=>l.observations[0].source_type="ORIGINAL"],
+  ["conflicting-API",l=>l.observations[0].value.error_code=null],
+  ["duplicate-source-line",l=>l.observations[0].value.source_lines=[1,1]],
+  ["missing-source-ref",l=>l.observations[1].derived_from=[]],
+  ["foreign-cohort",l=>l.observations[1].derived_from=["E2"]],
+  ["wrong-summary",l=>l.observations[1].value.unique_events=2],
+  ["wrong-errors",l=>l.observations[1].value.error_codes.AccessDenied=2],
+  ["fake-effect",l=>l.decisions[1].outcome="SUCCESS_CONFIRMED"],
+  ["cohort-link",l=>l.decisions[1].api_result_summary_id="S2"]
+ ];
+ for(const [name,mutate] of labMutations){const l=labFixture();mutate(l);let rejected=false;try{validateLedger(l)}catch(e){rejected=true}if(!rejected)throw Error(name+" accepted")}
+ console.log("Lab event export: 1 positive / "+labMutations.length+" negative PASS");
  const good=validateLedger(fixture());const results=cases.map(([name,mutate])=>{const l=fixture();mutate(l);try{validateLedger(l);return {name,pass:false}}catch(e){return {name,pass:true,reason:e.message}}});
  const positive=fixture();positive.scope.accessible_alert_ids=[];positive.scope.unavailable_alert_ids=["AL1"];validateLedger(positive);
  return {positive:2,negative:results.length,passed:results.filter(x=>x.pass).length+2,results,good};

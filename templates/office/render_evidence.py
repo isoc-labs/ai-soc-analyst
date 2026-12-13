@@ -23,7 +23,16 @@ def report_action_lines(l,v,a,lang):
 
 
 def report_rows(l,v):
+    if l['scope'].get('inventory_basis')=='LAB_EVENT_EXPORT':
+        ob=idx(l['observations'])
+        return [[d['scope_id'],str(ob[d['api_result_summary_id']]['value']['unique_events']),ob[d['api_result_summary_id']]['value']['api_result'],d['verdict']+' / '+d['outcome']+' / '+d['confidence']] for d in l['decisions'] if d['scope_type']=='ENTITY_ACTION']
     return scoped_rows(l,v,rows)
+
+
+def decision_table_labels(l,lang,lab):
+    if l['scope'].get('inventory_basis')=='LAB_EVENT_EXPORT':
+        return ('API 결과 집단' if lang=='KO' else 'API result cohorts', ['ID','이벤트' if lang=='KO' else 'Events','API 결과' if lang=='KO' else 'API result',lab['decision']])
+    return lab['alerts'],['ID',lab['score'],lab['platform'],lab['decision']]
 
 
 def prepare(l, root):
@@ -106,6 +115,10 @@ def scope_line(l,lang):
     """Accounted includes explicitly inaccessible alerts; it does not mean investigated."""
     s=l['scope']; accessible=len(s['accessible_alert_ids']); unavailable=len(s['unavailable_alert_ids'])
     expected=s.get('expected_total')
+    if s.get('inventory_basis')=='LAB_EVENT_EXPORT':
+        i=s['event_inventory']
+        if lang=='KO':return f"실험 로그 {i['source_rows']}행 / 고유 이벤트 {i['unique_events']}건 / 중복 {i['duplicate_rows']}행 | Alert 자료 없음"
+        return f"Lab export {i['source_rows']} rows / {i['unique_events']} unique events / {i['duplicate_rows']} duplicates | No alert inventory"
     if s.get('inventory_basis')=='PUBLISHED_EXPORT':
         if lang=='KO':return f'배포본 Alert {accessible+unavailable}/{expected} (접근 {accessible}, 불가 {unavailable}) | 실제 전체 미확인 | 대응 미실행'
         return f'Export alerts {accessible+unavailable}/{expected} ({accessible} accessible, {unavailable} unavailable) | real total unknown | response not executed'
@@ -166,7 +179,7 @@ def doc(l,lang,aud,logo,ev,out):
     aa=idx(l['actions'])
     for i in v['priority_action_ids']:
         a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
-    d.add_page_break();head(d,lab['alerts'],lang);editorial_table(d,['ID',lab['score'],lab['platform'],lab['decision']],report_rows(l,v),lang,[1.45,.75,1.65,2.82])
+    dt,dh=decision_table_labels(l,lang,lab);d.add_page_break();head(d,dt,lang);editorial_table(d,dh,report_rows(l,v),lang,[1.45,.75,1.65,2.82])
     head(d,lab['observed'],lang)
     for i in v['claim_ids']:
         if i not in v['summary_claim_ids']:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
@@ -181,7 +194,10 @@ def doc(l,lang,aud,logo,ev,out):
         if l.get('scope_contract')=='1.0':
             for dec in l['decisions']:
                 para(d,f"{dec['id']} | {dec['scope_type']} / {dec['scope_id']} / {dec['entity_id']} | {dec['verdict']} / {dec['outcome']} / {dec['confidence']}\nClaims: {', '.join(dec['claim_ids'])} | Effect: {dec.get('effect_claim_id','—')} | Operation: {dec.get('operation_id','—')}\n{dec['rationale']}",lang,9)
-        for o in l['observations']:para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}",lang,9)
+        for o in l['observations']:
+            para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}",lang,9)
+            if o.get('derived_from'):
+                para(d,('집계 근거: ' if lang=='KO' else 'Derived from: ')+', '.join(o['derived_from']),lang,9)
         head(d,lab['limits'],lang)
         for q in l['coverage']:para(d,f"{q['id']} | {q['status']} | {q['source']}\n{q['filters']} | {q['zone']} | count: {q['result_count']}\n{q['limitations']}",lang,10)
     for eid in v['evidence_ids']:
@@ -273,7 +289,8 @@ def deck(l,lang,template,ev,out):
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if other:groups(lab['observed'],other)
     rs=report_rows(l,v)
-    if rs:groups(lab['alerts'],[(row[0],f'{lab["score"]}: {row[1]} | {lab["platform"]}: {row[2]} | {lab["decision"]}: {row[3]}') for row in rs])
+    dt,dh=decision_table_labels(l,lang,lab)
+    if rs:groups(dt,[(row[0],f'{dh[1]}: {row[1]} | {dh[2]}: {row[2]} | {dh[3]}: {row[3]}') for row in rs])
     refs=list(linked_evidence_rows(l,v,lang));ref_title='주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references'
     # Dense editable reference tables for bounded rows. Long values retain the
     # existing lossless segmented-text fallback, never truncate or shrink.
