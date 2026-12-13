@@ -69,3 +69,7 @@ Full exact v2 release acquired and parsed: 1,087,963,831 bytes, 4,147,992 rows, 
 
 ## Large-case bounded coverage 05
 Existing GUIDE v2 candidates 60/60 partitioned and readback verified: 413 chunks and transport receipts, 47,686 records/9,011 alerts exact, 293 cross-chunk alerts, max 80 chunks per case; 6/6 synthetic regression methods. Added separate author-reported review receipt reconciliation and prompt/ledger guidance; no actual review performed or gold admission. Next bounded analyst execution/claim/disposition integration, cross-chunk contradictions and independent qualification. See evaluation/LARGE_CASE_BATCH_VALIDATION_05.md, research/GUIDE_CASE_BATCH_COVERAGE_05.json. No source re-download or Reach changes.
+
+
+## Observable-only development investigation 06
+One GUIDE candidate (7 export alerts/153 rows in two chunks) genuinely reviewed by ChatGPT without evaluator reads; cross-chunk alert reconciled. All decisions INCONCLUSIVE/UNKNOWN, missing originals. Canonical v0.4 ledger/scope contract: 153 observations, 16 claims, 8 decisions, one action, six views. Export denominator explicitly separated from unknown real total; 8/8 research Python, 9/9 Office regressions, mixed 21 mutation rejects, Node suite plus new export guards, 6/6 neutral Word/PPT hash/XML validation. Independent acceptance and corporate visual QA pending. Qualified heldout 0. See evaluation/GUIDE_OBSERVABLE_INVESTIGATION_06.md. Next broaden meaningful development analyses and independent evidence qualification; no repeat download or Reach changes.

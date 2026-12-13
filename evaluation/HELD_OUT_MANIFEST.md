@@ -43,3 +43,7 @@ Private v2 rebuilt and verified 60 observable/evaluator pairs (47,686 exported r
 
 ## Bounded candidate delivery 05
 60 frozen GUIDE v2 observables mechanically reconciled across 413 chunks, 47,686 records/9,011 scoped alert identities. Transport receipts are NOT_PERFORMED for analysis. Synthetic author-review receipt tests do not demonstrate human or model review. All candidates remain quarantined, qualified heldout 0; no evaluator data used in delivery. See LARGE_CASE_BATCH_VALIDATION_05.md.
+
+
+## Observable-only development investigation 06
+One GUIDE candidate actually reviewed by implementing ChatGPT author, 153 exported rows/7 alerts across two chunks; no evaluator read during this execution but no independently enforced isolation. Reviewed candidate remains development-only; not blind gold. All 60 quarantined, qualified heldout 0. No human adjudication or accuracy claim. See evaluation/GUIDE_OBSERVABLE_INVESTIGATION_06.md.
