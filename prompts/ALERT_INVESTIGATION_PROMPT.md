@@ -17,3 +17,6 @@ Apply K-038–041 in knowledge/cards/REPORT_METHOD_RULES_07.md. Verify approved 
 
 ## Decoder and session attribution v0.6
 Apply K-043–044. Preserve missing endpoint and clock fields; verify packet/record provenance, application roles, request/response direction, authorization and outcome. An IDS TP or failed-login indicator is not proof of successful intrusion.
+
+## Workflow disposition and collection coverage v0.7
+Apply K-046–049 in knowledge/cards/REPORT_METHOD_RULES_09.md. Record workflow disposition, detector verdict, exact individual control action, independent verdict and outcome separately. An unprocessed event is not verified benign; a denied event is not by itself malicious or proof of full containment. Check whether the relevant integration is collecting the required source and time scope even when health is OK. Preserve source score/confidence separately from independently supported analyst confidence.
