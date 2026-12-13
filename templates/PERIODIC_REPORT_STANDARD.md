@@ -1,0 +1,57 @@
+# Periodic report standard v0.1 — DRAFT
+Derived from research/PERIODIC_REPORT_SOURCE_REVIEW_01.md (PR-K01–08). One verified period ledger; six persona views and six cadence modules, not 36 divergent fact sets. All templates below are newly authored. A requested output is a selected persona + cadence + contract + language + format; no artificial page quota.
+
+## Common first page
+Report window and timezone, tenant/service scope, as-of timestamp, coverage status; conclusion and change against comparable baseline; top verified findings with business relevance, open risks and limitations; actions required from customer/operations/management (owner, due date, completion proof); decision needed or explicitly none identified within reviewed scope. Evidence appendix uses source IDs and links accessible to intended recipient only. Urgent incident communication independent of reporting cadence. No autonomous sending/response.
+
+## Persona modules (all applicable to every cadence)
+| Role | Primary decision | Required emphasis | Exclude from main view |
+|---|---|---|---|
+| SOC Analyst | What to investigate next? | case/alert inventory, verdict/outcome, pivots, handover, query windows, evidence gaps | unsupported executive risk inference |
+| SOC Manager | What must be staffed/escalated/tuned? | queues, aging, SLA, workload, telemetry, tuning and owner | unnecessary raw event dumps |
+| CISO | Which risk/control requires treatment? | critical assets, risk register, coverage, residual exposure, control validation, roadmap | unsupported compliance certification |
+| C-Level/Board | Which business decision is needed? | business objective/impact, materiality pending owner, decision options, resource requirements | IOC listings and routine low-level activity |
+| MSSP Customer | What did service deliver and what do we do? | single tenant, service scope/SLA, confirmed vs unresolved cases, provider vs customer actions, gaps | other tenants and internal commercial metrics |
+| MSSP Operations | Which service bottleneck needs action? | authorized cross-tenant aggregates, workload, contractual exceptions, capacity, segregated escalations | cross-tenant raw evidence unless individually authorized |
+
+## Cadence modules — section order
+| Cadence | Required body after common summary | Comparison |
+|---|---|---|
+| Daily | new/updated cases; high-priority open items; investigation/response status; collection health; next-shift actions | preceding equal local reporting window |
+| Weekly | new vs unresolved trends; repeat entities/techniques when supported; backlog age; SLA exceptions; detection/telemetry gaps; next-week plan | prior equal week, comparable coverage |
+| Monthly | service scope and coverage; case disposition and outcomes; incident narratives; detection and response performance; source-specific trends; change/tuning log; provider/customer action register | prior month and rolling trend with different-day caveat |
+| Quarterly | risk changes; recurring incidents and root cause evidence; contractual performance; control improvements and evidence; resource/decision asks; next quarter milestones | prior quarter, year-ago where available |
+| Half-year | year-to-date objective attainment; H1/H2 or previous comparable half; repeat unresolved risks; control tests; remediation investment and annual-plan adjustments | equal six-month window or declared unequal duration |
+| Annual | strategic objectives and results; incident and business-impact review; control effectiveness/coverage; measured service trends; audit and resilience results if available; next-year risk, targets and resource decisions | previous fiscal/calendar year explicitly aligned |
+
+Daily/weekly default to analyst/manager/customer/MSSP; CISO and board may request any cadence, exception-focused. Quarterly, half-year and annual default to manager/CISO/board/customer/MSSP; analyst appendix on request. Word/PDF detailed report, PPT decision briefing; email summary draft only. No mandatory branding if master absent; do not copy competitor layouts. Official supplied corporate master and anti-AI-slide design QA remain private input.
+
+## Period Facts Ledger (conceptual contract, separate from case ledger)
+- Scope: tenant IDs, authorized audiences, service contract ID/revision, timezone, [start,end) in UTC and display timezone, as_of, source snapshots, comparison window, collection limits, query/filter/pagination receipts.
+- Inventory: unique scoped case IDs and alert IDs, event source namespace, created/detected/triaged/closed timestamp semantic, event-to-alert-to-case links; membership and counts separately, overlap flag, source coverage expected vs observed/unknown.
+- Case state: opening/closing snapshots, lifecycle transitions, reopened/transferred/merged adjustments, original evidence references, independent verdict/outcome/confidence with as-of cutoff, impact observed vs potential, action state with verified completion.
+- Metrics: definition ID/version, population and grain, numerator/denominator or count/sum/quantiles, sample size, time unit, exclusions/missing, coverage, baseline, target provenance, source refs, value or null with reason.
+- Risk/action: risk ID and business owner, basis, scope and confidence, target/date, responsibility (MSSP/customer/internal), status, completion criterion and evidence, escalation recipient. Unknown financial impact stays unknown.
+- Each locale and format shares IDs and values. Tenant boundary validated before render. External risk/threat intel must be labeled not observed in tenant. Historical snapshots are immutable as-of; later verdict changes recorded as revisions, not overwritten.
+
+## Metric dictionary — project defaults, adapt to documented contract
+| Metric | Definition | Caveat |
+|---|---|---|
+| New cases | unique tenant+case created within period | count alerts separately; don't sum case-alert links |
+| Closed cases | distinct cases with qualifying close transition in period | report reopened separately; flow accounting uses transitions, not distinct closures |
+| Open ending | opening + incoming/new + reopened - close transitions - transfers/merges out + explicit adjustments | reconcile with end snapshot, unknown if opening or transitions incomplete |
+| Dispositions | independent TP/BP/FP/INCONCLUSIVE for a declared reviewed cohort and as-of | total categories = cohort; incomplete review shown separately |
+| FP share | FP / (TP+BP+FP) of conclusively reviewed alerts or cases | specify grain; not classical FPR FP/(FP+TN); separately report inconclusive/unreviewed |
+| Confirmed compromise | distinct reviewed cases with independently confirmed successful unauthorized outcome | not TP count or platform severity |
+| MTTA | mean(ack time - detection time) for valid acknowledged cohort | timestamps documented; negative/missing excluded with counts; include median/p90 |
+| MTTD | mean(detection - independently evidenced incident onset) | never substitute ingest delay or case creation |
+| MTTC | mean(verified containment - defined incident start) | label clock start, omit if unsupported |
+| Response/recovery time | separately mean(first qualifying response - defined start) and mean(verified recovery - defined start) | avoid ambiguous MTTR; no open incidents counted as completed |
+| SLA met | compliant obligations / evaluable due obligations | contractual start/stop/pause and severity; pending and unknown separate; no default SLA |
+| Telemetry coverage | observed healthy contracted sources / expected contracted sources | use time-weighted source-hours when uptime measured; unknown denominator => null |
+| Action closure | verified completed actions / due actions in cohort | distinguish proposed, assigned, executed, verified; overdue open count |
+| Period change | (current-prior)/prior * 100 | prior zero => undefined, show absolute change; incomparable windows flag |
+No denominator => null, not 0%. No weighted average of percentages without denominators. Roll up additive counts only across disjoint populations; recompute ratios and pooled time summaries from sufficient statistics. Percentiles need raw distributions or approved mergeable sketches; do not average monthly p90. Snapshot backlog is point-in-time, not summed across months. Count distinct assets/cases across period using union, not monthly sum. A detected alert is not an incident, confirmed compromise or prevented loss. Coverage failure blocks claims of completeness/absence. Risk and ROI not derived from alert score or event volume.
+
+## Minimum QA
+PR-Q01 scope and time boundary, PR-Q02 dedup and grain, PR-Q03 reconcile backlog, PR-Q04 verdict/outcome separation, PR-Q05 metric lineage and missing data, PR-Q06 comparable baseline/target, PR-Q07 owner/criteria, PR-Q08 tenant isolation, PR-Q09 bilingual facts, PR-Q10 real rendered artifact review, PR-Q11 human approval not assumed. Partial results allowed with precise exclusions. See examples/PERIODIC_REPORT_WORKED_EXAMPLE.md. No claim of actual platform field availability until tested.
