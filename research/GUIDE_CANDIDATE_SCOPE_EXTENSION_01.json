@@ -1,0 +1,16 @@
+{
+  "candidates": 60,
+  "candidates_with_new_alert_ids": 28,
+  "dataset_version": 2,
+  "expanded_visible_alert_ids": 675,
+  "full_file_size": 1087963831,
+  "full_inventory_verified": false,
+  "max_new_alert_ids_per_candidate": 100,
+  "new_alert_ids": 457,
+  "prefix_complete_rows": 63957,
+  "prior_visible_alert_ids": 218,
+  "qualified_heldout": 0,
+  "scoped_rows": 734,
+  "source_bytes": 16777216,
+  "source_sha256": "fa7692155fdc99766c81015dc1167180cd279b9486ccf184dbe3aae96c36e47d"
+}
