@@ -17,3 +17,10 @@ For all: identify original event vs derived alert, preserve clocks, record count
 
 ## ROOK-derived control and coverage checks (K-046–049)
 For firewall, WAF, VPC flow and third-party detection, record action and exact operation scope; evaluate malicious/authorized alternatives and broader outcomes independently. Workflow disposition is a source claim, not analyst verdict. For integration or telemetry gaps, verify enabled collection and actual coverage of the target, source and time window; health OK does not mean events collected. Request alternate permitted evidence where needed; do not assert no threat from uncollected data. Do not inherit numerical confidence as calibration.
+
+## Evidence specificity and prioritization (K-050–055)
+- Correlation: trace each source message to original record and field, separate duplicated normalized alerts and independent observations. A generic relation claim needs an exact scoped join or remains unverified.
+- Cloud storage: distinguish object request, successful retrieval, quantity, recipient/destination, authorization and disclosure; do not infer compromise from volume or source title.
+- Containers: inspect pod/resource identity, admission audit, actual runtime configuration, service account/approval, node-side telemetry and observed effect. Elevated privilege creates potential risk, not proof of escape.
+- Log change: validate exact event, actor, authorized maintenance, forwarding and surviving coverage; intent and impact remain separate.
+- Case prioritization: preserve tenant/case/alert/evidence identity; derive urgency from scoped observed and potential impact, asset criticality, exposure, coverage and action deadline. Queue-relative rank and vendor category/score do not replace verdict or effect.
