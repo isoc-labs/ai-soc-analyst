@@ -62,6 +62,30 @@ class ReportProjectionTests(unittest.TestCase):
         c=content('monthly',no_due,'EN')
         self.assertNotIn('exceptions need review',c['headline'])
         self.assertIn('Not assessable',c['sla'])
+    def test_nonmonthly_decision_specificity_and_exception_accounting(self):
+        expected={
+            'daily':('next shift','교대','urgent harm','긴급 피해'),
+            'weekly':('staffing','체류','age buckets','체류 구간'),
+            'quarterly':('control evidence','통제 효과','residual risk','잔여 위험'),
+            'halfYear':('capacity evidence','운영 용량','capacity approval','용량 승인'),
+            'annualRolling':('investment conclusions','투자 판단','ROI claims','ROI 판단')}
+        for k,(en_dec,ko_head,en_close,ko_close) in expected.items():
+            d=self.data[k];s=d['metrics']['sla']
+            en=content(k,d,'EN');ko=content(k,d,'KO')
+            self.assertIn(en_dec,en['decision'])
+            self.assertIn(ko_head,ko['headline']+' '+ko['decision'])
+            self.assertIn(en_close,en['closure']);self.assertIn(ko_close,ko['closure'])
+            self.assertIn(f"not met {s['evaluable']-s['met']}; unknown {s['unknown']}/{s['due']}",en['sla'])
+            self.assertIn(f"미충족 {s['evaluable']-s['met']}건, 미평가 {s['unknown']}/{s['due']}건",ko['sla'])
+            self.assertIn('not proof of reduced risk',en['summary'])
+            self.assertIn('위험 감소의 증거가 아닙니다',ko['summary'])
+            self.assertIn('Proposed:',en['due']);self.assertIn('제안:',ko['due'])
+            self.assertIn('No action executed.',en['closure']);self.assertIn('조치 미실행.',ko['closure'])
+            self.assertIn('Contract target not supplied.',en['sla'])
+            zero=copy.deepcopy(d);zero['metrics']['sla'].update(due=0,evaluable=0,met=0,unknown=0,ratio=None,evaluation_coverage=None)
+            for lang in ('KO','EN'):
+                c=content(k,zero,lang)
+                self.assertIn('Not assessable' if lang=='EN' else '평가 불가',c['sla'])
     def test_all_six_periods_exact_tables_and_chart(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);p=Presentation();p.slide_width=Inches(13.333);p.slide_height=Inches(7.5)
