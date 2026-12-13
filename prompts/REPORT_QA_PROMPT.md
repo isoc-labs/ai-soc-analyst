@@ -12,3 +12,6 @@ Apply K-023–028. Verify alternate telemetry supports exact claim; separate eac
 
 ## Research v0.5
 Apply K-029–034 in knowledge/cards/REPORT_METHOD_RULES_05.md. Distinguish actual impact, possible objective, repeated versus unique transferred objects, verified removal versus absence of new activity, and authorized expected behavior versus unresolved suspicion. Use ledger structural preflight as a preliminary check only; semantic entailment and Office integration remain pending.
+
+## Research v0.6
+Apply K-035–037. Reject unexplained escalation copied from benchmark or vendor response text, malicious verdicts supported only by unlinked IOC enrichment, and analyst confidence copied from source confidence without corroboration. RW-18–20 are authored regression cases, not independent evaluation. Structural ledger/Office integration now exists; semantic entailment and human review remain pending.
