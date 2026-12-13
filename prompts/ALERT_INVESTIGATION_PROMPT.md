@@ -8,3 +8,6 @@ Apply K-007/K-014/K-015: verify detection versus control action versus actual ef
 
 ## Evidence discrimination v0.3
 Use active supplement playbooks/EVIDENCE_DISCRIMINATORS_03.md. Explicitly distinguish network/session, authentication, authorization, target process and effect; for data transfer record object evidence and destination authorization; for cloud record operation/resource-specific outcome and permission. Malware capability, tool installation and activity are different observations.
+
+## Source confidence and linked enrichment v0.4
+Apply K-035–037 in knowledge/cards/REPORT_METHOD_RULES_06.md. Keep enrichment without a verified relationship to the triggering record or affected entity as an unlinked lead; specify the pivot, not a conclusion. Keep source confidence separate from analyst confidence. Derive escalation from case-specific evidence and residual risk, not generic benchmark expected-response text.
