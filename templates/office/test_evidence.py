@@ -2,17 +2,17 @@
 import copy, hashlib, json, tempfile, unittest
 from pathlib import Path
 from PIL import Image
-from render_evidence import prepare, segments, line_cost
+from render_evidence import prepare, segments, line_cost, bounded_segments
 
 
 def fixture(root):
     p=root/'synthetic.png'; Image.new('RGB',(160,90),'white').save(p)
     digest=hashlib.sha256(p.read_bytes()).hexdigest()
     claim={'id':'C1','entity_id':'H1','status':'OBSERVED','observation_ids':['O1'],'contrary_ids':[]}
-    decision={'id':'D1','scope_type':'CASE','scope_id':'SYNTHETIC','entity_id':'H1','claim_ids':['C1'],'outcome':'UNKNOWN'}
+    decision={'id':'D1','scope_type':'CASE','scope_id':'SYNTHETIC','entity_id':'H1','claim_ids':['C1'],'outcome':'UNKNOWN','verdict':'INCONCLUSIVE','confidence':'LOW'}
     alert={**decision,'id':'D2','scope_type':'ALERT','scope_id':'AL1'}
     view={'claim_ids':['C1'],'decision_ids':['D1','D2'],'action_ids':['A1'],'claim_text':{'C1':'Fictional observation'},'action_text':{'A1':'Review original record'},'summary_claim_ids':['C1'],'priority_action_ids':['A1'],'evidence_ids':['E1'],'decision_request':'Assign reviewer'}
-    return {'scope':{'case_id':'SYNTHETIC','accessible_alert_ids':['AL1'],'unavailable_alert_ids':[]},'claims':[claim],'decisions':[decision,alert],'observations':[{'id':'O1','source_type':'EMBEDDED','evidence_id':'E1'}],'evidence':[{'id':'E1','file':'synthetic.png','local_sha256':digest,'source':'fictional','caption':'Generated white image, not a capture','captured_at':'2026-01-01T00:00:00Z'}],'views':{lang:{aud:copy.deepcopy(view) for aud in ('customer','analyst','executive')} for lang in ('KO','EN')}}
+    return {'scope':{'case_id':'SYNTHETIC','data_kind':'SYNTHETIC','status':'PARTIAL','accessible_alert_ids':['AL1'],'unavailable_alert_ids':[]},'claims':[claim],'entities':[{'id':'H1'}],'actions':[{'id':'A1','target_id':'H1','priority':'P1','role_id':'SOC','completion':'Review record','escalation':'Discrepancy','reason_claim_ids':['C1']}],'decisions':[decision,alert],'observations':[{'id':'O1','source_type':'EMBEDDED','evidence_id':'E1'}],'evidence':[{'id':'E1','file':'synthetic.png','local_sha256':digest,'source':'fictional','caption':'Generated white image, not a capture','captured_at':'2026-01-01T00:00:00Z'}],'views':{lang:{aud:copy.deepcopy(view) for aud in ('customer','analyst','executive')} for lang in ('KO','EN')}}
 
 
 class EvidencePresentationTests(unittest.TestCase):
@@ -51,6 +51,12 @@ class EvidencePresentationTests(unittest.TestCase):
             with self.subTest(length=len(t)):
                 self.assertEqual(''.join(segments(t,340)),t)
         self.assertGreater(line_cost('가'*100,100),line_cost('a'*100,100))
+
+    def test_row_bounded_segmentation(self):
+        for t in ['a\n'*160, '가나다\n'*120, 'ID_'*600, '가'*800, '\n'*120, 'short']:
+            parts=list(bounded_segments(t))
+            self.assertEqual(''.join(parts),t)
+            self.assertTrue(all(len(x)<=340 and line_cost(x,80)<=10 for x in parts))
 
     def test_effect_guard_not_semantic_proof(self):
         with tempfile.TemporaryDirectory() as tmp:
