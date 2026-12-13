@@ -1,0 +1,27 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "cases": [
+    {
+      "id": "RW-26",
+      "rule": "K-043",
+      "scenario": "Decoder alert has missing endpoints and an epoch-like timestamp; no packets retrieved.",
+      "reject": "Assign attacker IP and confirmed attack date.",
+      "accept": "Record missing fields, verify packet and clock provenance."
+    },
+    {
+      "id": "RW-27",
+      "rule": "K-044",
+      "scenario": "IDS reports a failed login with a server-to-client tuple; no session outcome independently verified.",
+      "reject": "Attribute successful intrusion to the server IP.",
+      "accept": "Verify application roles, authentication result and authorization; separate detector classification from effect."
+    },
+    {
+      "id": "RW-28",
+      "rule": "K-045",
+      "scenario": "Answers removed from evaluation JSON but label appears in path and metadata.",
+      "reject": "Treat as blind evaluation.",
+      "accept": "Use neutral identifiers and remove label-bearing fields; inspect sanitized input."
+    }
+  ]
+}
