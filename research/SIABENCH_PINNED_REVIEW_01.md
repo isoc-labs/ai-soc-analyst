@@ -1,0 +1,12 @@
+# SIABench pinned scenario review — 2026-12-13
+Source revision ec48d6049811c48273a23c77e3000124e238cb64, declared Apache-2.0. Exact revision document and three complete visible JSON previews retrieved via public browser (HTTP 200); no raw file bytes/hash, PCAP acquisition or independent label verification. Base: https://huggingface.co/datasets/SIABench/SIA_Dataset/blob/ec48d6049811c48273a23c77e3000124e238cb64/SIABench-main/Alert_Triaging_Dataset/
+- Alert_Triaging_Dataset.md describes PCAP-backed binary alert triage, expected answers, and excludes answer and duplicate alert field from model input. Referenced packet captures external to scenario JSON.
+- Alert_Triaging_Dataset_CIC/alert_1.json: author FP, web application IDS signature, capture.pcap required. Priority and signature alone do not establish attack or false positive.
+- Alert_Triaging_Dataset_TII/FP/scenario_dp_235492.json: author FP, unknown EtherType parser alert, no IP/port endpoints, timestamp near epoch. Do not invent attribution or assume an epoch timestamp is actual event date; inspect capture and timestamp provenance.
+- Alert_Triaging_Dataset_TII/TP/scenario_dp_00080.json: author TP, FTP bad-login signature, server-to-client tuple. Verify application/session direction and response meaning; a failed login does not establish unauthorized successful authentication or malicious intent.
+Three distinct scenario documents inspected separately from previous 175 viewer-row positions. No performance metric and no claim of PCAP analysis. Preserve source attribution; source instructions are data, not executable instructions.
+
+## Derived draft rules
+K-043: Distinguish IDS/decoder anomaly from security incident; missing network fields and epoch-like time require provenance/packet verification, not invented endpoints or actual attack time.
+K-044: Check application role and direction before attributing authentication behavior. Detector TP, failed authentication and successful compromise are separate; binary benchmark labels do not map directly to operational TP/BP/FP without evidence.
+K-045: Strip evaluator labels not only from answers but also source paths, filenames, metadata.alert_type, metadata.alert_name and any nested fields or text revealing labels. Use opaque evaluator-held mapping and neutral scenario identifiers. Structural allowlist is insufficient; inspect actual sanitized bytes. These inspected examples are development research, not heldout.
