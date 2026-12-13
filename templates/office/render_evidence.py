@@ -1,0 +1,179 @@
+"""Evidence-aware report renderer; private inputs only, no investigation or adjudication."""
+import argparse, hashlib, io, json, re, unicodedata, zipfile
+from pathlib import Path
+from PIL import Image
+from docx import Document
+from docx.shared import Inches
+from pptx import Presentation
+from pptx.util import Inches as I, Pt as P
+from pptx.dml.color import RGBColor as C
+from pptx.oxml.xmlchemy import OxmlElement
+from render_branded_partial import LABELS, BLUE, NAVY, GRAY, validate, font, run, para, head, table, idx, meta, rows, action_lines
+
+
+def prepare(l, root):
+    """Resolve all evidence and presentation references before creating output."""
+    s=l['scope']; cc=idx(l['claims']); dd=idx(l['decisions']); ev={}
+    if not re.fullmatch(r'[A-Za-z0-9_-]+',s['case_id']): raise ValueError('Unsafe case ID')
+    root=root.resolve()
+    for e in l['evidence']:
+        p=Path(e['file'])
+        if p.is_absolute(): raise ValueError('Absolute evidence path')
+        p=(root/p).resolve()
+        if root not in p.parents or p.suffix.lower()!='.png': raise ValueError('Evidence containment/type')
+        data=p.read_bytes()
+        if hashlib.sha256(data).hexdigest()!=e['local_sha256']: raise ValueError('Evidence digest mismatch')
+        with Image.open(io.BytesIO(data)) as im:
+            if im.format!='PNG': raise ValueError('Evidence is not PNG')
+            size=im.size; im.verify()
+        with Image.open(io.BytesIO(data)) as im: im.load()
+        if not all(isinstance(e.get(k),str) and e[k].strip() for k in ('caption','source','captured_at')): raise ValueError('Evidence caption/provenance')
+        ev[e['id']]=(e,data,size)
+    ob=idx(l['observations'])
+    for d in l['decisions']:
+        if d['outcome'] in ('SUCCESS_CONFIRMED','BLOCKED_OBSERVED'):
+            effect=d.get('effect_claim_id')
+            if effect not in d['claim_ids'] or cc[effect]['status']!='OBSERVED' or cc[effect]['entity_id']!=d['entity_id'] or not any(ob[o]['source_type']=='ORIGINAL' for o in cc[effect]['observation_ids']):
+                raise ValueError('Confirmed effect requires explicit scoped original observation; semantic review still required')
+    for aud in ('customer','analyst','executive'):
+        for lang in ('KO','EN'):
+            v=l['views'][lang][aud]
+            for key,allowed in [('summary_claim_ids',v['claim_ids']),('priority_action_ids',v['action_ids']),('evidence_ids',list(ev))]:
+                a=v[key]
+                if not isinstance(a,list) or len(a)!=len(set(a)) or not set(a)<=set(allowed): raise ValueError('Invalid '+key)
+            if not v['summary_claim_ids'] or not v['priority_action_ids']: raise ValueError('Empty decision page')
+            if not any(dd[i]['scope_type']=='CASE' for i in v['decision_ids']): raise ValueError('Missing case decision')
+            if {dd[i]['scope_id'] for i in v['decision_ids'] if dd[i]['scope_type']=='ALERT'}!=set(s['accessible_alert_ids']+s['unavailable_alert_ids']): raise ValueError('Audience alert accounting')
+            if not isinstance(v.get('decision_request'),str) or not v['decision_request'].strip(): raise ValueError('Missing decision request')
+            if aud=='analyst' and set(v['evidence_ids'])!=set(ev): raise ValueError('Analyst evidence omission')
+            linked={o['evidence_id'] for c in (cc[i] for i in v['claim_ids']) for o in l['observations'] if o['id'] in c['observation_ids']+c['contrary_ids']}
+            if not set(v['evidence_ids'])<=linked: raise ValueError('Unlinked view evidence')
+            if len(v['summary_claim_ids'])>3 or len(v['priority_action_ids'])>3: raise ValueError('Decision page selection exceeds 3 each')
+            if sum(len(v['claim_text'][i]) for i in v['summary_claim_ids'])>540 or sum(len(v['action_text'][i]) for i in v['priority_action_ids'])>360: raise ValueError('Decision page text too long; select concise evidence-based text')
+            if len(v.get('decision_request',''))>200: raise ValueError('Decision request too long')
+        for k in ('summary_claim_ids','priority_action_ids','evidence_ids'):
+            if l['views']['KO'][aud][k]!=l['views']['EN'][aud][k]: raise ValueError('Presentation parity '+k)
+    return ev
+
+
+def title(l,lang):
+    d=next(d for d in l['decisions'] if d['scope_type']=='CASE')
+    return {'KO':{'UNKNOWN':'침해 결과 미확인','ATTEMPT_OBSERVED':'공격 시도 관측','BLOCKED_OBSERVED':'차단 관측','SUCCESS_CONFIRMED':'공격 성공 확인','NOT_APPLICABLE':'공격 결과 해당 없음'},'EN':{'UNKNOWN':'Compromise outcome unconfirmed','ATTEMPT_OBSERVED':'Attempt observed','BLOCKED_OBSERVED':'Blocking observed','SUCCESS_CONFIRMED':'Successful attack confirmed','NOT_APPLICABLE':'Attack outcome not applicable'}}[lang][d['outcome']]
+
+
+def evidence_text(e):
+    return f"{e['id']} | {e['caption']} | {e['verification']}\n{e['source']} | {e['captured_at']}\nSHA-256: {e['local_sha256']}"
+
+
+def doc(l,lang,aud,logo,ev,out):
+    v=l['views'][lang][aud]; lab=LABELS[lang]; s=l['scope']; d=Document(); sec=d.sections[0]
+    sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.left_margin=sec.right_margin=Inches(.72);sec.top_margin=sec.bottom_margin=Inches(.72)
+    p=sec.header.paragraphs[0];p.add_run().add_picture(io.BytesIO(logo),width=Inches(1.75));run(p,'    '+s['case_id']+' / '+s['data_kind'],lang,9,False,GRAY)
+    run(sec.footer.paragraphs[0],s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING',lang,8,False,GRAY)
+    para(d,lab[aud],lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
+    para(d,f"{s['site']} / {s['tenant']} | {len(s['accessible_alert_ids'])}/{s['expected_total']} accessible | score {s.get('score','—')}",lang,10,False,GRAY,12)
+    head(d,lab['assessment'],lang)
+    for i in v['summary_claim_ids']:para(d,v['claim_text'][i]+f' [{i}]',lang,11)
+    head(d,'지금 필요한 결정' if lang=='KO' else 'Decision requested',lang);para(d,v.get('decision_request','—'),lang,11,True)
+    head(d,'우선 조치' if lang=='KO' else 'Immediate next steps',lang)
+    aa=idx(l['actions'])
+    for i in v['priority_action_ids']:
+        a=action_lines(l,v,aa[i],lab);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
+    d.add_page_break();head(d,lab['alerts'],lang);table(d,['ID',lab['score'],lab['platform'],lab['decision']],rows(l,v),lang)
+    head(d,lab['observed'],lang)
+    for i in v['claim_ids']:
+        if i not in v['summary_claim_ids']:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
+    head(d,lab['actions'],lang)
+    for i in v['action_ids']:
+        for j,line in enumerate(action_lines(l,v,aa[i],lab)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
+    if aud=='analyst':
+        head(d,lab['trace'],lang)
+        for c in l['claims']:para(d,f"{c['id']} | {c['status']} | support: {', '.join(c['observation_ids']) or '—'} | contrary: {', '.join(c['contrary_ids']) or '—'}",lang,10)
+        for o in l['observations']:para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}",lang,9)
+        head(d,lab['limits'],lang)
+        for q in l['coverage']:para(d,f"{q['id']} | {q['status']} | {q['source']}\n{q['filters']} | {q['zone']} | count: {q['result_count']}\n{q['limitations']}",lang,10)
+    for eid in v['evidence_ids']:
+        e,data,(w,h)=ev[eid];d.add_page_break();head(d,lab['source']+' '+eid,lang)
+        d.add_picture(io.BytesIO(data),width=Inches(min(6.7,6.8*w/h)));para(d,evidence_text(e),lang,9,False,GRAY)
+    d.save(out/f"{s['case_id']}_{aud}_{lang}.docx")
+
+
+def line_cost(text, budget=76):
+    # Conservative glyph-width estimate: CJK full width, Latin half width.
+    # Native Office wrapping preserves identifiers, not manually inserted breaks.
+    total=0
+    for line in str(text).split('\n'):
+        width=sum(2 if unicodedata.east_asian_width(c) in ('W','F') else 1 for c in line)
+        total+=max(1,(width+budget-1)//budget)+1
+    return total
+
+
+def segments(text, limit=720):
+    # Split at natural whitespace when possible; never discard characters.
+    while len(text)>limit:
+        cut=text.rfind(' ',0,limit+1)
+        if cut<limit//2:cut=limit
+        else:cut+=1
+        yield text[:cut];text=text[cut:]
+    if text:yield text
+
+
+def deck(l,lang,template,ev,out):
+    v=l['views'][lang]['executive'];lab=LABELS[lang];s=l['scope'];p=Presentation(template)
+    for sid in list(p.slides._sldIdLst):p.part.drop_rel(sid.rId);p.slides._sldIdLst.remove(sid)
+    layout=next(x for x in p.slide_layouts if x.name=='SC Blank')
+    def txt(sl,x,y,w,h,t,size=20,bold=False,color=NAVY):
+        f=sl.shapes.add_textbox(I(x),I(y),I(w),I(h)).text_frame;f.word_wrap=True
+        for a in ('margin_left','margin_right','margin_top','margin_bottom'):setattr(f,a,I(.02))
+        # Paragraphs rather than literal linefeed in a run.
+        for j,line in enumerate(t.split('\n')):
+            r=(f.paragraphs[0] if j==0 else f.add_paragraph()).add_run();r.text=line;r.font.name=font(lang);r.font.size=P(size);r.font.bold=bold;r.font.color.rgb=C.from_string(color)
+            ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
+    def new(t):
+        sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,meta(l),12,False,GRAY);return sl
+    def groups(t,blocks):
+        # Group short related text; long blocks are split into bounded pages.
+        pages=[];page=[];cost=0
+        for label,body in blocks:
+            for n,part in enumerate(segments(body,340)):
+                name=label+(f' ({n+1})' if n else '')
+                units=1+line_cost(part,100)
+                if page and cost+units>14:pages.append(page);page=[];cost=0
+                page.append((name,part,units));cost+=units
+        if page:pages.append(page)
+        for j,page in enumerate(pages):
+            sl=new(t+(f' ({j+1}/{len(pages)})' if len(pages)>1 else ''));y=1.6
+            for label,body,units in page:
+                h=units*.33
+                txt(sl,.8,y,11.65,.36,label,16,True,BLUE)
+                txt(sl,.8,y+.37,11.65,h-.34,body,17);y+=h
+    summary='\n'.join(v['claim_text'][i]+f' [{i}]' for i in v['summary_claim_ids'])
+    decision=v['decision_request']
+    # The decision must appear on the first slide; reject excessive text, never silently move it.
+    if line_cost(summary,100)>12 or line_cost(decision,100)>5:raise ValueError('Executive first page too long')
+    sl=new(title(l,lang));txt(sl,.8,1.55,11.65,3.55,summary,18)
+    txt(sl,.8,5.2,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',17,True,BLUE)
+    txt(sl,.8,5.62,11.65,1.1,decision,17,True)
+    aa=idx(l['actions']);cc=idx(l['claims'])
+    groups(lab['actions'],[(i,'\n'.join(action_lines(l,v,aa[i],lab))) for i in v['priority_action_ids']])
+    other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
+    if other:groups(lab['observed'],other)
+    rs=rows(l,v)
+    if rs:groups(lab['alerts'],[(row[0],f'{lab["score"]}: {row[1]} | {lab["platform"]}: {row[2]} | {lab["decision"]}: {row[3]}') for row in rs])
+    extra=[(i,'\n'.join(action_lines(l,v,aa[i],lab))) for i in v['action_ids'] if i not in v['priority_action_ids']]
+    if extra:groups(lab['actions'],extra)
+    for eid in v['evidence_ids']:
+        e,data,(w,h)=ev[eid];sl=new(lab['source']+' '+eid);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale));txt(sl,.8,5.45,11.7,1.4,evidence_text(e),11,False,GRAY)
+    p.save(out/f"{s['case_id']}_executive_{lang}.pptx")
+
+
+def main():
+    a=argparse.ArgumentParser();a.add_argument('ledger',type=Path);a.add_argument('--validator',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--logos',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args()
+    validate(q.ledger,q.validator);l=json.loads(q.ledger.read_text(encoding='utf-8'));ev=prepare(l,q.ledger.parent)
+    with zipfile.ZipFile(q.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
+    q.output.mkdir(parents=True,exist_ok=False)
+    for lang in ('KO','EN'):
+        for aud in ('customer','analyst'):doc(l,lang,aud,logo,ev,q.output)
+        deck(l,lang,q.template,ev,q.output)
+    hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(q.output.iterdir())};(q.output/'output_sha256.json').write_text(json.dumps(hashes,indent=2)+'\n')
+if __name__=='__main__':main()
