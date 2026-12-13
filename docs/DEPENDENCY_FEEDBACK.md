@@ -17,3 +17,6 @@ Previously blocked original-record link succeeded through normal navigation and 
 
 ## Fresh owner sign-in reproduction (2026-12-13)
 Owner completed supported login and Return control. site_list confirmed auth_state ready, auth_evidence signed_in_by_user, session open, AI control. Normal navigation to previously authorized Case returned HTTP 200 / destination_reached; first content observation was OK but empty while LOADING (requests_in_flight); next observation returned FORBIDDEN credential_isolation unavailable, wrapped as INVALID_ARGUMENT. Fresh sign-in did not resolve MCP-01/02. Root cause unverified; stop affected pivot, no bypass. No evidence added, no case changes.
+
+## Normal resume — 2026-12-13
+PoC authentication and AI control ready; existing Case content recovered (READY, all three associated rows visible). Normal second associated alert original-record link opened intended search with HTTP 200. Subsequent content observation FORBIDDEN credential_isolation unavailable (outer INVALID_ARGUMENT). No result count observed for second pivot; do not treat as zero results. No bypass or new independent event evidence. MCP-01/02 remain intermittent; no repeated login requested.
