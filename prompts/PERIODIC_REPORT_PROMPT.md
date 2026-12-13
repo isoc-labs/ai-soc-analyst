@@ -16,3 +16,5 @@ If the report owner selects an industry, load templates/periodic/industry_profil
 
 ## Fixed period qualification
 Apply PR-K13 and the calendar receipt structural preflight. On actual control/auth denial, stop affected UI actions until supported user Return control or corrected candidate. No alternate input path around denial. Report only independently observed scope and results, never label a relative snapshot or an uncommitted input as a fixed calendar-period query. Verify source clock, inclusion/exclusion at boundaries, exact tenant, independent authority and complete inventory before asserting period completeness. Caller flags and references are not proof. Keep unverified values null or explicitly partial.
+
+Industry appendix may be generated with the optional explicit --profile selector; it uses the existing canonical evidence-question IDs and recommended role IDs, not new findings. Preserve null observed values and unassessed status. The fixture-only renderer passed neutral Office structural tests; actual corporate-template visual QA and owner applicability review remain required.
