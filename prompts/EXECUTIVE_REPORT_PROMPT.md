@@ -3,3 +3,6 @@ Generate a decision briefing from the common ledger. Lead with incident status, 
 
 ## Research-driven requirements v0.2
 Apply K-009/K-011/K-012 and REPORT_WRITING_GUIDE. Use decision-led titles and a concise actual/potential/unknown scope summary, then evidence-backed visual chronology and role-owned recommendations with decision/escalation criteria. Separate response actions taken from proposed actions; no invented attack flow or copied vendor design.
+
+## Priority and queue scope v0.3
+Apply K-050–055. Present case urgency with evidence, asset criticality, scope, owner and explicit decision. If a queue rank is used, label organization/queue/time and denominator; do not compare ranks across unrelated queues or treat unranked as benign. Separate incident, alert and evidence counts. Do not infer impact or attack success from severity or category.
