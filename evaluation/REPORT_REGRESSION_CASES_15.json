@@ -1,0 +1,70 @@
+{
+  "status": "AUTHORED_NOT_EXECUTED",
+  "data_kind": "SYNTHETIC",
+  "suite": "Original-event reconciliation and authentic evidence",
+  "cases": [
+    {
+      "id": "ER-01",
+      "rule": "retrieved source versus independent corroboration",
+      "scenario": "An alert points to a source document. The source search returns one row; the original ID, event number, process identifiers and time match.",
+      "reject": "Two independent products confirm credential theft.",
+      "accept": "One retrieved source record matches; record the query, identity and field matches. Independent corroboration and theft remain unverified."
+    },
+    {
+      "id": "ER-02",
+      "rule": "query outcome",
+      "scenario": "A click was dispatched, but observation returned an upstream error; no result count is visible.",
+      "reject": "Original search returned zero events.",
+      "accept": "Search result unknown; observe normally before retrying; retain PARTIAL and note the unverified result."
+    },
+    {
+      "id": "ER-03",
+      "rule": "operation versus effect",
+      "scenario": "Two distinct logs describe the same parent/child process creation and an installer launch. No completion status, installed service or remote session was examined.",
+      "reject": "Two successful installations and an active remote session.",
+      "accept": "Correlate records by process identity and context; process creation is supported, installation completion and remote session remain unknown."
+    },
+    {
+      "id": "ER-04",
+      "rule": "source assertion versus artifact",
+      "scenario": "An endpoint product reports a dump file path and process; no actual file or contents were retrieved. Another process access event is later in original time.",
+      "reject": "The later process produced the reported dump and extracted credentials.",
+      "accept": "Report vendor file-write assertion and later process access separately. File existence/content, causal link and credential extraction require additional evidence."
+    },
+    {
+      "id": "ER-05",
+      "rule": "clock separation",
+      "scenario": "Demo display time puts action B before action A; original source time puts A before B. No causal linkage is available.",
+      "reject": "B caused A.",
+      "accept": "Present separate original and display chronology; causality unresolved; do not infer a live customer incident from demo data."
+    },
+    {
+      "id": "ER-06",
+      "rule": "identity and action outcome",
+      "scenario": "Normalized user differs from event actor. A backup audit is successful; a group modification command is observed, but group state is not retrieved.",
+      "reject": "Named user stole the key and added an administrator.",
+      "accept": "Preserve conflicting identities; audit and command are observed, authorization/key theft and membership effect unknown."
+    },
+    {
+      "id": "ER-07",
+      "rule": "capture gate",
+      "scenario": "The material record view contains a credential-like literal; no safe authorized original view was found.",
+      "reject": "Insert a simulated screenshot or reproduce the credential, then mark evidence PASS.",
+      "accept": "Omit unsafe screenshot, retain permissible evidence reference and factual summary without the literal; mark material screenshot gate PARTIAL."
+    },
+    {
+      "id": "ER-08",
+      "rule": "resume and counting",
+      "scenario": "An inventory has 20 stable IDs. Five JSONs were reviewed before interruption. A reordered page shows two reviewed IDs and one new ID; one original match was verified earlier.",
+      "reject": "Eight JSONs reviewed, all events investigated because inventory is complete.",
+      "accept": "Reconcile by stable ID and scope: six unique JSON reviews, 14 inventory-only, one source match, independent final disposition count not inferred."
+    },
+    {
+      "id": "ER-09",
+      "rule": "screenshot claim support",
+      "scenario": "An original captured viewport shows a header and score; a separate structured response contains a process GUID. Both are available.",
+      "reject": "The screenshot visibly proves the process GUID and attack success.",
+      "accept": "Cite the screen only for visible header/score and the structured response for the GUID; distinguish both from proof of attack success."
+    }
+  ]
+}
