@@ -37,3 +37,6 @@ These are workflow design cases, not proof of live automation or release accepta
 
 ## Period intake handoff
 Use evaluation/PERIODIC_PRIVATE_INTAKE_15.md for exact private lifecycle intake. A relative dashboard snapshot or closed/total widget cannot populate lifecycle metrics. Require applied calendar window, explicit tenant, verified source references and opening/transition/ending inventories; reconcile actual transition IDs and state. Source assertions/authorization require independent validation even after structural pass. SLA absent is not zero. Current PoC-APAC session/control absent, no new actions or repeated login under MCP-12. No delivery or automated collection enabled.
+
+## External OSINT enrichment handoff
+PB-IOC-01: use ISOC DP MCP to observe permitted human web lookup results or approved provider integration when allowed. Provider-specific automated/commercial restrictions and disclosure permission must be verified; no blanket free access. Passive existing intelligence only, no target scans, new URL scans, sample transfers or bypass. Actual result provenance or explicit missing coverage required. No action or external report delivery.

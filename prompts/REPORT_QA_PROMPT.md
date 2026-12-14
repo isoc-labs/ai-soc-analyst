@@ -47,3 +47,6 @@ For partitioned cases require frozen source inventory, exact chunk and receipt i
 
 ## Decision-quality QA v1.3
 Apply K-061–063 and REPORT_REGRESSION_CASES_13.json. Check whether a reader can identify scoped confirmed harm, business impact, actual vs conditional escalation, responsible role, next discriminating evidence and completion/effectiveness criteria from the first substantive page. Reject local control result as global safety; negative assurance without coverage; action merely requested or applied presented as verified effective; unsupported blanket disruptive recommendation or delayed escalation of verified local harm. Explicitly distinguish unassessed impact and missing coverage; do not invent SLA. Three author contrast walkthroughs recorded in evaluation/DECISION_BRIEF_AUTHOR_REVIEW_01.md, not independent approval or visual validation.
+
+## IOC and OSINT QA
+Check candidate accounting, provider eligibility/terms, exact source/type/role and actual lookup status/time/denominator. External reports linked to claim and scope; no conflation of allocation, exposure, reputation and local effect. Check independent upstream source, unknown/no-record/zero distinction and no unsupported historical or benign inference. Include skipped reason. No disclosure, active scan, submission or free-web automation contrary to terms. See PB-IOC-01.

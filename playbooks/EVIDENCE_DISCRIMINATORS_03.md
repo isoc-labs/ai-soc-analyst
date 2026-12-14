@@ -36,3 +36,6 @@ For IAM DeleteGroup (official AWS API and CloudTrail field references in researc
 
 ## Decision-quality follow-up K-061–063
 For each consequential uncertainty state missing source/reason/asset/window (as known), decision prevented, authorized alternate source and owner. Do not re-query a known expired source as though it can establish absence. Separate technical effect, service/customer effect and verified recovery; scoped control success does not close a wider incident. For active verified local harm recommend escalation now even if the full scope is unknown; for unresolved suspicion request bounded checks with a future trigger. For proposed disruptive action identify target, approval, dependencies, completion and verification (fallback where relevant); never execute. See research/PROFESSIONAL_REPORT_REVIEW_05.md.
+
+## External intelligence discriminators
+Apply K-064–067 and IOC_ENRICHMENT_01.md. Exact observed role/time and authorized disclosure precede passive indexed lookup. Reputation, exposure, registration, historical reports and actual local execution are separate. Reused feeds not independent evidence. Preserve actual status/time and scope; no active scanning, unsupported attribution, external submission or conclusion from zero detections.

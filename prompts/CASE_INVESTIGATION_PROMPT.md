@@ -20,3 +20,6 @@ Keep projected publisher fields distinct from original evidence and real inciden
 
 ## Event-only comparative development source
 Do not fabricate alert IDs or a platform case from a source-format log export with no alert inventory. Count source rows, unique event identities and repeated rows separately. Bind derived counts to exact source events and preserve missing target/identity and query scope. Separate recorded API result, independent state, authorization, security effect and incident disposition. For the limited lab CloudTrail adapter, compare result cohorts without assuming that a failed request proves protection or an error-free response proves compromise. Use explicit source and evidence limitations and recommend only authorized read-only follow-up. See evaluation/CLOUDTRAIL_COMPARATIVE_LEDGER_09.md.
+
+## IOC and OSINT pivot
+After Alert JSON and original Event extraction and before disposition, apply playbooks/IOC_ENRICHMENT_01.md. Distinguish observable/IOC, type, role, source, time and disclosure eligibility. Select relevant reputation, allocation, existing exposure and historical-report sources. Link actual results or skip reason, query/observation time and confidence effect to the same alert and claim; no invented count, attribution, historical state or compromise. No active scan or unauthorized automated free-web query.
