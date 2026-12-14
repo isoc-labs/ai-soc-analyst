@@ -10,3 +10,6 @@ Apply K-050–055. Present case urgency with evidence, asset criticality, scope,
 
 ## Decision quality v1.3
 Make the first substantive slide state the scoped technical outcome, actual business impact or why it is unknown, and requested owner decision. State why now; do not hide a confirmed local effect behind uncertain aggregate impact. Keep actual and conditional escalation distinct. Distinguish performed response, verified effectiveness and proposed follow-up. Put exact evidence links in notes/body; do not invent due dates, acceptance, business cost or customer impact.
+
+## External intelligence context
+Include only material obtained external findings that change priority or next decision; do not imply confirmed compromise from reputation or indexed exposure. Apply PB-IOC-01.

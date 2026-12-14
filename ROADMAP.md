@@ -113,3 +113,7 @@ Existing canonical periodic CLI now supports exact private source package with l
 
 ## OSINT enrichment requirement 16
 Owner requested VirusTotal, Shodan and additional OSINT. PB-IOC-01 and K-064–067 drafted and integrated in master/Case/QA, discriminator, workflow and Facts Ledger contract. Official provider docs reviewed, no actual IOC lookup or entitlement verified. Route by indicator and investigation question; passive existing records only, disclosure and provider-use conditions, no programmatic/commercial free VirusTotal search or automated Shodan contrary to terms. Next actual eligible provider mode verification and per-IOC status in private reports. Prior live demo Case JSON review completed; original-source gaps and report quality verification remain. No customer data or private artifacts in Git, no Reach/live response changes.
+
+
+## IOC method and live demo renderer follow-up 16b
+Existing PB-IOC-01 retained; GreyNoise scanner/noise context and Cisco Talos reputation official references added, terms/entitlements unqualified. Alert and audience prompts explicitly route to same playbook. No new external query. Live demo 11/11 JSON, PARTIAL/INCONCLUSIVE; private B v2 6 Office files, 66 renders and 2964 spans in bounds, six-row table chunks, 11/11 Office tests, 21/21 rejects. Still long executive evidence tables and footer proximity; no full visual/human release approval. Original pivots after normal control recovery only, per-IOC appendix and permitted lookup E2E pending. See evaluation/LIVE_DEMO_REPORT_REVIEW_16.md.

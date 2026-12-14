@@ -15,3 +15,6 @@ Explain why the customer should act now or defer: actual/potential impact, asset
 
 ## Decision-ready narrative v1.3
 Use plain-language finding, evidence-limited effect and explicit customer decision; explain why now and what changes that decision. Separate confirmed local technical effect from business/service/customer impact and from containment/recovery effectiveness. State whether the escalation threshold is already met or a future condition. Give a role-owned immediate request and a proposed next review checkpoint, what evidence will close it, and necessary approval/service-dependency check for disruptive actions. Never invent SLA, affected count, action completion or external validation. Use the contrasting development examples in examples/DECISION_BRIEF_CONTRASTS_01.md, not their facts.
+
+## External intelligence context
+Present material, actually obtained IOC context only, including source/time and effect on the customer decision; disclose pending or unavailable lookup if material. Apply PB-IOC-01, never treat reputation alone as actual incident effect.

@@ -382,8 +382,8 @@ def deck(l,lang,template,ev,out,style='B'):
     combine=bool(s.get('inventory_basis')=='LAB_EVENT_EXPORT' and len(rs)<=3 and len(other)==1 and line_cost(other[0][1],80)<=4)
     if other and not combine:groups(lab['observed'],other)
     def slide_table(t,headers,records,widths,font_size=14,note=None):
-        for n in range(0,len(records),7):
-            chunk=records[n:n+7];sl=new(t+(f' ({n//7+1}/{(len(records)+6)//7})' if len(records)>7 else ''))
+        for n in range(0,len(records),6):
+            chunk=records[n:n+6];sl=new(t+(f' ({n//6+1}/{(len(records)+5)//6})' if len(records)>6 else ''))
             tbl=sl.shapes.add_table(len(chunk)+1,len(headers),I(.8),I(1.70),I(11.65),I(.55+len(chunk)*.70)).table
             for col,w in zip(tbl.columns,widths):col.width=I(w)
             for i,row in enumerate([headers]+chunk):

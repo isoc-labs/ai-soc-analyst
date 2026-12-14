@@ -26,3 +26,6 @@ Apply K-050–055. A source log that merely repeats an alert title and a generic
 
 ## Authentication and monitoring discriminators v0.9
 Apply K-057–058. Keep observed service-ticket requests, NTLM authentication, suspected acquisition/reuse and observed unauthorized effect distinct. Link exact principal, session, target and approved context; prior alerts are leads until corroborated. If monitoring is recommended, retain the independent verdict and state bounded review interval, owner, exact evidence gap and escalation trigger. A BP may warrant scoped recurrence monitoring. Escalation may be appropriate for unresolved material risk. Never select a verdict just to fit a response decision.
+
+## IOC / OSINT follow-up
+Apply PB-IOC-01 (playbooks/IOC_ENRICHMENT_01.md) to relevant observed public indicators; retain actual result or explicit reason not queried, exact provider and time. Separate reputation, exposure, registration and local effect. No active scans or automatic submission.
