@@ -27,3 +27,7 @@ Daily: assign open-case handover and urgent follow-up; weekly: verify age, owner
 
 ## Reporting-first period
 Start with audience's cadence-specific decision per templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md section 3, then collect qualified metrics, actual case/action state and denominators. No historical lifecycle inferred from current snapshot; use prior validated receipt and explicitly scoped partial fallback. Summarize outcomes and risks, not all available telemetry; retain urgent case escalation independent of cadence.
+
+
+## Actual-source admission procedure (31)
+Before writing apply evaluation/PERIODIC_LIVE_ADMISSION_REVIEW_31.md. Establish whether input is CASE_ONLY, PARTIAL SNAPSHOT, STRUCTURAL_ONLY or an independently qualified period ledger; this is a source-admission decision, not a customer approval. Do not infer period-wide metrics from a representative Case, relative widget totals, replayed timestamps, or a structurally valid supplied package. Collect exact scope and stable inventory/lifecycle/contract/control proof as needed for each reader question. If a necessary source is unavailable, retain the supported snapshot and explicitly suppress unsupported metrics. Monthly B is the first actual trial, not a reason to redo all fictional outputs. Show previous/current/change/gap only for comparable evidence; label proposed owner and review checkpoint separately from actual assignment or verified deadline. Apply the independent reader-task protocol, with no claimed human rating or acceptance until obtained.
