@@ -3,3 +3,7 @@ Read this file and .engineering/project.yaml first, then PROJECT_PLAN.md, ROADMA
 
 ## Consolidated execution (owner directive)
 The receiving ChatGPT Chat is the single intended execution authority for this project. Before writes reconcile actual main and the one ACTIVE Issue #1 NEXT_CHAT_START; preserve newer valid work and stop conflicting writes if another writer appears. This is coordination, not an enforced cross-chat lock. Live Stellar Cyber investigation is PoC-APAC only; AIO historical evidence is preserved, no new AIO investigation. Default report catalog is exactly A/B/C (B default); existing sector overlays optional, no industry-template expansion. Prioritize independent source/evaluation qualification and actual evidence, not template count.
+
+
+## Owner priority correction — Report First
+Read the controlling priority section at the top of PROJECT_PLAN.md before all historical next actions. P1 professional report templates for A/C-level, B/security manager, C/security analyst × single Case, daily, weekly, monthly, half-year, annual; reuse common styles, Korean/English Word/PPT. P2 template-driven Stellar Cyber content, actual source/capture and analysis requirements. P3 targeted knowledge/analysis accuracy. Knowledge Pack is supporting material, not final product. Preserve quarterly module but exclude it from the current priority catalog. Do not hold template design behind completion of one Case. Preserve evidence gates and read-only PoC scope. No repeated connector authorization while unresolved.
