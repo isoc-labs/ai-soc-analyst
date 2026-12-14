@@ -23,3 +23,6 @@ Do not fabricate alert IDs or a platform case from a source-format log export wi
 
 ## IOC and OSINT pivot
 After Alert JSON and original Event extraction and before disposition, apply playbooks/IOC_ENRICHMENT_01.md. Distinguish observable/IOC, type, role, source, time and disclosure eligibility. Select relevant reputation, allocation, existing exposure and historical-report sources. Link actual results or skip reason, query/observation time and confidence effect to the same alert and claim; no invented count, attribution, historical state or compromise. No active scan or unauthorized automated free-web query.
+
+## OSINT fast path
+Use PB-IOC-01 bounded source selection, time/attempt limits and explicit skipped coverage. No mandatory all-provider query. Continue core report promptly.

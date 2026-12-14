@@ -50,3 +50,6 @@ Apply K-061–063 and REPORT_REGRESSION_CASES_13.json. Check whether a reader ca
 
 ## IOC and OSINT QA
 Check candidate accounting, provider eligibility/terms, exact source/type/role and actual lookup status/time/denominator. External reports linked to claim and scope; no conflation of allocation, exposure, reputation and local effect. Check independent upstream source, unknown/no-record/zero distinction and no unsupported historical or benign inference. Include skipped reason. No disclosure, active scan, submission or free-web automation contrary to terms. See PB-IOC-01.
+
+## OSINT latency and decision value
+Verify PB-IOC-01 fast-path source rationale, attempts, elapsed/unmeasured budget, skipped reasons and stop condition. No fabricated results, unauthorized query or inferred benign status. No requirement to query every provider.

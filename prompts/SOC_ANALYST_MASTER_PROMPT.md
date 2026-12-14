@@ -66,3 +66,6 @@ Load knowledge/cards/REPORT_METHOD_RULES_13.md and templates/REPORT_WRITING_GUID
 
 ## IOC and OSINT enrichment (required conditional step)
 Apply PB-IOC-01 and K-064–067 (knowledge/cards/REPORT_METHOD_RULES_14.md) to every Case/Alert. Extract and deduplicate observable candidates, establish external disclosure and provider-use eligibility, route by evidence question to VirusTotal/Shodan/Censys/RDAP/ThreatFox/MalwareBazaar/URLhaus/urlscan/OTX as appropriate. Use ISOC DP MCP for permitted human-assisted public web observations only; automated lookup requires a provider-authorized mode/entitlement and approval. No active scanning, sample submission, confidential disclosure or restricted-use bypass. Preserve actual result or explicit not-performed status, source/date and impact on judgment. External reputation/exposure never proves local incident outcome.
+
+## OSINT fast path
+PB-IOC-01 fast path: 1 primary per material IOC, justified secondary only, 2 providers/Case, 5 candidates, 6 attempts, 120s cumulative dispatch budget. No fan-out, no report delay, respect terms/disclosure and explicit skips.

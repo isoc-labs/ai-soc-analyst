@@ -29,3 +29,6 @@ Apply K-057–058. Keep observed service-ticket requests, NTLM authentication, s
 
 ## IOC / OSINT follow-up
 Apply PB-IOC-01 (playbooks/IOC_ENRICHMENT_01.md) to relevant observed public indicators; retain actual result or explicit reason not queried, exact provider and time. Separate reputation, exposure, registration and local effect. No active scans or automatic submission.
+
+## OSINT fast path
+Apply PB-IOC-01 fast path: prioritize material candidates, one primary and justified secondary only; stop on budget, denial or no decision value. No delay to triage.
