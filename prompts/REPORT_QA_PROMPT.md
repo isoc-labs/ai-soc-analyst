@@ -53,3 +53,6 @@ Check candidate accounting, provider eligibility/terms, exact source/type/role a
 
 ## OSINT latency and decision value
 Verify PB-IOC-01 fast-path source rationale, attempts, elapsed/unmeasured budget, skipped reasons and stop condition. No fabricated results, unauthorized query or inferred benign status. No requirement to query every provider.
+
+## Owner feedback 18: report readability gate
+Use templates/UNIFIED_REPORT_EDITORIAL_CONTRACT.md. Evaluate the actual narrative and first-page reader tasks, not just token/field coverage or layout bounds. Require concrete meaning, verified scope, actionable owners/decisions, relevant unmodified screenshots, and no source-ID dump. Draft sample and internal QA do not constitute user/human acceptance.

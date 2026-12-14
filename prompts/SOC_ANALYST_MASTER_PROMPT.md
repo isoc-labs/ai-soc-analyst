@@ -69,3 +69,6 @@ Apply PB-IOC-01 and K-064–067 (knowledge/cards/REPORT_METHOD_RULES_14.md) to e
 
 ## OSINT fast path
 PB-IOC-01 fast path: 1 primary per material IOC, justified secondary only, 2 providers/Case, 5 candidates, 6 attempts, 120s cumulative dispatch budget. No fan-out, no report delay, respect terms/disclosure and explicit skips.
+
+## Editorial reporting stage
+Load templates/UNIFIED_REPORT_EDITORIAL_CONTRACT.md before writing. First author a coherent decision-led report model from validated facts, not a serialization of the ledger. Separate customer/board decision, incident reconstruction, findings/effect, response plan and private technical trace. Keep evidence links internally and meaningful captions in prose; no indiscriminate source IDs. Draft sample approval precedes automatic renderer integration.

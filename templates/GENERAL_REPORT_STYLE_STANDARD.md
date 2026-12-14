@@ -44,3 +44,6 @@ See evaluation/COMPETITOR_B_BRANDED_REVIEW_03.md: decision-led bilingual headlin
 
 ## Canonical explicit selection
 Existing render_evidence.py and render_periodic.py now accept --style A|B|C, B default. A preserves all material selected claim/action/decision references in compact form; C adds source/discriminator lineage within existing authorized audience scope. Periodic A shows exact denominators and unknowns; C adds methodology and missing-source verification, not fictitious records. See evaluation/CANONICAL_AC_STYLE_REVIEW_05.md for actual corporate A/C render results and limitations. No fixed page limit or expanded audience authorization. Actual periodic data intake and independent visual/semantic approval pending.
+
+## Unified editorial contract (owner feedback 18)
+Existing A/B/C remain. Apply templates/UNIFIED_REPORT_EDITORIAL_CONTRACT.md (draft; user review pending), based on research/UNIFIED_REPORT_BENCHMARK_18.md. Separate validated Facts Ledger from decision-led narrative and audience-specific publication. User rejected prior reports' professional usability; structural passes do not constitute approval. One actual-console demo private Korean B reference authored and rendered, not automatic integration. Require review before propagating to other types. See evaluation/UNIFIED_EDITORIAL_SAMPLE_REVIEW_18.md.
