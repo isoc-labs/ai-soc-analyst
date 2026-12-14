@@ -13,3 +13,6 @@ Make the first substantive slide state the scoped technical outcome, actual busi
 
 ## External intelligence context
 Include only material obtained external findings that change priority or next decision; do not imply confirmed compromise from reputation or indexed exposure. Apply PB-IOC-01.
+
+## Reporting-first A
+Choose CEO/board business decision vs CISO incident/risk decision using templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md. State actual and potential business effect separately, requested decision/options, accountability, response state/verified efficacy, residual risk and next update. Only measured cost/impact. Keep material uncertainty visible without technical source-ID dump.

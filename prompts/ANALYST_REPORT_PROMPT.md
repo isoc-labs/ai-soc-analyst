@@ -11,3 +11,6 @@ For each consequential evidence gap record what is missing, why (if known), asse
 
 ## IOC context appendix
 When applicable, include an evidence-linked row per indicator/provider with actual lookup status, source and observation dates, exact result, limitation and disposition effect, using PB-IOC-01. Distinguish null not performed from completed zero match. No invented IOC or result.
+
+## Reporting-first C
+Lead with the independent finding and strongest discriminator, not a full ledger dump. Apply templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md, preserve complete Alert accounting and private reproducible source lineage, original clocks, alternatives and concrete next pivot. Explain what evidence changes the disposition; original screenshot only when meaningful.

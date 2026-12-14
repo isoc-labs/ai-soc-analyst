@@ -26,3 +26,6 @@ After Alert JSON and original Event extraction and before disposition, apply pla
 
 ## OSINT fast path
 Use PB-IOC-01 bounded source selection, time/attempt limits and explicit skipped coverage. No mandatory all-provider query. Continue core report promptly.
+
+## Report-driven collection
+Use templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md section 4. For each consequential reader question select minimum proof and refuting evidence, correct original time and stable IDs; retain coverage and unknown when source inaccessible. Investigate all associated Alerts but prioritize original Event/Asset/User/Session, identity/data/endpoint/network and actual business effect by decision value. No repeated failed or irrelevant queries, no invented source access. Keep optional OSINT bounded.

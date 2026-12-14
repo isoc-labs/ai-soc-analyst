@@ -32,3 +32,6 @@ Apply PB-IOC-01 (playbooks/IOC_ENRICHMENT_01.md) to relevant observed public ind
 
 ## OSINT fast path
 Apply PB-IOC-01 fast path: prioritize material candidates, one primary and justified secondary only; stop on budget, denial or no decision value. No delay to triage.
+
+## Report-driven triage
+Use templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md. State the triage decision and information required before queries; seek original operation/result, actor/target and approval, plausible alternatives, matching time and scoped effect. Collect the smallest material discriminator within approved scope, record not performed with reason. Escalate actual harm when supported; do not delay for optional enrichment.

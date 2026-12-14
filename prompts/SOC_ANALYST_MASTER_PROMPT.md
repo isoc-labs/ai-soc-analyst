@@ -72,3 +72,6 @@ PB-IOC-01 fast path: 1 primary per material IOC, justified secondary only, 2 pro
 
 ## Editorial reporting stage
 Load templates/UNIFIED_REPORT_EDITORIAL_CONTRACT.md before writing. First author a coherent decision-led report model from validated facts, not a serialization of the ledger. Separate customer/board decision, incident reconstruction, findings/effect, response plan and private technical trace. Keep evidence links internally and meaningful captions in prose; no indiscriminate source IDs. Draft sample approval precedes automatic renderer integration.
+
+## Reporting First (owner direction 19)
+Load templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md before collection. Determine reader, purpose, stage/cadence and requested decision. Sketch the needed report sections and material claims as questions, then plan minimum sufficient scoped evidence and discriminators; preserve full Alert accounting. Collect only authorized relevant evidence, judge independently and compose editorial model before rendering. Apply role-specific reader tasks and prior quality gates. No extra dataset/tool/template expansion unless it improves reporting.

@@ -22,3 +22,6 @@
 
 ## 4. 품질 통과 기준
 기존 필수 증거 Gate 유지. 사람이 첫 페이지로 (1) 사건 (2) 침해 상태 (3) 영향 (4) 왜 중요 (5) 지금 요청할 행동 (6) 담당/상향 (7) 중요 미확인을 답할 수 있어야 한다. 분석가는 중요한 판단을 재검증하고 다른 정상/악성 가설의 구별 방법을 알 수 있어야 한다. 실제 내용·시각 검토를 기술 생성/무결성 테스트보다 우선한다. 사용자 승인 전 CISO 수용률이나 gold 승인 주장 금지. 단일 실제 검수본에 대한 피드백부터 반영하고 기존 렌더러와 모든 보고 주기에 확장한다. 본 표준을 소프트웨어 제품 신규 개발 또는 템플릿 4번째 유형으로 해석하지 않는다.
+
+## Reporting-first v0.4 (owner direction 19)
+The improved sample 18 is the positive review baseline, not final release. Apply REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md for recipient decision, fill-ready A/B/C content, cadence and minimum proof mapping before acquiring additional data. Report reader task precedes collection, interpretation and publication. Preserve actual factual status, authorization, existing A/B/C and no source-ID dump. No new style or product.

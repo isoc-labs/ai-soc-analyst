@@ -18,3 +18,6 @@ Use plain-language finding, evidence-limited effect and explicit customer decisi
 
 ## External intelligence context
 Present material, actually obtained IOC context only, including source/time and effect on the customer decision; disclose pending or unavailable lookup if material. Apply PB-IOC-01, never treat reputation alone as actual incident effect.
+
+## Reporting-first B / owner or manager
+Apply templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md and sample 18 editorial structure. Customer owner needs event meaning/impact/actions; manager needs actual state, assigned or proposed roles, dependencies, checkpoints and completion evidence. IT owner needs concrete target, verification, approval and disruption/rollback as relevant. Distinguish roles from A/B/C style selection; no repeated raw trace IDs in body.

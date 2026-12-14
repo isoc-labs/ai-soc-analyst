@@ -24,3 +24,6 @@ Distinguish net change in open case stock from change in actual security risk. S
 
 ## Cadence-specific decision emphasis
 Daily: assign open-case handover and urgent follow-up; weekly: verify age, ownership and workload before staffing changes; quarterly: asset-scoped control test and residual risk; half-year: authorized workload, processing effort and capacity without single-tenant extrapolation; rolling annual: objectives, outcomes, residual risk, cost and accountable plan before investment/ROI judgment. All periods must separate actual risk from activity, evaluated SLA exceptions from unknowns, and proposed review from a contract deadline. Never fabricate missing metrics or add overlapping windows. Keep response state and verification/conditional escalation explicit. See evaluation/PERIODIC_B_REMAINING_CADENCES_REVIEW_06.md.
+
+## Reporting-first period
+Start with audience's cadence-specific decision per templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md section 3, then collect qualified metrics, actual case/action state and denominators. No historical lifecycle inferred from current snapshot; use prior validated receipt and explicitly scoped partial fallback. Summarize outcomes and risks, not all available telemetry; retain urgent case escalation independent of cadence.

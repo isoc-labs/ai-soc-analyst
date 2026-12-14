@@ -56,3 +56,6 @@ Verify PB-IOC-01 fast-path source rationale, attempts, elapsed/unmeasured budget
 
 ## Owner feedback 18: report readability gate
 Use templates/UNIFIED_REPORT_EDITORIAL_CONTRACT.md. Evaluate the actual narrative and first-page reader tasks, not just token/field coverage or layout bounds. Require concrete meaning, verified scope, actionable owners/decisions, relevant unmodified screenshots, and no source-ID dump. Draft sample and internal QA do not constitute user/human acceptance.
+
+## Reader task gate (19)
+Apply templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md section 5 plus existing hard gates. Reviewer must answer own decision/task, scope and impact, current vs proposed action, responsibility and escalation, next review and consequential uncertainty; analyst must reproduce key proof and alternative discriminator. Judge actual text and visual hierarchy; human reader review distinct from model author check. No automatic acceptance based on count/format or positive direction feedback.
