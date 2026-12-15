@@ -87,6 +87,41 @@ class PartialInventoryTests(unittest.TestCase):
             self.assertEqual(validate(p,VALIDATOR)["alerts"],1)
             self.assertIn("total unknown",scope_line(l,"EN"))
 
+    def test_zero_known_ids_are_unknown_not_zero_alerts(self):
+        l=partial_fixture()
+        l['scope'].update(accessible_alert_ids=[],unavailable_alert_ids=[])
+        q=l['coverage'][-1];q.update(result_count=0,filters='No individual ID retrieved; denominator unknown')
+        l['decisions']=[d for d in l['decisions'] if d['scope_type']=='CASE']
+        l['decisions'][0].update(verdict='INCONCLUSIVE',outcome='UNKNOWN',local_effect_decision_ids=[])
+        gap=next(c for c in l['claims'] if c['id']=='C-INVENTORY')
+        gap['observation_ids']=['O-INVENTORY']
+        l['observations'].append(dict(id='O-INVENTORY',record_id='SYN-LIST',entity_id=gap['entity_id'],
+            field='inventory availability',value='List returned no individual IDs; true total unknown',
+            unit='UI observation',coverage_id=q['id'],source_type='ANALYST_OBSERVATION',
+            original_time=None,display_time=None,capture_time=None,evidence_id=None))
+        for lang in ('KO','EN'):
+            for v in l['views'][lang].values():v['decision_ids']=[l['decisions'][0]['id']]
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger=Path(tmp)/'ledger.json'
+            ledger.write_text(json.dumps(l),encoding='utf-8')
+            self.assertEqual(validate(ledger,VALIDATOR)['alerts'],0)
+            self.assertIn('total unknown',scope_line(l,'EN'))
+            self.assertNotIn('0/0',scope_line(l,'EN'))
+            self.assertIn('개별 Alert ID 미확보',scope_line(l,'KO'))
+            mutations=[
+                lambda x:x.pop('scope_contract'),
+                lambda x:x['decisions'][0].update(verdict='TP'),
+                lambda x:x['decisions'][0].update(outcome='SUCCESS_CONFIRMED'),
+                lambda x:next(c for c in x['claims'] if c['id']=='C-INVENTORY').update(observation_ids=[]),
+                lambda x:x['observations'][-1].update(source_type='VENDOR_ASSERTION'),
+                lambda x:x['coverage'][-1].update(result_count=1),
+                lambda x:x['claims'].append(dict(id='C-FALSE-NEGATIVE',entity_id=gap['entity_id'],statement='No event',status='OBSERVED',observation_ids=['O-INVENTORY'],contrary_ids=[],missing=[],negative=True,coverage_id=q['id'])),
+                lambda x:x['decisions'].append(dict(x['decisions'][0],id='D-LOCAL',scope_type='ENTITY_ACTION',scope_id=gap['entity_id'])),
+            ]
+            for i,mutate in enumerate(mutations):
+                bad=copy.deepcopy(l);mutate(bad);ledger.write_text(json.dumps(bad),encoding='utf-8')
+                with self.subTest(i=i),self.assertRaises(subprocess.CalledProcessError):validate(ledger,VALIDATOR)
+
     def test_mutations_rejected(self):
         mutations=[
             lambda l:l["scope"].update(expected_total=4),
