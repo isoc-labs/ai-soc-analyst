@@ -57,3 +57,7 @@ Two pinned Splunk attack-range CloudTrail exports verified against Git LFS hashe
 
 ## CloudTrail comparative ledger 09
 Actual two lab event cohorts reviewed in comparative development ledger, 143 source rows/135 unique events; no supplied alert inventory, no independently authenticated original state or authorization, three inconclusive decisions. Exposed source group labels remain development-only, not gold. Six neutral reports checked structurally; independent adjudication and visual acceptance pending. Qualified heldout 0. See CLOUDTRAIL_COMPARATIVE_LEDGER_09.md.
+
+
+## Paired evaluation arithmetic 48
+After actual admission and independent adjudication, use WP9_PAIRED_METRICS_48.md and paired_verdict_metrics.mjs for frozen same-cohort Case comparisons. Do not drop abstentions/failed runs or mix case and alert grain. No independent performance measurement or new admission occurred; qualified heldout remains 0.
