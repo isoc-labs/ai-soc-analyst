@@ -1,0 +1,85 @@
+"""Role-matched catalog regression: no source or evidence fabrication."""
+import copy, hashlib, json, subprocess, sys, tempfile, unittest, zipfile
+from pathlib import Path
+from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
+from build_mixed_fixture import build
+from build_layout_fixture import build as layout_fixture
+from render_evidence import CATALOG_AUDIENCES, reader_heading
+from docx import Document
+from pptx import Presentation
+
+class ReaderCatalogTests(unittest.TestCase):
+    def run_catalog(self, root, ledger):
+        master,logos=make_assets(root)
+        out=root/'catalog'
+        cmd=[sys.executable,str(ROOT/'render_evidence.py'),str(ledger),'--validator',str(VALIDATOR),'--template',str(master),'--logos',str(logos),'--output',str(out)]
+        subprocess.run(cmd+['--catalog'],check=True)
+        bad=subprocess.run(cmd+['--catalog','--style','A'],capture_output=True)
+        self.assertNotEqual(bad.returncode,0)
+        self.assertIn(b'do not combine',bad.stderr)
+        return out
+
+    def test_mixed_role_matched_views(self):
+        l=build(json.loads(PACK.read_text(encoding='utf-8')))
+        for lang in ('KO','EN'):
+            for aud,v in l['views'][lang].items():
+                v['decision_request']=f'QA-{aud.upper()}-{lang}: '+v['decision_request']
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); ledger=root/'ledger.json'
+            ledger.write_text(json.dumps(l,ensure_ascii=False),encoding='utf-8')
+            out=self.run_catalog(root,ledger)
+            hashes=json.loads((out/'output_sha256.json').read_text())
+            self.assertEqual(len(hashes),12)
+            for style,aud in CATALOG_AUDIENCES.items():
+                for lang in ('KO','EN'):
+                    v=l['views'][lang][aud]
+                    for ext in ('docx','pptx'):
+                        f=out/f"{l['scope']['case_id']}_{aud}_{lang}.{ext}"
+                        self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(),hashes[f.name])
+                        t,_=content_text(f)
+                        self.assertIn(reader_heading(style,lang),t)
+                        self.assertIn(v['decision_request'],t)
+                        for other in CATALOG_AUDIENCES.values():
+                            if other!=aud:self.assertNotIn(f'QA-{other.upper()}-{lang}:',t)
+                        for marker in ('AL1 / HOST-A','AL2 / WEB-A','AL3 / SCAN-TARGET-A','AL4 / UNASSESSED','TP / SUCCESS_CONFIRMED / HIGH','TP / BLOCKED_OBSERVED / HIGH','INCONCLUSIVE / UNKNOWN / UNKNOWN'):
+                            self.assertIn(marker,t)
+                        for a in l['actions']:
+                            for k in ('id','role_id','target_id','completion_id','escalation_id'):
+                                self.assertIn(a[k],t)
+                        if ext=='docx':
+                            body='\n'.join(p.text for p in Document(f).paragraphs)
+                            for aid in v['priority_action_ids']:
+                                self.assertEqual(body.count(v['action_text'][aid]),1)
+                        else:
+                            first='\n'.join(sh.text for sh in Presentation(f).slides[0].shapes if sh.has_text_frame)
+                            self.assertIn(v['decision_request'],first)
+                            self.assertIn(reader_heading(style,lang),first)
+                            self.assertLess(first.index(v['decision_request'] if style!='C' else v['claim_text'][v['summary_claim_ids'][0]]),first.index(v['claim_text'][v['summary_claim_ids'][0]] if style!='C' else v['decision_request']))
+                            if style=='C':self.assertIn(f"{l['scope']['case_id']}_{aud}_{lang}.docx",t)
+            self.assertEqual(json.loads(ledger.read_text()),l)
+
+    def test_original_fixture_image_retained_by_selected_role(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); ledger=layout_fixture(root/'fixture')
+            l=json.loads(ledger.read_text())
+            for lang in ('KO','EN'):
+                for aud in ('executive','customer'):
+                    l['views'][lang][aud]['evidence_ids']=[]
+            ledger.write_text(json.dumps(l,ensure_ascii=False),encoding='utf-8')
+            original=(ledger.parent/'synthetic.png').read_bytes()
+            out=self.run_catalog(root,ledger)
+            for style,aud in CATALOG_AUDIENCES.items():
+                for lang in ('KO','EN'):
+                    for ext in ('docx','pptx'):
+                        f=out/f"{l['scope']['case_id']}_{aud}_{lang}.{ext}"
+                        with zipfile.ZipFile(f) as z:
+                            media=[z.read(n) for n in z.namelist() if n.startswith(('word/media/','ppt/media/'))]
+                        self.assertEqual(sum(b==original for b in media),int(aud=='analyst'))
+                        t,_=content_text(f)
+                        self.assertIn('END-OF-LONG-CLAIM',t)
+                        self.assertEqual('END-METADATA' in t,aud=='analyst')
+                        if aud=='analyst' and ext=='docx':
+                            self.assertIn('SYN1',t);self.assertIn('Q1',t)
+            self.assertEqual(json.loads(ledger.read_text()),l)
+
+if __name__=='__main__':unittest.main()

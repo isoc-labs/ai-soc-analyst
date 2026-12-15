@@ -34,3 +34,7 @@ The existing evidence-aware renderer now shows accounted versus accessible/unava
 
 ## Explicit A/B/C selection (review 05)
 Pass `--style A`, `--style B` (default), or `--style C` to the existing evidence renderer. A compact claim-to-evidence references and unknowns; C detailed claim provenance and analyst trace; same authorized views, scoped decisions, response state, closure and escalation. Periodic renderer accepts the same option but remains restricted to the exact fictional aggregate. Run `python -m unittest -v test_style_selection` separately in `templates/office` and `templates/periodic`. The previous B-only implementation note above is historical. See evaluation/CANONICAL_AC_STYLE_REVIEW_05.md. No new user-data admission or independent acceptance.
+
+
+## Role-matched report catalog (§39)
+Use the existing evidence-aware CLI with `--catalog` instead of `--style` to generate twelve editable outputs: A executive, B customer/security-management, C analyst × KO/EN × DOCX/PPTX. The matched filename includes the audience, and C PPT links by filename to its companion Word source register. All selected evidence is original supplied bytes; no newly acquired evidence. The default historical six-file mode and explicit --style are preserved; --catalog and --style cannot be combined. Test: `python -m unittest -v test_reader_catalog`. Neutral structural test only; corporate Case rendering and independent acceptance pending. See evaluation/WP4_ROLE_CATALOG_RENDER_REVIEW_39.md.

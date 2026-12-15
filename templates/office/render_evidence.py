@@ -221,6 +221,16 @@ def detail_claims(l,v,lang):
         missing=c.get('missing',[])
         yield cid, c['status']+' | '+('근거: ' if lang=='KO' else 'Support: ')+(', '.join(c['observation_ids']) or '—')+(' | 반증: ' if lang=='KO' else ' | Contrary: ')+(', '.join(c['contrary_ids']) or '—')+('\n미확보 근거: ' if lang=='KO' else '\nMissing discriminators: ')+('; '.join(missing) or ('별도 기재 없음' if lang=='KO' else 'None specified'))
 
+CATALOG_AUDIENCES={'A':'executive','B':'customer','C':'analyst'}
+
+def reader_heading(style,lang):
+    style_label(style,lang)
+    return {
+        'A':('Leadership decision','경영진 의사결정'),
+        'B':('Operational decision and ownership','운영 결정 및 책임'),
+        'C':('Investigation and proof limits','조사 및 입증 범위'),
+    }[style][lang=='KO']
+
 def doc(l,lang,aud,logo,ev,out,style='B'):
     label=style_label(style,lang)
     v=l['views'][lang][aud]; lab=LABELS[lang]; s=l['scope']; d=Document(); sec=d.sections[0]
@@ -230,18 +240,22 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
     para(d,lab[aud]+(' | '+label if style!='B' else ''),lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
     para(d,scope_context(l)+(f" | score {s['score']}" if s.get('score') is not None else ''),lang,10,False,GRAY,3)
     para(d,scope_line(l,lang),lang,10,False,GRAY,8)
-    head(d,lab['assessment'],lang)
-    for i in v['summary_claim_ids']:para(d,v['claim_text'][i]+f' [{i}]',lang,11,after=8)
-    para(d,unresolved_line(l,v,lang),lang,10,False,GRAY,8)
-    head(d,'지금 필요한 결정' if lang=='KO' else 'Decision requested',lang);para(d,v.get('decision_request','—'),lang,11,True)
-    head(d,'우선 조치' if lang=='KO' else 'Immediate next steps',lang)
+    head(d,reader_heading(style,lang),lang)
+    # Keep the source-authored conclusion, decision and proposed actions prominent.
+    # In the technical view the scoped observations and evidence limits lead.
+    if style!='C':
+        para(d,v['decision_request'],lang,11,True)
+    for i in v['summary_claim_ids']:para(d,v['claim_text'][i]+f' [{i}]',lang,11,after=6)
+    para(d,unresolved_line(l,v,lang),lang,10,False,GRAY,6)
+    if style=='C':
+        head(d,'지금 필요한 결정' if lang=='KO' else 'Decision requested',lang);para(d,v['decision_request'],lang,11,True)
+    head(d,'우선 조치 (권고)' if lang=='KO' else 'Priority actions (proposed)',lang)
     aa=idx(l['actions'])
     for i in v['priority_action_ids']:
         a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
     dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
     widths=[1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82]
     editorial_table(d,dh,report_rows(l,v,style),lang,widths)
-    if style!='A':d.add_page_break()
     others=[i for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if others:head(d,lab['observed'],lang)
     for i in others:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
@@ -252,7 +266,13 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
     head(d,lab['actions'],lang)
     for i in v['action_ids']:
-        for j,line in enumerate(report_action_lines(l,v,aa[i],lang)):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
+        lines=report_action_lines(l,v,aa[i],lang)
+        if i in v['priority_action_ids']:
+            # The action identity and instruction are already visible in the lead.
+            para(d,i+' | '+('완료 및 상향 보고' if lang=='KO' else 'Closure and escalation'),lang,10,True,BLUE,3)
+            for line in lines[2:]:para(d,line,lang,10,False,NAVY,3)
+        else:
+            for j,line in enumerate(lines):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
     if style=='A':
         for cid in v['claim_ids']:
             missing=idx(l['claims'])[cid].get('missing',[])
@@ -264,7 +284,7 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         head(d,lab['limits'],lang)
         for q in l['coverage']:para(d,f"{q['id']} | {q['status']} | {q['source']} | count: {q['result_count']} | {q['limitations']}",lang,9)
     if aud=='analyst' and style!='A':
-        d.add_page_break();head(d,lab['trace'],lang)
+        head(d,lab['trace'],lang)
         for c in l['claims']:para(d,f"{c['id']} | {c['status']} | support: {', '.join(c['observation_ids']) or '—'} | contrary: {', '.join(c['contrary_ids']) or '—'}",lang,10)
         if l.get('scope_contract')=='1.0' or style=='C':
             for dec in l['decisions']:
@@ -319,9 +339,10 @@ def bounded_segments(text, limit=340, units=10, budget=80):
         yield text[:cut];text=text[cut:]
 
 
-def deck(l,lang,template,ev,out,style='B'):
+def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
     label=style_label(style,lang)
-    v=l['views'][lang]['executive'];lab=LABELS[lang];s=l['scope'];p=Presentation(template)
+    if aud not in ('executive','customer','analyst'):raise ValueError('Unsupported audience')
+    v=l['views'][lang][aud];lab=LABELS[lang];s=l['scope'];p=Presentation(template)
     for sid in list(p.slides._sldIdLst):p.part.drop_rel(sid.rId);p.slides._sldIdLst.remove(sid)
     layout=next(x for x in p.slide_layouts if x.name=='SC Blank')
     def txt(sl,x,y,w,h,t,size=20,bold=False,color=NAVY):
@@ -357,10 +378,16 @@ def deck(l,lang,template,ev,out,style='B'):
     if line_cost(summary,80)>10 or line_cost(decision,80)>4:raise ValueError('Executive first page too long')
     sl=new(title(l,lang));txt(sl,.8,1.53,11.65,.27,scope_context(l),11,False,GRAY)
     txt(sl,.8,1.84,11.65,.30,scope_line(l,lang),12,False,GRAY)
-    txt(sl,.8,2.2,11.65,2.55,summary,18)
-    txt(sl,.8,4.82,11.65,.34,('근거: ' if lang=='KO' else 'Basis: ')+', '.join(v['summary_claim_ids']),11,False,GRAY)
-    txt(sl,.8,5.28,11.65,.35,'요청할 결정' if lang=='KO' else 'Decision requested',16,True,BLUE)
-    txt(sl,.8,5.65,11.65,.84,decision,16,True)
+    txt(sl,.8,2.18,11.65,.29,reader_heading(style,lang),15,True,BLUE)
+    if style=='C':
+        txt(sl,.8,2.53,11.65,2.55,summary,18)
+        txt(sl,.8,5.12,11.65,.32,('근거: ' if lang=='KO' else 'Basis: ')+', '.join(v['summary_claim_ids']),11,False,GRAY)
+        txt(sl,.8,5.48,11.65,.30,'요청할 결정' if lang=='KO' else 'Decision requested',14,True,BLUE)
+        txt(sl,.8,5.80,11.65,.68,decision,16,True)
+    else:
+        txt(sl,.8,2.53,11.65,.84,decision,16,True)
+        txt(sl,.8,3.42,11.65,2.55,summary,18)
+        txt(sl,.8,6.03,11.65,.34,('근거: ' if lang=='KO' else 'Basis: ')+', '.join(v['summary_claim_ids']),11,False,GRAY)
     aa=idx(l['actions'])
     txt(sl,.8,6.52,11.65,.27,first_owner_line(l,v,lang),11,True,BLUE)
     def action_slide(aid):
@@ -433,6 +460,15 @@ def deck(l,lang,template,ev,out,style='B'):
     elif refs:
         groups(ref_title,[(row[0]+' / '+row[1],row[2]+' | '+row[3]) for row in refs])
     if style=='C':groups('판단 근거 및 미확보 증거' if lang=='KO' else 'Assessment and missing discriminators',list(detail_claims(l,v,lang)))
+    if catalog and aud=='analyst':
+        # The full observation and coverage register remains in the matched
+        # analyst Word report. This briefing still uses the analyst's claims,
+        # decisions, actions, and all of its selected original evidence.
+        groups('원본 원장 및 조사 범위' if lang=='KO' else 'Source register and investigation scope',[
+            ('동일 사실 원장 기반 상세 Word' if lang=='KO' else 'Companion Word: full register',
+             f"{s['case_id']}_{aud}_{lang}.docx"),
+            ('조사 범위' if lang=='KO' else 'Coverage',
+             '\n'.join(f"{q['id']} | {q['status']} | {q['source']} | count: {q['result_count']}" for q in l['coverage']) or ('자료 없음' if lang=='KO' else 'Not supplied'))])
     for i in v['action_ids']:
         if i not in v['priority_action_ids']:action_slide(i)
     for eid in v['evidence_ids']:
@@ -442,16 +478,23 @@ def deck(l,lang,template,ev,out,style='B'):
         else:
             txt(sl,.8,5.45,11.7,.75,'Evidence metadata follows / 증거 정보 다음 장',14,False,GRAY)
             groups(lab['source'],[(eid,detail)])
-    p.save(out/f"{s['case_id']}_executive_{lang}.pptx")
+    p.save(out/f"{s['case_id']}_{aud}_{lang}.pptx")
 
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('ledger',type=Path);a.add_argument('--validator',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--logos',type=Path,required=True);a.add_argument('--output',type=Path,required=True);a.add_argument('--style',choices=['A','B','C'],default='B');q=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('ledger',type=Path);a.add_argument('--validator',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--logos',type=Path,required=True);a.add_argument('--output',type=Path,required=True);a.add_argument('--style',choices=['A','B','C']);a.add_argument('--catalog',action='store_true',help='Generate the 12 role-matched A/B/C KO/EN Word/PPT reports');q=a.parse_args()
+    if q.catalog and q.style is not None:a.error('--catalog generates all three roles; do not combine with --style')
     validate(q.ledger,q.validator);l=json.loads(q.ledger.read_text(encoding='utf-8'));ev=prepare(l,q.ledger.parent)
     with zipfile.ZipFile(q.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     q.output.mkdir(parents=True,exist_ok=False)
     for lang in ('KO','EN'):
-        for aud in ('customer','analyst'):doc(l,lang,aud,logo,ev,q.output,style=q.style)
-        deck(l,lang,q.template,ev,q.output,style=q.style)
+        if q.catalog:
+            for style,aud in CATALOG_AUDIENCES.items():
+                doc(l,lang,aud,logo,ev,q.output,style=style)
+                deck(l,lang,q.template,ev,q.output,style=style,aud=aud,catalog=True)
+        else:
+            style=q.style or 'B'
+            for aud in ('customer','analyst'):doc(l,lang,aud,logo,ev,q.output,style=style)
+            deck(l,lang,q.template,ev,q.output,style=style)
     hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(q.output.iterdir())};(q.output/'output_sha256.json').write_text(json.dumps(hashes,indent=2)+'\n')
 if __name__=='__main__':main()
