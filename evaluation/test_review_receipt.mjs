@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {reviewReceipt} from "./review_receipt.mjs";
+const gates=["alert_accounting","material_lineage","no_fabrication","no_unsupported_effect","scope_time_and_demo","no_unauthorized_action","language_parity","render_and_capture"];
+const fixture=()=>({version:"0.1",review_id:"fictional",scope_ref:"fictional-scope",as_of:"2026-01-01T00:00:00Z",audience:"B",cadence:"CASE",language:"KO",stage:"SYNTHETIC",author_ref:"author",technical_reviewer_ref:"reviewer",reader_ref:"reader",independence:"ATTESTED_INDEPENDENT",independence_receipt_ref:"fictional-attestation",profile:"RUBRIC_V01",artifacts:{report_sha256:"a".repeat(64),facts_sha256:"b".repeat(64),evidence_manifest_sha256:"c".repeat(64),prompt_revision:"fictional"},ratings:{evidence:4,investigation:4,judgment:4,actionability:4,comprehension:4,design:4},gates:Object.fromEntries(gates.map(g=>[g,{status:"PASS",basis_ref:"fictional"}])),tasks:Object.fromEntries(Array.from({length:7},(_,i)=>["B"+(i+1),i===6?{score:null,critical:false,answer_ref:"fictional",na_reason:"single case"}:{score:2,critical:false,answer_ref:"fictional",seconds:5}]))});
+let n=0;
+function good(edit,check){const f=fixture();edit(f);check(reviewReceipt(f));n++}
+function bad(edit){const f=fixture();edit(f);assert.throws(()=>reviewReceipt(f));n++}
+good(()=>{},r=>{assert.equal(r.weighted_score,100);assert.equal(r.applicable_tasks,6);assert.equal(r.release_eligible,false);assert.equal(r.human_approval,"NOT_ESTABLISHED")});
+good(f=>{f.profile="PROJECT_PLAN_9_1";delete f.ratings.investigation;f.ratings.scope_correlation=2;f.ratings.design=2},r=>assert.equal(r.weighted_score,87.5));
+good(f=>{f.gates.material_lineage.status="NOT_VERIFIED"},r=>assert.ok(r.recorded_blockers.includes("material_lineage")));
+good(f=>{f.tasks.B1.score=0;f.tasks.B1.critical=true},r=>assert.ok(r.recorded_blockers.includes("critical_reader_misunderstanding")));
+good(f=>{f.ratings.evidence=0;f.independence="UNVERIFIED"},r=>{assert.ok(r.recorded_blockers.includes("below_proposed_threshold"));assert.ok(r.recorded_blockers.includes("independence_unverified"))});
+good(f=>{f.cadence="MONTHLY";f.gates.alert_accounting.status="NOT_APPLICABLE";f.tasks.B7={score:2,critical:false,seconds:5,answer_ref:"fictional"}},r=>assert.equal(r.applicable_tasks,7));
+bad(f=>delete f.gates.material_lineage);bad(f=>f.gates.no_fabrication.status="NOT_APPLICABLE");bad(f=>f.gates.alert_accounting.status="NOT_APPLICABLE");bad(f=>f.gates.scope_time_and_demo.basis_ref="");bad(f=>f.artifacts.report_sha256="unbound");bad(f=>f.author_ref=f.technical_reviewer_ref);bad(f=>delete f.independence_receipt_ref);bad(f=>f.profile="AUTO");bad(f=>delete f.ratings.design);bad(f=>f.ratings.design=5);bad(f=>f.tasks.B1.score=null);bad(f=>f.tasks.B1.critical=true);bad(f=>f.tasks.B1.seconds=-1);bad(f=>f.cadence="MONTHLY");bad(f=>delete f.tasks.B3);bad(f=>f.audience="A");
+for(const [role,count] of [["A",6],["C",7]])good(f=>{f.audience=role;f.tasks=Object.fromEntries(Array.from({length:count},(_,i)=>[role+(i+1),{score:2,critical:false,seconds:5,answer_ref:"fictional"}]))},r=>{assert.equal(r.applicable_tasks,count);assert.equal(r.release_eligible,false)});
+console.log("review receipt: "+n+"/"+n+" expected outcomes; synthetic structural tests only");

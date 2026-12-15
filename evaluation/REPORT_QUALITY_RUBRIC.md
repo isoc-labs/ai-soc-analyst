@@ -1,6 +1,8 @@
 # Report quality rubric v0.1
 Status: proposed; calibrate with independent SOC analyst reviewers. Not a validated benchmark.
 
+Scoring compatibility: PROJECT_PLAN §9.1 defines a different proposed weighting. See WP9_INDEPENDENT_REVIEW_INTAKE_47.md. Name the profile before comparison; neither is independently approved.
+
 ## Hard gates (any failure blocks acceptance)
 - All associated alerts accounted for, including inaccessible; no fabricated evidence or unperformed search claims.
 - Material factual conclusions traceable to observed evidence or explicitly unknown; no unsupported compromise, authorization, causality or confirmed impact.
