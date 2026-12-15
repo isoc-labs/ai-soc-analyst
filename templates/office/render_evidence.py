@@ -231,6 +231,22 @@ def brief_links(l,v,lang):
         c=idx(l['claims'])[cid]
         yield cid, ('근거: ' if lang=='KO' else 'Support: ')+(', '.join(c['observation_ids']) or '—')+(' | 반증: ' if lang=='KO' else ' | Contrary: ')+(', '.join(c['contrary_ids']) or '—')
 
+def catalog_reference_rows(l,v):
+    """Claim-level projection; every support and contrary ID stays in its original relation."""
+    claims=idx(l['claims'])
+    for cid in v['claim_ids']:
+        c=claims[cid]
+        yield [cid, ', '.join(c['observation_ids']) or '—', ', '.join(c['contrary_ids']) or '—']
+
+
+def catalog_missing_claims(l,v,lang):
+    """Do not repeat the reference matrix; preserve exact missing discriminators and status."""
+    claims=idx(l['claims'])
+    for cid in v['claim_ids']:
+        c=claims[cid]
+        yield cid, c['status']+' | '+('미확보 근거: ' if lang=='KO' else 'Missing discriminators: ')+('; '.join(c.get('missing',[])) or ('별도 기재 없음' if lang=='KO' else 'None specified'))
+
+
 def detail_claims(l,v,lang):
     for cid in v['claim_ids']:
         c=idx(l['claims'])[cid]
@@ -488,7 +504,21 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
     # existing lossless segmented-text fallback, never truncate or shrink.
     def fits(row):
         return all(line_cost(value,budget)<=3 for value,budget in zip(row,(16,10,36,54)))
-    if style=='A':
+    if catalog:
+        # All role-matched decks have the corresponding full analyst Word in
+        # the same deliverable. Group links per claim instead of duplicating
+        # a record row for every edge, without changing scope or evidence.
+        compact_refs=list(catalog_reference_rows(l,v))
+        headers=['Claim','근거 관측 ID' if lang=='KO' else 'Support observation IDs','반증 ID' if lang=='KO' else 'Contrary IDs']
+        if compact_refs and all(all(line_cost(val,b)<=3 for val,b in zip(row,(24,72,18))) for row in compact_refs):
+            slide_table(ref_title,headers,compact_refs,(2.45,7.30,1.90))
+        elif compact_refs:
+            groups(ref_title,[(row[0],headers[1]+': '+row[1]+' | '+headers[2]+': '+row[2]) for row in compact_refs])
+        # Source details stay accessible without creating a standalone sparse
+        # companion slide. The full Word accompanies every catalog deck.
+        companion=f"{s['case_id']}_analyst_{lang}.docx"
+        txt(p.slides[-1],.8,6.63,11.65,.30,('상세 원본·조사 범위: ' if lang=='KO' else 'Full source register and scope: ')+companion,11,False,GRAY)
+    elif style=='A':
         blocks=[]
         for cid,body in brief_links(l,v,lang):
             missing=idx(l['claims'])[cid].get('missing',[])
@@ -512,14 +542,12 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
                     ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
     elif refs:
         groups(ref_title,[(row[0]+' / '+row[1],row[2]+' | '+row[3]) for row in refs])
-    if style=='C':groups('판단 근거 및 미확보 증거' if lang=='KO' else 'Assessment and missing discriminators',list(detail_claims(l,v,lang)))
+    if style=='C':groups('판단 근거 및 미확보 증거' if lang=='KO' else 'Assessment and missing discriminators',list(catalog_missing_claims(l,v,lang) if catalog else detail_claims(l,v,lang)))
     if catalog and aud=='analyst':
         # The full observation and coverage register remains in the matched
         # analyst Word report. This briefing still uses the analyst's claims,
         # decisions, actions, and all of its selected original evidence.
         groups('원본 원장 및 조사 범위' if lang=='KO' else 'Source register and investigation scope',[
-            ('동일 사실 원장 기반 상세 Word' if lang=='KO' else 'Companion Word: full register',
-             f"{s['case_id']}_{aud}_{lang}.docx"),
             ('조사 범위' if lang=='KO' else 'Coverage',
              '\n'.join(f"{q['id']} | {q['status']} | {q['source']} | count: {q['result_count']}" for q in l['coverage']) or ('자료 없음' if lang=='KO' else 'Not supplied'))])
     for i in v['action_ids']:
