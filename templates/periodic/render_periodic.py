@@ -114,6 +114,8 @@ def intake_content(d,lang):
     k=d['cadence'];ko=lang=='KO';tr=lambda en,kr:kr if ko else en
     if lang not in ('KO','EN') or k not in MODULES or d['intake_status']!='STRUCTURAL_ONLY' or d['case_inventory_verified'] is not False or d['coverage']!='PARTIAL':
         raise ValueError('Unsupported intake projection')
+    if k=="annualRolling" and d.get("window_basis")!="ROLLING_12_COMPLETE_MONTHS":
+        raise ValueError("Rolling annual basis missing")
     m=d['metrics'];a=MODULES[k];pick=lambda i:a[i+int(ko)]
     values=[m[x] for x in ('opening_open','new_cases','reopen_transitions','close_transitions','ending_open')]
     if any(type(v) is not int or v<0 for v in values) or values[0]+values[1]+values[2]-values[3]!=values[4] or m['sla'] is not None:
@@ -122,6 +124,7 @@ def intake_content(d,lang):
     labels=[tr('Opening open','기초 미종결'),tr('New cases','신규 Case'),tr('Reopen transitions','재개 전환'),tr('Close transitions','종결 전환'),tr('Ending open','기말 미종결')]
     rows=[(tr(en,kr),unavailable) for en,kr in [('Due obligations','전체 평가 대상'),('Evaluable','평가 가능'),('Met','기준 충족'),('Not met','미충족'),('Unknown obligations count','미평가 대상 건수'),('Met / evaluable','충족 / 평가 가능'),('Evaluation coverage','평가 범위'),('Contract target','계약 목표')]]
     scope=f"{d['authorized_tenants'][0]} | {d['start']} – {d['end']} | {d['timezone']} [start,end)"
+    if k=="annualRolling":scope+=tr(" | 12 complete local months"," | 완결된 현지 12개월")
     demo=d['kind']=='DEMO'
     return dict(cadence=k,title=pick(0),headline=tr(f'Provided lifecycle inventory: {values[4]} open cases',f'제공된 상태 이력: 기말 미종결 {values[4]}건'),
       summary=tr(f'Supplied records reconcile: {values[0]} opening, {values[1]} new, {values[2]} reopened, {values[3]} close transitions, {values[4]} ending. Source completeness and actual risk are unverified.',f'제공 기록 대조: 기초 {values[0]}건, 신규 {values[1]}건, 재개 {values[2]}건, 종결 전환 {values[3]}건, 기말 {values[4]}건. 실제 원천의 완전성과 위험은 미검증.'),

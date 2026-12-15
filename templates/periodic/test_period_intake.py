@@ -71,6 +71,29 @@ class IntakeTests(unittest.TestCase):
         for i,change in enumerate(changes):
             p=copy.deepcopy(self.pkg);change(p)
             with self.subTest(i=i),self.assertRaises(ValueError):self.check(p)
+    def rolling_package(self):
+        p=copy.deepcopy(self.pkg)
+        start,end='2025-11-30T15:00:00.000Z','2026-11-30T15:00:00.000Z'
+        p['receipt'].update(cadence='annualRolling',windowBasis='ROLLING_12_COMPLETE_MONTHS',start=start,end=end,appliedStart=start,appliedEnd=end,asOf=end,observedAt='2026-12-01T00:00:00.000Z')
+        for key in ('opening','transitions','ending'):p[key].update(start=start,end=end)
+        p['transitions']['records'][0]['at']=start
+        return p
+    def test_rolling_annual_intake(self):
+        p=self.rolling_package()
+        d=self.check(p)
+        self.assertEqual(d['metrics'],{'opening_open':1,'new_cases':1,'reopen_transitions':1,'close_transitions':2,'ending_open':1,'sla':None})
+        self.assertEqual(d['window_basis'],'ROLLING_12_COMPLETE_MONTHS')
+        for lang in ('KO','EN'):
+            c=intake_content(d,lang)
+            self.assertEqual(c['cadence'],'annualRolling')
+            self.assertIn('완결된 현지 12개월' if lang=='KO' else '12 complete local months',c['scope'])
+            self.assertEqual(c['values'],[1,1,1,2,1])
+            self.assertTrue(all(v==('미제공 / 평가하지 않음' if lang=='KO' else 'Not supplied / not assessed') for _,v in c['sla_rows']))
+        for change in (lambda q:q['receipt'].pop('windowBasis'),lambda q:q['receipt'].update(cadence='annual',windowBasis='CALENDAR'),lambda q:q['receipt'].update(windowBasis='CALENDAR'),lambda q:q['ending'].update(start='2025-12-31T15:00:00.000Z')):
+            bad=copy.deepcopy(p);change(bad)
+            with self.assertRaises(ValueError):self.check(bad)
+        with self.assertRaises(ValueError):intake_content({**d,'window_basis':'CALENDAR'},'EN')
+
     def test_input_integrity(self):
         self.save(self.pkg)
         with self.assertRaises(ValueError):load_intake(self.src,'0'*64,self.tenant,self.evidence)
@@ -78,7 +101,11 @@ class IntakeTests(unittest.TestCase):
         (self.evidence/'B.txt').write_text('changed')
         with self.assertRaises(ValueError):self.check()
     def test_existing_cli_all_styles(self):
-        digest=self.save(self.pkg);master=Presentation();master.slide_width=Inches(13.333);master.slide_height=Inches(7.5);next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
+        self.check_cli_all_styles(self.pkg)
+    def test_rolling_annual_cli_all_styles(self):
+        self.check_cli_all_styles(self.rolling_package())
+    def check_cli_all_styles(self,pkg):
+        digest=self.save(pkg);master=Presentation();master.slide_width=Inches(13.333);master.slide_height=Inches(7.5);next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
         tpl=self.root/'master.pptx';master.save(tpl);logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
         z=self.root/'logos.zip'
         with zipfile.ZipFile(z,'w') as f:f.writestr('SC_Horizontal_full-color-black.png',logo.getvalue())
@@ -98,6 +125,9 @@ class IntakeTests(unittest.TestCase):
                 self.assertIn('미제공 / 평가하지 않음' if '_KO.' in f.name else 'Not supplied / not assessed',txt)
                 self.assertNotIn('EXAMPLE-B',txt);self.assertNotIn('ROLLUP_VALIDATED_RESULTS.json',txt)
                 self.assertIn('내부 검토' if '_KO.' in f.name else 'INTERNAL REVIEW',txt)
+                if pkg['receipt']['cadence']=='annualRolling':
+                    self.assertTrue(f.name.startswith('annualRolling_'))
+                    self.assertIn('완결된 현지 12개월' if '_KO.' in f.name else '12 complete local months',txt)
         bad=self.root/'bad'
         proc=subprocess.run([sys.executable,str(cli),str(self.src),str(tpl),str(z),str(bad),'--intake-sha256','0'*64,'--tenant',self.tenant,'--evidence-root',str(self.evidence)],capture_output=True)
         self.assertNotEqual(proc.returncode,0);self.assertFalse(bad.exists())

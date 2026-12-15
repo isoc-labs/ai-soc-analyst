@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 from periodic_rollup import require, utc
 
-CADENCES = ('daily','weekly','monthly','quarterly','halfYear')
+CADENCES = ('daily','weekly','monthly','quarterly','halfYear','annualRolling')
 SITE = 'poc-apac.stellarcyber.cloud'
 
 def strict_json(raw):
@@ -108,5 +108,5 @@ def load_intake(path,digest,tenant,evidence_root):
     counts.update(opening_open=initial_open,ending_open=len(ids))
     return {'kind':p['kind'],'coverage':'PARTIAL','review':'AUTHOR_ONLY','cadence':r['cadence'],
             'authorized_tenants':[tenant],'site':SITE,'start':r['start'],'end':r['end'],'timezone':r['timezone'],
-            'source_digest':digest,'source_ref_count':len(refs),'metrics':{**counts,'sla':None},
+            'source_digest':digest,'source_ref_count':len(refs),'window_basis':r.get('windowBasis','CALENDAR'),'metrics':{**counts,'sla':None},
             'intake_status':'STRUCTURAL_ONLY','case_inventory_verified':False}

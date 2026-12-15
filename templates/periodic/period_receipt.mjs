@@ -1,5 +1,5 @@
 // Bounded structural preflight only. No query, RBAC, source semantics or inventory independently verified.
-// Gregorian local calendar windows; fiscal, rolling and non-Monday weeks unsupported.
+// Gregorian local calendar windows; rolling annual uses exactly 12 complete local months. Fiscal and non-Monday weeks unsupported.
 export function validatePeriodReceipt(x) {
   const failures=[];
   const iso=(s)=>typeof s==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
@@ -8,7 +8,9 @@ export function validatePeriodReceipt(x) {
   const tz=x?.timezone;
   let fmt;
   try{if(typeof tz!=="string"||!tz.trim())throw Error();fmt=new Intl.DateTimeFormat("en-GB",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});}catch{failures.push("INVALID_TIMEZONE")}
-  if(!["daily","weekly","monthly","quarterly","halfYear","annual"].includes(x?.cadence))failures.push("UNSUPPORTED_CADENCE");
+  if(!["daily","weekly","monthly","quarterly","halfYear","annual","annualRolling"].includes(x?.cadence))failures.push("UNSUPPORTED_CADENCE");
+  if(x?.cadence==="annualRolling"&&x?.windowBasis!=="ROLLING_12_COMPLETE_MONTHS")failures.push("ROLLING_BASIS_UNVERIFIED");
+  if(x?.cadence!=="annualRolling"&&x?.windowBasis!==undefined&&x.windowBasis!=="CALENDAR")failures.push("WINDOW_BASIS_MISMATCH");
   if(x?.mode!=="absolute")failures.push("NOT_ABSOLUTE");
   if(x?.renderState!=="READY")failures.push("NOT_READY");
   if(typeof x?.tenant!=="string"||!x.tenant.trim()||x.tenant==="All Tenants"||x.tenant!==x.appliedTenant)failures.push("TENANT_MISMATCH");
@@ -34,6 +36,7 @@ export function validatePeriodReceipt(x) {
         const n={monthly:1,quarterly:3,halfYear:6,annual:12}[x.cadence];
         aligned=d.getUTCDate()===1&&e.getUTCDate()===1&&months===n&&d.getUTCMonth()%n===0;
       }
+      if(x.cadence==="annualRolling")aligned=d.getUTCDate()===1&&e.getUTCDate()===1&&months===12;
       if(!midnight(a,x.start)||!midnight(b,x.end)||!aligned)failures.push("CALENDAR_ALIGNMENT");
     }
   }

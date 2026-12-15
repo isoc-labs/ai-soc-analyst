@@ -262,8 +262,8 @@
         "S06"
       ],
       "grain": "explicit tenant + [start,end) + timezone + as-of + clock basis",
-      "fields": "period_receipt.mjs {tenant,appliedTenant,start,end,appliedStart,appliedEnd,timezone,asOf,observedAt,mode,renderState,clockBasis,boundarySemantics,authorizationVerified,boundaryEvidenceRef,clockEvidenceRef,queryReceiptRef}",
-      "gate": "Observe committed READY exact filters/clock and authority; structural pass alone not actual-source proof. Annual receipt supports calendar annual, current private intake excludes it. Receipt calendar alignment is Gregorian local midnight, Monday weeks, Jan/Jul halves and Jan-start annual; rolling/fiscal require separately qualified contract and are not currently supported.",
+      "fields": "period_receipt.mjs {tenant,appliedTenant,start,end,appliedStart,appliedEnd,timezone,asOf,observedAt,mode,renderState,clockBasis,windowBasis,boundarySemantics,authorizationVerified,boundaryEvidenceRef,clockEvidenceRef,queryReceiptRef}",
+      "gate": "Observe committed READY exact filters/clock and authority; structural pass alone not actual-source proof. Annual calendar receipt remains structural-only, private annual input supports annualRolling with explicit ROLLING_12_COMPLETE_MONTHS and local month boundaries. Calendar alignment is Gregorian local midnight, Monday weeks, Jan/Jul halves and Jan-start calendar annual; fiscal and arbitrary rolling dates unsupported.",
       "missing": "PARTIAL SNAPSHOT only if observed; no exact period label or invented boundaries. No current session: no new snapshot.",
       "projection": "PERIOD_ADMISSION"
     },
@@ -767,6 +767,6 @@
     "B": "customer",
     "C": "analyst"
   },
-  "periodActualCapability": "Daily/weekly/monthly/halfYear private lifecycle STRUCTURAL_ONLY; quarterly compatibility retained outside active catalog. Annual rolling fixture only, calendar annual receipt structural support but no private annual adapter. No actual period admission established.",
+  "periodActualCapability": "Daily/weekly/monthly/halfYear private lifecycle STRUCTURAL_ONLY; quarterly compatibility retained outside active catalog. Rolling annual private lifecycle STRUCTURAL_ONLY for 12 complete local months; calendar annual receipt only, no calendar annual private adapter. No actual period admission established.",
   "conditionalRule": "Material notable case invokes full Case investigation requirements; actual C capture gate applies to material Case evidence. Do not automatically send all indicators to providers or collect irrelevant records."
 }

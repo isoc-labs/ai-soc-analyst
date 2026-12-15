@@ -81,5 +81,19 @@ function runTests(){
  return [...ok,...negatives.map(([name,v])=>({name,expected:"PARTIAL",actual:validatePeriodReceipt({...x,...v}).status}))];
 }
 const results=runTests();
+const rolling={tenant:"SYNTHETIC",appliedTenant:"SYNTHETIC",authorizationVerified:true,mode:"absolute",renderState:"READY",boundarySemantics:"START_INCLUSIVE_END_EXCLUSIVE",boundaryEvidenceRef:"B",clockBasis:"lifecycle_transition",clockEvidenceRef:"C",queryReceiptRef:"Q",cadence:"annualRolling",windowBasis:"ROLLING_12_COMPLETE_MONTHS",start:"2025-11-30T15:00:00.000Z",end:"2026-11-30T15:00:00.000Z",appliedStart:"2025-11-30T15:00:00.000Z",appliedEnd:"2026-11-30T15:00:00.000Z",asOf:"2026-12-01T00:00:00.000Z",observedAt:"2026-12-01T00:01:00.000Z",timezone:"Asia/Seoul"};
+for(const [name,patch,expected] of [
+ ["rolling_twelve_complete_months",{},"STRUCTURAL_PASS"],
+ ["rolling_missing_basis",{windowBasis:undefined},"PARTIAL"],
+ ["rolling_calendar_basis",{windowBasis:"CALENDAR"},"PARTIAL"],
+ ["rolling_mislabeled_calendar",{cadence:"annual",windowBasis:"CALENDAR"},"PARTIAL"],
+ ["rolling_eleven_months",{start:"2025-12-31T15:00:00.000Z",appliedStart:"2025-12-31T15:00:00.000Z"},"PARTIAL"],
+ ["rolling_midmonth",{start:"2025-12-14T15:00:00.000Z",appliedStart:"2025-12-14T15:00:00.000Z",end:"2026-12-14T15:00:00.000Z",appliedEnd:"2026-12-14T15:00:00.000Z",asOf:"2026-12-15T00:00:00.000Z",observedAt:"2026-12-15T00:01:00.000Z"},"PARTIAL"],
+ ["rolling_applied_mismatch",{appliedEnd:"2026-10-31T15:00:00.000Z"},"PARTIAL"],
+ ["rolling_timezone_mismatch",{timezone:"UTC"},"PARTIAL"],
+ ["rolling_all_tenants",{tenant:"All Tenants",appliedTenant:"All Tenants"},"PARTIAL"],
+ ["rolling_wrong_cadence",{cadence:"monthly"},"PARTIAL"]
+])results.push({name,expected,actual:validatePeriodReceipt({...rolling,...patch}).status});
+
 console.log(JSON.stringify(results,null,2));
 if(results.some(t=>t.expected!==t.actual))process.exitCode=1;
