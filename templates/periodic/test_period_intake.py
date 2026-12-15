@@ -204,6 +204,8 @@ class QueueSnapshotTests(unittest.TestCase):
                 self.assertIn('Critical',txt)
                 self.assertNotIn('1001',txt);self.assertNotIn('1002',txt)
                 self.assertIn('부분 검증' if '_KO.' in f.name else 'PARTIAL',txt)
+                self.assertIn('내부 검토' if '_KO.' in f.name else 'INTERNAL REVIEW',txt)
+                self.assertIn('PoC',txt)
                 self.assertNotIn('Opening open',txt);self.assertNotIn('Close transitions',txt)
         bad=self.root/'bad'
         proc=subprocess.run([*base,str(bad),*opts,'--intake-sha256',digest],capture_output=True)
