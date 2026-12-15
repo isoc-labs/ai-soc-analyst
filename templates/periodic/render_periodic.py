@@ -151,12 +151,21 @@ def methodology(c):
         tr('Independent evidence needed: case and alert inventory, original event records, confirmed outcomes and effects, collection uptime and comparable baseline. None supplied by this aggregate.','독립 증거 필요: Case·Alert 목록, 원본 이벤트, 확인된 공격 결과·영향, 수집 가동률, 비교 기준. 현재 집계에는 미제공입니다.'),
         (tr('Input: private intake SHA-256 ','입력: 비공개 집계 SHA-256 ')+c['source_digest']) if c.get('intake') else tr('Input: pinned fictional aggregate SHA-256 ','입력: 고정 합성 집계 SHA-256 ')+FIXTURE_SHA256]
 
+def reader_focus(c,style):
+    """Presentation-only role projection; do not alter validated facts."""
+    tr=c['tr']; style_label(style,'EN')
+    return {
+        'A': (tr('Leadership decision','경영진 의사결정'),tr('Decide what must be reviewed; defer risk or investment conclusions until outcomes are verified.','검토할 사항을 결정하고 성과 검증 전 위험·투자 판단을 유보합니다.')),
+        'B': (tr('Operational priority','운영 우선순위'),tr('Confirm responsibility, review checkpoint and closure evidence; distinguish unmet from unevaluated obligations.','담당·검토 시점·완료 근거를 확인하고 미충족과 미평가를 구분합니다.')),
+        'C': (tr('Investigation and proof limits','조사 및 입증 범위'),tr('Reconcile stable Case/Alert IDs and source clocks; distinguish lifecycle transitions from verified effects.','Case/Alert 안정 ID와 원본 시각을 대조하고 상태 전환과 검증된 효과를 구분합니다.')),
+    }[style]
+
 def make_doc(c,lang,logo,path,style='B'):
     label=style_label(style,lang)
     d=Document();sec=d.sections[0];sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.top_margin=Inches(.8);sec.bottom_margin=Inches(.72);sec.left_margin=sec.right_margin=Inches(.85)
-    st=d.styles['Normal'];st.font.name='Arial';st.font.size=Pt(12);st.font.color.rgb=DColor.from_string(NAVY);st.element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'NanumGothic');st.paragraph_format.space_after=Pt(8);st.paragraph_format.line_spacing=1.16
+    st=d.styles['Normal'];st.font.name='Arial';st.font.size=Pt(12);st.font.color.rgb=DColor.from_string(NAVY);st.element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'NanumGothic');st.paragraph_format.space_after=Pt(6);st.paragraph_format.line_spacing=1.12
     tr=c['tr']
-    def para(text,size=12,bold=False,color=NAVY,after=8):
+    def para(text,size=12,bold=False,color=NAVY,after=6):
         p=d.add_paragraph();p.paragraph_format.space_after=Pt(after);r=p.add_run(text);r.font.size=Pt(size);r.bold=bold;r.font.color.rgb=DColor.from_string(color);return p
     def heading(text):
         p=para(text,16,True,BLUE,5);p.paragraph_format.keep_with_next=True
@@ -166,9 +175,10 @@ def make_doc(c,lang,logo,path,style='B'):
         for i,row in enumerate([headers]+list(rows)):
             cells=t.rows[0].cells if i==0 else t.add_row().cells
             for cell,value,width in zip(cells,row,widths):
-                cell.width=Inches(width);p=cell.paragraphs[0];p.paragraph_format.space_before=Pt(4);p.paragraph_format.space_after=Pt(4)
+                cell.width=Inches(width);p=cell.paragraphs[0];p.paragraph_format.space_before=Pt(3);p.paragraph_format.space_after=Pt(3)
                 r=p.add_run(str(value));r.font.size=Pt(11);r.bold=i==0;r.font.color.rgb=DColor.from_string('FFFFFF' if i==0 else NAVY)
                 sh=DX('w:shd');sh.set(qn('w:fill'),NAVY if i==0 else ('F1F4F8' if i%2 else 'FFFFFF'));cell._tc.get_or_add_tcPr().append(sh)
+            t.rows[i]._tr.get_or_add_trPr().append(DX('w:cantSplit'))
             if i==0:t.rows[0]._tr.get_or_add_trPr().append(DX('w:tblHeader'))
     hdr=sec.header.paragraphs[0];hdr.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));hdr.alignment=WD_ALIGN_PARAGRAPH.RIGHT
     footer=sec.footer.paragraphs[0];r=footer.add_run(c.get('footer',tr('Fictional exercise | Not customer evidence','합성 검증용 | 고객 증거 아님'))+'    |    ');r.font.size=Pt(9);r.font.color.rgb=DColor.from_string(GRAY)
@@ -176,25 +186,34 @@ def make_doc(c,lang,logo,path,style='B'):
     para(c['title'],24,True,after=4);
     if style!='B':para(label,10,True,BLUE,4)
     para(c['scope'],10,False,GRAY,4);para(c['status'],10,True,BLUE,14)
-    heading(tr('Executive assessment','종합 평가'));para(c['headline'],15,True);para(c['summary']);para(c['sla'])
+    focus, question=reader_focus(c,style)
+    heading(focus);para(c['headline'],15,True)
+    if style=='C':
+        para(question,11);para(c['reasoning'],11)
+        para(c['limits'],11)
+    else:
+        para(c['decision'],12,True);para(question,11)
+        para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
+    para(c['summary']);para(c['sla'])
     if style=='A':
         para(c['reasoning'],11)
         para(' | '.join(f'{k}: {v}' for k,v in c['sla_rows']),10)
-    else:table([tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.5,2.07])
-    para(' ',4,after=2);heading(tr('Decision requested','필요한 결정'));para(c['decision'],12,True);para(c['action'])
-    para(tr('Owner / review: ','담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
-    para(tr('Key limitation: no comparable baseline or confirmed compromise count.','주요 한계: 비교 기준 및 확정 침해 건수 미확인.'),10,False,GRAY)
-    if style!='A':
-        d.add_page_break();heading(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'));para(c['reasoning'])
+    else:
+        table([tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.5,2.07])
+        heading(tr('SLA assessment','SLA 평가'))
         table([tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[4.15,2.42])
+        if style=='B':para(c['reasoning'],11)
     para(tr('Rates are not contractual compliance judgments.','두 비율은 계약상 준수 여부를 판정하지 않습니다.'),10,False,GRAY)
-    heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'));
-    if style!='A':para(c['action'])
-    para(c['closure'])
-    heading(tr('Limits and source','한계 및 출처'));para(c['limits'],11);para(c['source'],9,False,GRAY)
     if style=='C':
-        d.add_page_break();heading(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
+        heading(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
         for item in methodology(c):para(item,11)
+        heading(tr('Decision requested','필요한 결정'));para(c['decision'],12,True)
+        para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
+    heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'))
+    para(c['action']);para(c['closure'])
+    heading(tr('Limits and source','한계 및 출처'))
+    if style!='C':para(c['limits'],11)
+    para(c['source'],9,False,GRAY)
     d.save(path)
 def textbox(sl,x,y,w,h,text,size=18,bold=False,color=NAVY):
     sh=sl.shapes.add_textbox(I(x),I(y),I(w),I(h));tf=sh.text_frame;tf.word_wrap=True;tf.margin_left=tf.margin_right=I(0);tf.margin_top=tf.margin_bottom=I(0)
@@ -219,16 +238,20 @@ def make_ppt(c,template,path,style='B'):
                 cell.margin_left=I(.12);cell.margin_right=I(.08);cell.margin_top=cell.margin_bottom=I(.04);cell.vertical_anchor=MSO_ANCHOR.MIDDLE
                 par=cell.text_frame.paragraphs[0];r=par.add_run();r.text=str(v);r.font.name='Arial';r.font.size=P(size);r.font.bold=i==0;r.font.color.rgb=RGBColor.from_string('FFFFFF' if i==0 else NAVY)
                 ea=OxmlElement('a:ea');ea.set('typeface','NanumGothic');r._r.get_or_add_rPr().append(ea)
-    sl=page(c['headline']);textbox(sl,.67,1.57,12,.25,c['title'],12,True,BLUE);textbox(sl,.67,1.9,12,1.0,c['summary'],20)
+    focus,question=reader_focus(c,style)
+    sl=page(c['headline']);textbox(sl,.67,1.55,12,.26,c['title']+' | '+focus,12,True,BLUE)
+    textbox(sl,.67,1.89,12,.66,question if style=='C' else c['decision'],16,True)
+    textbox(sl,.67,2.57,12,.49,c['summary'],14)
     table(sl,.67,3.08,5.8,2.4,[tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
     textbox(sl,6.85,3.12,5.65,.35,tr('SLA assessment','SLA 평가'),16,True,BLUE)
     textbox(sl,6.85,3.58,5.65,1.4,c['sla'],18)
     textbox(sl,6.85,5.0,5.65,.46,tr('No comparable baseline or confirmed compromise count.','비교 기준 및 확정 침해 건수 미확인.'),12,color=GRAY)
-    textbox(sl,.67,5.72,12,.3,tr('Decision requested','필요한 결정'),14,True,BLUE)
-    textbox(sl,.67,6.05,12,.65,c['decision']+' | '+c['owner'],16,True)
+    textbox(sl,.67,5.72,12,.3,tr('Decision requested / proposed owner','필요한 결정 / 제안 담당') if style=='C' else tr('Proposed owner / review','제안 담당 / 검토'),14,True,BLUE)
+    textbox(sl,.67,6.05,12,.65,c['decision']+' | '+c['owner'] if style=='C' else c['owner']+' | '+c['due'],16,True)
     if style=='A':
         sl=page(tr('Decision follow-up and metric basis','후속 결정 및 지표 근거'))
-        textbox(sl,.67,1.67,12,.62,c['reasoning'],15)
+        textbox(sl,.67,1.57,12,.48,question,13,True,BLUE)
+        textbox(sl,.67,2.06,12,.30,c['reasoning'],12)
         table(sl,.67,2.40,5.55,3.65,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.5,2.05],14)
         textbox(sl,6.48,2.40,6.05,.55,c['owner']+' | '+c['due'],14,True,BLUE)
         textbox(sl,6.48,3.02,6.05,1.1,c['action'],15)
@@ -247,8 +270,9 @@ def make_ppt(c,template,path,style='B'):
     table(sl,7.02,1.78,5.65,3.8,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.55,2.10],15)
     textbox(sl,.67,5.88,12,.75,c['reasoning'],16)
     sl=page(tr('Required follow-up and closure evidence','필요 후속 조치 및 완료 근거'))
-    textbox(sl,.67,1.75,12,.4,tr('Responsible role / review: ','담당 / 검토: ')+c['owner']+' / '+c['due'],17,True,BLUE)
-    textbox(sl,.67,2.25,12,1.0,c['action'],19,True)
+    textbox(sl,.67,1.60,12,.48,question if style=='B' else tr('Recommended follow-up; no verified response effect.','권고 후속 조치; 검증된 대응 효과 없음.'),13,True,BLUE)
+    textbox(sl,.67,2.12,12,.35,tr('Proposed role / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],15,True,BLUE)
+    textbox(sl,.67,2.53,12,.77,c['action'],17,True)
     textbox(sl,.67,3.42,12,.35,tr('Closure criteria','완료 조건'),15,True,BLUE)
     textbox(sl,.67,3.9,12,.95,c['closure'],16)
     textbox(sl,.67,5.0,12,.35,tr('Limits','한계'),15,True,BLUE)
