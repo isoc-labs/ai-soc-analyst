@@ -143,25 +143,41 @@ def intake_content(d,lang):
 
 def queue_snapshot_content(d,lang):
     """A scoped queue observation, never a period lifecycle report."""
-    from period_intake import QUEUE_SEVERITIES
+    from period_intake import QUEUE_SEVERITIES, QUEUE_REVIEW_FAMILIES
     if lang not in ('KO','EN') or (d.get('kind'),d.get('cadence'),d.get('coverage'),d.get('intake_status'))!=('POC_QUEUE_RECEIPT','monthly','PARTIAL','STRUCTURAL_ONLY'):
         raise ValueError('Unsupported queue snapshot')
     tr=lambda en,kr:kr if lang=='KO' else en
     m=d['metrics'];counts=m['severity'];n=m['observed_open_queue']
-    if set(m)!= {'observed_open_queue','severity'} or set(counts)!=set(QUEUE_SEVERITIES) or any(type(v) is not int or v<0 for v in [n,*counts.values()]) or sum(counts.values())!=n:
+    if set(m)!= {'observed_open_queue','severity','blank_verdict_count','review_groups'} or set(counts)!=set(QUEUE_SEVERITIES) or any(type(v) is not int or v<0 for v in [n,*counts.values()]) or sum(counts.values())!=n:
         raise ValueError('Invalid snapshot counts')
+    blank=m['blank_verdict_count'];groups=m['review_groups']
+    if type(blank) is not int or not 0<=blank<=n or not isinstance(groups,dict) or set(groups)!=set(QUEUE_REVIEW_FAMILIES):
+        raise ValueError('Invalid queue review inventory')
+    if any(not isinstance(g,dict) or set(g)!=set(QUEUE_SEVERITIES) or any(type(v) is not int or v<0 for v in g.values()) for g in groups.values()) or any(sum(g[k] for g in groups.values())!=counts[k] for k in QUEUE_SEVERITIES):
+        raise ValueError('Unreconciled review partition')
+    labels={
+      'credential':(tr('Credential-access cue','자격증명 접근 단서'),tr('Endpoint / identity: extraction and reuse','엔드포인트·계정: 추출 및 재사용')),
+      'endpoint':(tr('Endpoint behavior cue','엔드포인트 행위 단서'),tr('Endpoint: process result, file change, approval','엔드포인트: 실행 결과·파일 변경·승인')),
+      'dns':(tr('DNS tunneling cue','DNS 터널링 단서'),tr('Network: DNS/session records and actual transfer','네트워크: DNS·세션 원본 및 전송')),
+      'exploit':(tr('Exploit cue','취약점 악용 단서'),tr('System / network: verify target effect','시스템·네트워크: 대상 시스템 효과')),
+      'transfer':(tr('Data-transfer cue','데이터 전송 단서'),tr('Cloud / data: recipient, file and authorization','클라우드·데이터: 수신자·파일·승인')),
+      'unmapped':(tr('Other or mixed title','기타 또는 복합 제목'),tr('SOC: inspect full Case and associated Alerts','SOC: 전체 Case 및 연관 Alert 확인')),
+    }
+    ordered=sorted(QUEUE_REVIEW_FAMILIES,key=lambda k:(-(groups[k]['Critical']+groups[k]['High']),-sum(groups[k].values()),QUEUE_REVIEW_FAMILIES.index(k)))
+    review_rows=[(labels[g][0],sum(groups[g].values()),groups[g]['Critical']+groups[g]['High'],labels[g][1]) for g in ordered if sum(groups[g].values())]
+    urgent=counts['Critical']+counts['High']
     return dict(cadence='monthly',queue_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
       scope=f"{d['authorized_tenants'][0]} | {d['start'][:10]} – {d['end'][:10]} | Asia/Seoul",
       status=tr('PoC filtered queue / PARTIAL / INTERNAL REVIEW','PoC 기간 필터 조회 / 부분 검증 / 내부 검토'),
       headline=tr(f'Observed open queue: {n} cases',f'조회된 미종결 Case: {n}건'),
-      summary=tr('Distinct visible IDs reconcile to the displayed queue total. Exact collection time and period membership semantics remain unverified.','고유 조회 ID와 화면의 목록 건수가 일치합니다. 정확한 조회 시각과 기간 소속 기준은 미확인입니다.'),
+      summary=tr(f'Visible IDs reconcile; {blank}/{n} Verdict cells blank. This is not an analyst verdict count. Period membership and collection time remain unverified.',f'고유 ID 일치, Verdict 공란 {blank}/{n}건. 분석가 판정 건수는 아닙니다. 기간 소속·조회 시각은 미확인입니다.'),
       sla=tr('Alert population, lifecycle, SLA, confirmed incidents and impact: not assessed.','Alert 모집단, 상태 이력, SLA, 확정 사고 및 영향: 미평가.'),
-      decision=tr('Prioritize Critical and High labels; escalate suspected material harm and verify impact.','Critical·High 표시 건을 우선 검토하고 중대한 피해 의심 시 상향 보고하며 영향을 검증합니다.'),
+      decision=tr(f'Prioritize {urgent} Critical/High labels; escalate suspected material harm and verify impact.',f'Critical·High 표시 {urgent}건 우선 검토. 중대한 피해 의심 시 상향 보고하고 영향 검증.'),
       owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),
       due=tr('Next service review (proposed)','차기 서비스 검토 (제안)'),
       action=tr('Reconcile open IDs and assigned owners; verify applied filter field, retention and original evidence.','미종결 ID와 담당자를 대조하고 필터 필드·보존 범위·원본 증거를 확인합니다.'),
       closure=tr('Record verified membership, effects and gaps; escalate suspected material harm without waiting for confirmation. No response executed.','기간 소속·효과·공백을 기록하고 중대한 피해 의심 시 확증을 기다리지 않고 상향 보고합니다. 대응 미실행.'),
-      labels=[tr('Critical','Critical'),tr('High','High'),tr('Medium','Medium'),tr('Low','Low')],values=[counts[k] for k in QUEUE_SEVERITIES],sla_rows=[],
+      labels=[tr('Critical','Critical'),tr('High','High'),tr('Medium','Medium'),tr('Low','Low')],values=[counts[k] for k in QUEUE_SEVERITIES],sla_rows=[],review_rows=review_rows,
       reasoning=tr('Severity labels partition the observed queue only; not independent verdicts.','심각도 표시는 조회 목록의 분류이며 독립 판정이 아닙니다.'),
       limits=tr('Not new or month-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 월말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.'),
       source=tr('Private queue receipt SHA-256: ','비공개 목록 영수증 SHA-256: ')+d['source_digest'],
@@ -262,6 +278,10 @@ def make_doc(c,lang,logo,path,style='B'):
     if c.get('queue_snapshot'):
         table([tr('Platform severity','플랫폼 심각도'),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
         para(c['reasoning'],11)
+        if style!='A' and c['review_rows']:
+            heading(tr('Proposed review routing','조사 업무 배정안'))
+            para(tr('One group per leading title, not confirmed threats. C/H = Critical or High platform labels. Proposed roles and checks.','대표 제목별 1개 그룹, 확정 위협 아님. C/H = 플랫폼 Critical 또는 High. 담당·검증은 제안.'),10,keep_next=True)
+            table([tr('Title cue','제목 단서'),tr('Cases','건수'),tr('C/H','C/H'),tr('Proposed review / proof','제안 담당 / 확인 근거')],c['review_rows'],[2.02,.72,.65,3.18],keep_next=True)
     elif style=='A':
         para(c['reasoning'],11)
         para(' | '.join(f'{k}: {v}' for k,v in c['sla_rows']),10)
@@ -336,6 +356,11 @@ def make_ppt(c,template,path,style='B'):
         textbox(sl,.67,6.13,12,.59,c['limits'],12,color=GRAY)
         textbox(sl,.67,6.76,12,.20,c['source'],9,color=GRAY)
         p.save(path);return
+    if c.get('queue_snapshot') and c['review_rows']:
+        sl=page(tr('Proposed review routing','조사 업무 배정안'))
+        textbox(sl,.67,1.60,12,.65,tr('One group per visible leading title; not confirmed threats. C/H = platform Critical or High. Roles and checks proposed.','조회 대표 제목별 1개 그룹, 확정 위협 아님. C/H = 플랫폼 Critical 또는 High. 담당·검증은 제안.'),15)
+        table(sl,.67,2.30,12,3.80,[tr('Title cue','제목 단서'),tr('Cases','건수'),tr('C/H','C/H'),tr('Proposed review / proof','제안 담당 / 확인 근거')],c['review_rows'],[3.3,1.0,1.0,6.7],14)
+        textbox(sl,.67,6.28,12,.55,tr('Inspect all associated Alerts; never infer additional Alerts from the title suffix.','연관 Alert 전체를 조사하며 제목의 추가 건수 표기에서 Alert 수를 추론하지 않습니다.'),12,color=GRAY)
     if not c.get('queue_snapshot'):
         sl=page(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'))
         textbox(sl,.67,1.68,6.1,.4,tr('Case stock and transitions (count)','Case 잔량 및 전환 (건)'),18,True)
