@@ -4,7 +4,7 @@ from pathlib import Path
 from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
 from build_mixed_fixture import build
 from build_layout_fixture import build as layout_fixture
-from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout
+from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta
 from docx import Document
 from pptx import Presentation
 
@@ -39,6 +39,25 @@ class ReaderCatalogTests(unittest.TestCase):
             self.assertIn('UNKNOWN',missing['C-TEST'])
             self.assertIn('Unresolved test discrepancy',missing['C-TEST'])
         self.assertEqual(l,before)
+
+    def test_reader_metadata_is_localized_without_changing_canonical_scope(self):
+        l={'scope':{'case_id':'FIXTURE','data_kind':'UNKNOWN','status':'PARTIAL'},
+           'decisions':[{'scope_type':'CASE','verdict':'INCONCLUSIVE','outcome':'UNKNOWN','confidence':'LOW'}]}
+        original=copy.deepcopy(l)
+        self.assertEqual(reader_meta(l,'EN'),'FIXTURE | UNKNOWN / PARTIAL | INCONCLUSIVE / UNKNOWN / LOW')
+        self.assertEqual(reader_meta(l,'KO'),'FIXTURE | 자료: 미확인 · 부분 조사 | 판정 미확정 · 결과 미확인 · 확신도 낮음')
+        self.assertEqual(l,original)
+        categories=[('scope','data_kind',{'LIVE':'실운영','DEMO':'데모','REPLAY':'재생','UNKNOWN':'미확인','SYNTHETIC':'합성'}),
+                    ('scope','status',{'PARTIAL':'부분 조사','COMPLETE':'조사 완료'}),
+                    ('decision','verdict',{'TP':'정탐','BP':'정상 행위','FP':'오탐','INCONCLUSIVE':'판정 미확정'}),
+                    ('decision','outcome',{'NOT_APPLICABLE':'결과 해당 없음','ATTEMPT_OBSERVED':'시도 관측','BLOCKED_OBSERVED':'차단 관측','SUCCESS_CONFIRMED':'성공 확인','UNKNOWN':'결과 미확인'}),
+                    ('decision','confidence',{'HIGH':'높음','MEDIUM':'중간','LOW':'낮음','UNKNOWN':'미확인'})]
+        for target,key,values in categories:
+            for code,label in values.items():
+                x=copy.deepcopy(original)
+                (x['scope'] if target=='scope' else x['decisions'][0])[key]=code
+                self.assertIn(label,reader_meta(x,'KO'))
+                self.assertIn(code,reader_meta(x,'EN'))
 
     def test_mixed_role_matched_views(self):
         l=build(json.loads(PACK.read_text(encoding='utf-8')))
