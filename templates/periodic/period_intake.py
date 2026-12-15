@@ -117,6 +117,21 @@ def load_intake(path,digest,tenant,evidence_root):
 # Narrow adapter for the retained PoC monthly UI queue receipt. The positional
 # row format is the observed receipt layout, not a general Stellar Cyber API.
 QUEUE_SEVERITIES = ('Critical','High','Medium','Low')
+# Title cues only: controlled review routing, not incident classification.
+QUEUE_REVIEW_FAMILIES = ('credential','endpoint','dns','exploit','transfer','unmapped')
+def queue_review_family(title):
+    import re
+    lead=re.sub(r' and [0-9]+ others$', '', title.strip(), flags=re.I).casefold()
+    cues={
+        'credential': ('credential dump','credential dumping'),
+        'endpoint': ('process anomaly','process creation','parent / child process','malware'),
+        'dns': ('dns tunneling',),
+        'exploit': ('exploit anomaly','exploited vulnerability'),
+        'transfer': ('exfiltration over web service',),
+    }
+    matches=[k for k,phrases in cues.items() if any(x in lead for x in phrases)]
+    return matches[0] if len(matches)==1 else 'unmapped'
+
 def load_open_queue_snapshot(path,digest,tenant):
     require(nonempty(tenant) and tenant.casefold() not in ('all tenants','all','*'),'explicit tenant required')
     raw=path.read_bytes()
@@ -139,13 +154,16 @@ def load_open_queue_snapshot(path,digest,tenant):
     require(isinstance(rows,list) and len(rows)==p['reported_total']==p['unique_ids'] and p['conflicts']==0,
             'unreconciled queue inventory')
     require(p['blank_verdict']<=len(rows),'invalid receipt metadata')
-    ids=set();counts=Counter()
+    ids=set();counts=Counter();blank=0
+    groups={k:Counter() for k in QUEUE_REVIEW_FAMILIES}
     for row in rows:
         require(isinstance(row,list) and len(row)==8 and all(isinstance(v,str) for v in row),'unsupported receipt row')
         require(row[1]==tenant and nonempty(row[2]) and row[2].isascii() and row[2].isdigit() and row[2] not in ids,
                 'foreign or duplicate case identity')
         require(row[6] in QUEUE_SEVERITIES,'unsupported severity label')
         ids.add(row[2]);counts[row[6]]+=1
+        blank+=not row[4].strip();groups[queue_review_family(row[3])][row[6]]+=1
+    require(blank==p['blank_verdict'],'blank verdict count mismatch')
     require(isinstance(p['severity'],dict) and set(p['severity'])<=set(QUEUE_SEVERITIES) and
             all(type(v) is int and v>=0 for v in p['severity'].values()) and
             all(p['severity'].get(k,0)==counts[k] for k in QUEUE_SEVERITIES),'severity count mismatch')
@@ -154,4 +172,6 @@ def load_open_queue_snapshot(path,digest,tenant):
     return {'kind':'POC_QUEUE_RECEIPT','coverage':'PARTIAL','review':'AUTHOR_ONLY','cadence':'monthly',
             'authorized_tenants':[tenant],'site':SITE,'start':scope['start'],'end':scope['end'],'timezone':'Asia/Seoul',
             'source_digest':digest,'intake_status':'STRUCTURAL_ONLY','case_inventory_verified':False,
-            'metrics':{'observed_open_queue':len(ids),'severity':{k:counts[k] for k in QUEUE_SEVERITIES}}}
+            'metrics':{'observed_open_queue':len(ids),'severity':{k:counts[k] for k in QUEUE_SEVERITIES},
+                       'blank_verdict_count':blank,
+                       'review_groups':{g:{k:groups[g][k] for k in QUEUE_SEVERITIES} for g in QUEUE_REVIEW_FAMILIES}}}
