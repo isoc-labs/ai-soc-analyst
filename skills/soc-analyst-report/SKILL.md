@@ -44,3 +44,7 @@ Run existing canonical validation and rendering per `templates/office/README.md`
 
 ## Worked application
 See `examples/PROFESSIONAL_DECISION_APPLICATION_92.md` for a source-attributed decision brief and transfer from professional incident reporting. It is development guidance, not a report of current customer evidence or a held-out answer.
+
+
+## Bilingual decision and owner review (§93)
+Compare the actual first-page KO/EN and Word/PPT request clause by clause: responsible roles, assigned targets, discriminating checks, approval/authorization, result or explicit gap, and conditional escalation. Equal action IDs and canonical criteria are necessary but do not prove semantic equivalence of shortened prose. Do not silently drop a material check in a translation; shorten nonessential wording first. Display every selected priority-action role (deduplicated); when role labels exceed the bounded slide line, disclose the role count and point to full action details. List order does not establish greater urgency between equal-priority actions. Verify actual first pages and full action details against the canonical ledger; preserve proposed/not-executed status. See evaluation/DECISION_REPORT_APPLICATION_93.md; author comparison is not independent reader approval.
