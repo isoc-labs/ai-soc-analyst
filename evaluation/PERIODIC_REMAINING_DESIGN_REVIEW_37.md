@@ -1,0 +1,30 @@
+# WP3 weekly, half-year and annual rolling design-reference review — 37
+
+2026-12-15 KST. Parent f896c30555adcdc3eb7b64124e9d0ce04a2edbae. Report First / P1, NOT customer issuance or final design acceptance.
+
+## Actual work
+Created 36 editable private filled Office design references: weekly, halfYear, annualRolling × A/B/C × KO/EN × Word/PPT. Per cadence Word A/B/C 1/2/3 pages and PPT 2/3/4 slides per language. Reused the exact existing fictional verified aggregate in examples/periodic/ROLLUP_VALIDATED_RESULTS.json (blob 278f41cdffa41d351a19a1e0dc6a2de4cd3e966c); no new fictional Case-level observations, no actual customer evidence. Scope EXAMPLE-B, start inclusive/end exclusive UTC; calendar annual input still unsupported. Neither actual query as-of nor contract target nor comparable prior period is available. Annual is rolling 12 months, not calendar-year.
+
+| Cadence | Window UTC | Opening | New | Reopen transitions | Close transitions | Ending | SLA due | Evaluable | Met | Unmet | Unknown |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Weekly | 2026-06-24 / 2026-07-01 | 8 | 7 | 0 | 7 | 8 | 3 | 3 | 3 | 0 | 0 |
+| Half-year | 2026-01-01 / 2026-07-01 | 7 | 105 | 4 | 108 | 8 | 47 | 43 | 39 | 4 | 4 |
+| Annual rolling | 2025-07-01 / 2026-07-01 | 3 | 185 | 6 | 186 | 8 | 83 | 74 | 65 | 9 | 9 |
+
+Weekly: stable open stock does not prove the same cases remain, nor risk reduction. A request next weekly review of age/ownership/urgency; B review eight open cases and seven closing transitions; C reconcile stable ending IDs, source transition/response effect and per-obligation SLA; three evaluable obligations are too few for generalized service performance.
+Half-year: stock +1 does not establish causes or staffing adequacy. A request workload/exception/coverage evidence before next half-year plan; B review backlog/reopen causes, four unmet and four unknown obligations separately; C reconcile lifecycle, original source data, workload and source completeness.
+Annual rolling: stock +5 does not establish compromise, impact, control effectiveness or investment returns. A request evidence before budget review; B verify backlog/reopen causes, nine unmet and nine unknown obligations separately; C verify source coverage, stable IDs, contract/time evidence and event outcomes. Do not imply calendar-year or comparable prior annual trend.
+
+## Report composition and source mapping
+A: decision-led first page, lifecycle and evaluated SLA with limits. B: operational priority on first page, proposed role, target and verification criterion, later SLA exceptions and next review actions. C: source validation first, explicit three arithmetic reconciliations, independent disposition unknown, source register and authentic capture requirements. All role assignments and review checkpoints proposed only; no actual action/assignment/due date. Five original-evidence groups (all NOT_OBTAINED): E-01 inventory stable IDs/tenant/window/as-of/pagination; E-02 opening and ending ID sets and create/reopen/close source transition times; E-03 obligation IDs, contract target, clocks, exclusion/missing reasons; E-04 Case/Alert/original Event, Alert accounting, independent verdict, related versus affected entities and response effect; E-05 expected/observed source coverage, comparable windows and collection gaps. No fake UI captures. Preserve raw evidence outside Git. No incident/impact/uptime/response claims from aggregate; no comparison charts without actual comparable data. Close transitions do not equal unique closed Cases or verified recovery; reopen does not establish reinfection.
+
+## Executed checks
+- 36/36 Office ZIP integrity and actual reopened Word/PPT structure.
+- 462 exact ordered table-row checks (aggregate values, SLA counts, action and required evidence rows) against author-defined projection of pinned aggregate/role content, not an independent semantic assessment.
+- 36 Word pages and 54 PPT slides, exact expected page/slide counts; all 90 montage reviewed; 4,615 extracted text spans within page bounds, zero out-of-bounds spans at 0.5pt tolerance.
+- 18 PPTs retained all 46 original master/layout/theme XML components in canonical XML comparison (not byte identical). Actual logo archive and supplied working master used; separate brand Skill exact file not found on Library search.
+- Initial parallel render timed out after 21 PDFs; remaining files converted with separate Writer and Impress batch directories, corrected initial filename collision and verified each final page count. No release claim: 7 remaining Word conversions used direct LO instead of canonical helper; full-size individual review of every page is still pending.
+- Author montage review found sparse Word pages (especially C), repetition between B/C, insufficient actual period-specific case findings and trend/effect evidence. No independent review, no comprehensive full-size visual approval, no canonical generator integration, no actual period report. Do not accept solely on file counts. Exact local per-file digests retained in private QA manifest; no Office binaries, brand materials, customer data or private evidence committed.
+
+## Next
+WP4 quality/reuse: reduce sparse pages without filler, improve B/C first-page and evidence differentiation, use genuine comparable trend and material findings when available, verify full-size individual pages and slides and independent reader feedback. Cross-check all 18 configurations with canonical renderers (do not make a second production renderer). Calendar-year versus rolling annual explicit contract. Then WP5 source/field mapping, WP6 authentic captures, WP7 prompts, WP8 targeted accuracy, WP9 actual independently evaluated report. Existing Case checkpoint remains 80/80 inventory, 74/80 JSON, 1 source match, 0 independent final dispositions; previous additional-access issue not retried under latest instruction. No DP access, no authentication requests, no Reach changes. Prior §36 design reference count 36/72; now 72/72 generated design-reference drafts only. Quality approval and actual data not complete.
