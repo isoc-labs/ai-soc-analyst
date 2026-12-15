@@ -1,0 +1,772 @@
+{
+  "version": "1.0",
+  "purpose": "Collection requirements only; not a source availability, semantic validation or delivery gate. Required means address or record explicit gap, not all queries must execute.",
+  "sourceStates": [
+    "PRIOR_OBSERVED_PARTIAL",
+    "NOT_VERIFIED",
+    "EXTERNAL_OR_UNVERIFIED",
+    "CONDITIONAL"
+  ],
+  "sources": {
+    "S01": {
+      "surface": "PoC-APAC Case Detection / Associated Alerts",
+      "state": "PRIOR_OBSERVED_PARTIAL",
+      "reference": "ROADMAP.md §§27–30; research/PERIODIC_DP_FIELD_MAPPING_01.md",
+      "limit": "Prior observed case scope and inventory; not current authorization, freshness or independent verdict."
+    },
+    "S02": {
+      "surface": "PoC-APAC Alert Overview / Details / JSON",
+      "state": "PRIOR_OBSERVED_PARTIAL",
+      "reference": "ROADMAP.md §§27–30",
+      "limit": "74 of 80 JSON records at prior checkpoint; separate Details/Overview coverage not inferred from JSON count."
+    },
+    "S03": {
+      "surface": "PoC-APAC Find original records / returned original event Details or JSON",
+      "state": "PRIOR_OBSERVED_PARTIAL",
+      "reference": "ROADMAP.md §28; templates/KOREAN_REPORT_VISUAL_EVIDENCE_STANDARD_25.md §28",
+      "limit": "One matching source record; exact historical query and record comparison required. Not independent second-source corroboration."
+    },
+    "S04": {
+      "surface": "Asset / User / Network Session and relevant original source pivots",
+      "state": "NOT_VERIFIED",
+      "reference": "templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md §4; ROADMAP.md §30",
+      "limit": "Candidate sources, not confirmed accessible UI routes or field names. Use observed controls only."
+    },
+    "S05": {
+      "surface": "PoC-APAC Home dashboard, READY snapshot, applied tenant/interval",
+      "state": "PRIOR_OBSERVED_PARTIAL",
+      "reference": "research/PERIODIC_DP_FIELD_MAPPING_01.md; evaluation/PERIODIC_LIVE_ADMISSION_REVIEW_31.md",
+      "limit": "Relative widget snapshot only; no fixed-period history, source uniqueness or comparator semantics."
+    },
+    "S06": {
+      "surface": "Authorized Case/Alert lists with applied absolute clock, pagination and stable IDs",
+      "state": "NOT_VERIFIED",
+      "reference": "evaluation/PERIODIC_LIVE_ADMISSION_REVIEW_31.md; docs/DEPENDENCY_FEEDBACK.md MCP-12",
+      "limit": "Exact calendar query not confirmed; no assumed supported API, index or filters."
+    },
+    "S07": {
+      "surface": "Historical opening/ending case state and lifecycle audit records",
+      "state": "NOT_VERIFIED",
+      "reference": "evaluation/PERIODIC_PRIVATE_INTAKE_15.md; templates/periodic/period_intake.py",
+      "limit": "Structural intake only; source availability and historical completeness not established."
+    },
+    "S08": {
+      "surface": "Authorized ticket/workflow, service owner, approval/change record, effect validation",
+      "state": "EXTERNAL_OR_UNVERIFIED",
+      "reference": "templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md §4",
+      "limit": "No confirmed connector or actual assignment; obtain through approved access or request owner evidence."
+    },
+    "S09": {
+      "surface": "Service contract revision and per-obligation timing history",
+      "state": "EXTERNAL_OR_UNVERIFIED",
+      "reference": "evaluation/PERIODIC_LIVE_ADMISSION_REVIEW_31.md",
+      "limit": "Actual SLA not acquired; private intake does not accept SLA values."
+    },
+    "S10": {
+      "surface": "Expected source inventory, health/receipt history and control tests",
+      "state": "NOT_VERIFIED",
+      "reference": "templates/PERIODIC_REPORT_STANDARD.md; evaluation/PERIODIC_LIVE_ADMISSION_REVIEW_31.md",
+      "limit": "Current health is not historical coverage; no verified source-hour denominator."
+    },
+    "S11": {
+      "surface": "Approved CMDB, business owner, risk register, objectives and cost records",
+      "state": "EXTERNAL_OR_UNVERIFIED",
+      "reference": "templates/REPORT_FIRST_DELIVERABLE_BLUEPRINT_23.md; templates/PERIODIC_REPORT_STANDARD.md",
+      "limit": "No verified business impact, criticality, costs, ROI, or reportability authority inferred from DP."
+    },
+    "S12": {
+      "surface": "Original capture artifact and source-view metadata",
+      "state": "PRIOR_OBSERVED_PARTIAL",
+      "reference": "templates/KOREAN_REPORT_VISUAL_EVIDENCE_STANDARD_25.md §§26/28; ROADMAP.md §30",
+      "limit": "28 prior original captures reported, not newly reopened; sensitive capture gap remains."
+    },
+    "S13": {
+      "surface": "Approved passive external intelligence provider (PB-IOC-01)",
+      "state": "CONDITIONAL",
+      "reference": "playbooks/IOC_ENRICHMENT_01.md",
+      "limit": "Verify provider terms, disclosure permission and local relevance; not independent local effect."
+    }
+  },
+  "requirements": [
+    {
+      "id": "C01",
+      "section": "Scope / report header",
+      "question": "What site, tenant, case, data kind, time and investigation stage?",
+      "sources": [
+        "S01",
+        "S02"
+      ],
+      "grain": "site+tenant+case+snapshot",
+      "fields": "scope.{site,tenant,case_id,snapshot,source_zone,data_kind,status}; observations original_time/display_time/capture_time",
+      "gate": "Verify current applied scope and exact case identity; label replay/demo; no inferred freshness.",
+      "missing": "No authorized scope: stop live collection; retain historical reference separately; no current case report.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C02",
+      "section": "Alert accounting",
+      "question": "Which associated alerts were actually inventoried, read and independently adjudicated?",
+      "sources": [
+        "S01",
+        "S02"
+      ],
+      "grain": "site+tenant+case+stable Alert document ID",
+      "fields": "scope.{accessible_alert_ids,unavailable_alert_ids,expected_total}; decisions(scope_type=ALERT); coverage; private per-alert read receipts",
+      "gate": "Reconcile stable IDs, exact expected total, pagination; track Overview/Details/JSON and independent final disposition separately. A ledger INCONCLUSIVE placeholder is not a completed investigation.",
+      "missing": "Unknown denominator: observed lower bound, no canonical v0.4 validated Case render (expected_total must equal known inventory); preserve partial notes. Explicit unavailable IDs only if evidenced.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C03",
+      "section": "What happened / detector context",
+      "question": "Which actual activity or source assertion caused this detection?",
+      "sources": [
+        "S02",
+        "S03"
+      ],
+      "grain": "Alert ID + source record + field + original time",
+      "fields": "observations.{record_id,source_type,field,value,unit,coverage_id}; claims.{status,observation_ids}; decisions.{verdict,outcome,confidence}",
+      "gate": "Compare exact detector/source fields and operation; separate embedded/vendor assertions, score, workflow status and independent verdict.",
+      "missing": "Source assertion only; no independent TP/BP/FP or attack success from detector label.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C04",
+      "section": "Original-event and contradiction register",
+      "question": "Can underlying operation and time be reproduced?",
+      "sources": [
+        "S02",
+        "S03",
+        "S04"
+      ],
+      "grain": "scoped Alert orig_id ↔ original _id or documented source mapping; source-native record identity",
+      "fields": "coverage.{source,filters,zone,start,end,status,result_count,limitations}; observations.{record_id,source_type,original_time,display_time,capture_time}; claims.{observation_ids,contrary_ids,missing}",
+      "gate": "Observe READY query/result; match IDs and source-specific event number/type, entities and time; log SOURCE_RECORD_MATCHED/PARTIAL/MISMATCH/NOT_FOUND/NOT_PERFORMED in private receipt. Same-source match != independent corroboration.",
+      "missing": "Unapplied/denied query NOT_PERFORMED with null count; explicit gaps, no zero-result inference.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C05",
+      "section": "Independent verdict / attack outcome",
+      "question": "Did the actor perform an unauthorized operation, and what effect is verified?",
+      "sources": [
+        "S03",
+        "S04",
+        "S08"
+      ],
+      "grain": "entity + operation + original observation + authorization/effect",
+      "fields": "claims.{entity_id,status,observation_ids,contrary_ids,missing}; decisions.{scope_type,scope_id,verdict,outcome,confidence,claim_ids,rationale,effect_claim_id}; scope_contract 1.0 operation_id when applicable",
+      "gate": "Compare plausible benign and malicious hypotheses, actor/target/result/authorization and independent effect; local effect not global scope. Structural checks do not establish truth.",
+      "missing": "INCONCLUSIVE/UNKNOWN when insufficient, record exact discriminator; escalation can be conditional or justified by material uncertainty.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C06",
+      "section": "Affected scope and business impact",
+      "question": "Which assets/users/services are affected, related or unknown?",
+      "sources": [
+        "S03",
+        "S04",
+        "S08",
+        "S11"
+      ],
+      "grain": "stable entity identity + verified effect + business owner",
+      "fields": "entities; scoped observations/claims/decisions; views.*.claim_text (localized)",
+      "gate": "Resolve stable identities, direction and operation; corroborate service criticality, actual effect and exposure via owner data. IP/name alone not identity.",
+      "missing": "Separate affected/related/potential/unassessed; unknown impact, never zero harm.",
+      "projection": "CASE_CLAIMS"
+    },
+    {
+      "id": "C07",
+      "section": "Timeline and relationships",
+      "question": "What chronological relations are actually supported?",
+      "sources": [
+        "S02",
+        "S03",
+        "S04"
+      ],
+      "grain": "record-native event clock + entity/session/process identity",
+      "fields": "observations.{original_time,display_time,capture_time,record_id,entity_id}; claims with linked evidence; analyst view",
+      "gate": "Compare original and replay/display clocks; process GUID/session/logon identity where supported; no causal transition from shared case or time alone.",
+      "missing": "Unlinked findings and time uncertainty; no invented attack chain. Authored timeline only from linked facts.",
+      "projection": "CASE_CLAIMS"
+    },
+    {
+      "id": "C08",
+      "section": "Decision, responsibility, response and closure",
+      "question": "What should be done, by whom, and what would prove completion?",
+      "sources": [
+        "S03",
+        "S08",
+        "S11"
+      ],
+      "grain": "action ID + target + rationale + approval/effect evidence",
+      "fields": "actions.{id,priority,role_id,target_id,reason_claim_ids,completion,escalation,state}; scope_contract 1.0 completion_id/escalation_id/localized; views.*.{decision_request,priority_action_ids}",
+      "gate": "Recommended role vs actual assigned person, proposed checkpoint vs contractual deadline; distinguish platform action assertion from actual verified effect. Current ledger actions must remain RECOMMENDED_NOT_EXECUTED.",
+      "missing": "Recommend scoped next check and conditional escalation; no performed action or promised deadline; actual workflow status only evidence-linked claim.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C09",
+      "section": "Authentic evidence figures",
+      "question": "What screenshot actually demonstrates the material finding?",
+      "sources": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S12"
+      ],
+      "grain": "artifact ID + exact view/record + capture time + digest",
+      "fields": "evidence.{id,file,source,record_id,caption,captured_at,local_sha256,verification,source_sha256}; observations.evidence_id; views.*.evidence_ids",
+      "gate": "For actual C retain authentic relevant captures, original bytes/digests; caption visible fact and limits. Never expose credential-like literals or modify source image. C evidence selection must include ledger evidence.",
+      "missing": "Material image unavailable/unsafe: mark screenshot gate PARTIAL; no mock replacement; preserve valid structured evidence.",
+      "projection": "CASE_NATIVE"
+    },
+    {
+      "id": "C10",
+      "section": "Enrichment and IOC context",
+      "question": "Does passive intelligence change a specific hypothesis?",
+      "sources": [
+        "S02",
+        "S03",
+        "S13"
+      ],
+      "grain": "observable type/value/role/time + linked occurrence + provider receipt",
+      "fields": "coverage; observations with source/time; claims and missing; IOC draft contract",
+      "gate": "PB-IOC-01 eligibility and bounded decision value; exact provider result and date, not a local effect.",
+      "missing": "Explicit skip/not performed and reason; no invented reputation or provider count.",
+      "projection": "CASE_CLAIMS"
+    },
+    {
+      "id": "C11",
+      "section": "Change since last update",
+      "question": "What new finding, impact or pending action changed since verified prior report?",
+      "sources": [
+        "S01",
+        "S02",
+        "S08"
+      ],
+      "grain": "same scoped case + immutable prior/current snapshot + stable claims/actions",
+      "fields": "scope.snapshot; shared claim/action IDs across private ledger revisions; views.*.claim_text",
+      "gate": "Compare actual previous and current source state, same identity and time basis; separate improved collection from reduced risk.",
+      "missing": "No comparable prior: change unknown, report current supported findings; current canonical Case renderer has no dedicated delta table.",
+      "projection": "CASE_CLAIMS"
+    },
+    {
+      "id": "P01",
+      "section": "Fixed period scope / data admission",
+      "question": "Which exact period, tenant and event clock is applied?",
+      "sources": [
+        "S05",
+        "S06"
+      ],
+      "grain": "explicit tenant + [start,end) + timezone + as-of + clock basis",
+      "fields": "period_receipt.mjs {tenant,appliedTenant,start,end,appliedStart,appliedEnd,timezone,asOf,observedAt,mode,renderState,clockBasis,boundarySemantics,authorizationVerified,boundaryEvidenceRef,clockEvidenceRef,queryReceiptRef}",
+      "gate": "Observe committed READY exact filters/clock and authority; structural pass alone not actual-source proof. Annual receipt supports calendar annual, current private intake excludes it. Receipt calendar alignment is Gregorian local midnight, Monday weeks, Jan/Jul halves and Jan-start annual; rolling/fiscal require separately qualified contract and are not currently supported.",
+      "missing": "PARTIAL SNAPSHOT only if observed; no exact period label or invented boundaries. No current session: no new snapshot.",
+      "projection": "PERIOD_ADMISSION"
+    },
+    {
+      "id": "P02",
+      "section": "New / opening / ending / lifecycle flows",
+      "question": "Do the state stocks reconcile through actual unique transition records?",
+      "sources": [
+        "S06",
+        "S07"
+      ],
+      "grain": "tenant+case; transition event_id + at + operation",
+      "fields": "period_intake.py sources,opening,transitions,ending; metrics.{opening_open,new_cases,reopen_transitions,close_transitions,ending_open}",
+      "gate": "Verify complete opening/transition/ending sets; replay states; CREATE/REOPEN/CLOSE only currently; unsupported transfers/merges require explicit gap, not forced counts. Closing transitions != unique closed cases.",
+      "missing": "Current observed stock only if evidenced; lifecycle null if unavailable; no reconstruction from closed/total widget.",
+      "projection": "PERIOD_LIFECYCLE"
+    },
+    {
+      "id": "P03",
+      "section": "Queue / shift handover / age",
+      "question": "Which open or changed cases require a named next check?",
+      "sources": [
+        "S01",
+        "S06",
+        "S08"
+      ],
+      "grain": "tenant+case+as-of state+owner+age clock",
+      "fields": "period conceptual inventory/case state; linked validated case ledgers/actions",
+      "gate": "Complete as-of queue, priority rationale, original age definition, verified owner/assignment; material urgent harm separate from cadence.",
+      "missing": "Unknown queue/age/owner; proposed action only. Existing aggregate renderer cannot ingest queue rows or handover register.",
+      "projection": "PERIOD_GAP"
+    },
+    {
+      "id": "P04",
+      "section": "Notable cases / dispositions / impact",
+      "question": "How many independently reviewed cases and actual affected targets?",
+      "sources": [
+        "S02",
+        "S03",
+        "S04",
+        "S06",
+        "S11"
+      ],
+      "grain": "case/alert scoped unique cohort + independent case ledger + as-of",
+      "fields": "period conceptual case state/metrics; canonical case decisions, claims, evidence",
+      "gate": "Use verified membership/inclusion clock; distinguish case vs alert, TP vs successful unauthorized effect, inconclusive vs unreviewed. No demo incident promoted to customer impact.",
+      "missing": "Case-only inset outside period if membership unproven; no actual incident totals from score or sample. Existing period renderer lacks case-ledger input.",
+      "projection": "PERIOD_GAP"
+    },
+    {
+      "id": "P05",
+      "section": "SLA / timeliness",
+      "question": "What eligible obligations met the actual contractual clock?",
+      "sources": [
+        "S09",
+        "S08"
+      ],
+      "grain": "contract revision + obligation ID + timing start/stop/pause + eligibility",
+      "fields": "period conceptual metrics/target provenance; fixture sla fields only; private metrics.sla=None",
+      "gate": "Verify due/evaluable/met/unmet/unknown and target; separate SLA coverage from met rate; MTTA/MTTD/MTTC/recovery each require documented clocks and cohorts.",
+      "missing": "All SLA values null/not assessed when missing; current private intake rejects real SLA input; no fabricated compliance, latency or zero.",
+      "projection": "PERIOD_GAP"
+    },
+    {
+      "id": "P06",
+      "section": "Collection health / control efficacy",
+      "question": "What sources and controls were actually healthy/effective in this scope?",
+      "sources": [
+        "S05",
+        "S10",
+        "S03"
+      ],
+      "grain": "expected scoped source-hours or control test/asset/operation + evidence",
+      "fields": "period conceptual coverage and control results; case claims/coverage for scoped effects",
+      "gate": "Compare expected and received intervals; distinguish health indicator from required event collection; verify control effect, authorization and residual scope.",
+      "missing": "Bounded snapshot only if verified; no historical coverage %, efficacy, detection absence or risk trend. Renderer lacks actual coverage/control intake.",
+      "projection": "PERIOD_GAP"
+    },
+    {
+      "id": "P07",
+      "section": "Comparative trend / recurrence",
+      "question": "What changed against a genuinely comparable baseline?",
+      "sources": [
+        "S06",
+        "S07",
+        "S10"
+      ],
+      "grain": "same tenant, clock, grain, source/rule coverage, disjoint period or explicit overlap",
+      "fields": "period conceptual comparison window/metrics/definitions; independent per-period receipts",
+      "gate": "Check duration, source coverage, tuning changes and denominator; use stable entity/technique links for repeats, not label count. Avoid adding overlapping windows.",
+      "missing": "Change unknown; no count-derived risk reduction or unsupported prior-period delta. Current renderer accepts one aggregate only.",
+      "projection": "PERIOD_GAP"
+    },
+    {
+      "id": "P08",
+      "section": "Objectives / residual risk / strategic plan",
+      "question": "What verified outcome supports a capacity, control or investment decision?",
+      "sources": [
+        "S08",
+        "S10",
+        "S11"
+      ],
+      "grain": "objective/risk/control/action ID + verified outcome/cost + accountable role",
+      "fields": "period conceptual risk/action, objective, scope, source refs; case ledger claims/actions",
+      "gate": "Verify business evidence and scope, alternatives, expected/measured costs separately, actual outcomes and approval; no inference from alert count.",
+      "missing": "Request owner review and missing evidence; no ROI, staffing or strategy result claim. No real input support in current aggregate renderer.",
+      "projection": "PERIOD_GAP"
+    }
+  ],
+  "profiles": {
+    "case": {
+      "A": {
+        "required": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C11"
+        ],
+        "conditional": [
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "C05",
+          "C06",
+          "C08"
+        ]
+      },
+      "B": {
+        "required": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C11"
+        ],
+        "conditional": [
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "C05",
+          "C08",
+          "C11",
+          "C06"
+        ]
+      },
+      "C": {
+        "required": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C09",
+          "C11"
+        ],
+        "conditional": [
+          "C10"
+        ],
+        "lead": [
+          "C02",
+          "C04",
+          "C05",
+          "C09"
+        ]
+      }
+    },
+    "daily": {
+      "A": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C10"
+        ],
+        "lead": [
+          "P04",
+          "P03",
+          "P01"
+        ]
+      },
+      "B": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C10"
+        ],
+        "lead": [
+          "P03",
+          "P04",
+          "P01"
+        ]
+      },
+      "C": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "P04",
+          "P03",
+          "P06"
+        ]
+      }
+    },
+    "weekly": {
+      "A": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C10"
+        ],
+        "lead": [
+          "P04",
+          "P07",
+          "P03"
+        ]
+      },
+      "B": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C10"
+        ],
+        "lead": [
+          "P03",
+          "P07",
+          "P05"
+        ]
+      },
+      "C": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "P07",
+          "P04",
+          "P06"
+        ]
+      }
+    },
+    "monthly": {
+      "A": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C10"
+        ],
+        "lead": [
+          "P04",
+          "P07",
+          "P06"
+        ]
+      },
+      "B": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C10"
+        ],
+        "lead": [
+          "P02",
+          "P05",
+          "P04",
+          "P03"
+        ]
+      },
+      "C": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07"
+        ],
+        "conditional": [
+          "P08",
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "P06",
+          "P04",
+          "P07",
+          "P05"
+        ]
+      }
+    },
+    "halfYear": {
+      "A": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08"
+        ],
+        "conditional": [
+          "C10"
+        ],
+        "lead": [
+          "P08",
+          "P06",
+          "P04"
+        ]
+      },
+      "B": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08"
+        ],
+        "conditional": [
+          "C10"
+        ],
+        "lead": [
+          "P08",
+          "P03",
+          "P05"
+        ]
+      },
+      "C": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08"
+        ],
+        "conditional": [
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "P06",
+          "P07",
+          "P04"
+        ]
+      }
+    },
+    "annual": {
+      "A": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08"
+        ],
+        "conditional": [
+          "C10"
+        ],
+        "lead": [
+          "P08",
+          "P04",
+          "P07"
+        ]
+      },
+      "B": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08"
+        ],
+        "conditional": [
+          "C10"
+        ],
+        "lead": [
+          "P08",
+          "P05",
+          "P03"
+        ]
+      },
+      "C": {
+        "required": [
+          "P01",
+          "P02",
+          "P03",
+          "P04",
+          "P05",
+          "P06",
+          "P07",
+          "P08"
+        ],
+        "conditional": [
+          "C09",
+          "C10"
+        ],
+        "lead": [
+          "P06",
+          "P07",
+          "P08"
+        ]
+      }
+    }
+  },
+  "roleViews": {
+    "A": "executive",
+    "B": "customer",
+    "C": "analyst"
+  },
+  "periodActualCapability": "Daily/weekly/monthly/halfYear private lifecycle STRUCTURAL_ONLY; quarterly compatibility retained outside active catalog. Annual rolling fixture only, calendar annual receipt structural support but no private annual adapter. No actual period admission established.",
+  "conditionalRule": "Material notable case invokes full Case investigation requirements; actual C capture gate applies to material Case evidence. Do not automatically send all indicators to providers or collect irrelevant records."
+}

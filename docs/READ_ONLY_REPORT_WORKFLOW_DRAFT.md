@@ -40,3 +40,7 @@ Use evaluation/PERIODIC_PRIVATE_INTAKE_15.md for exact private lifecycle intake.
 
 ## External OSINT enrichment handoff
 PB-IOC-01: use ISOC DP MCP to observe permitted human web lookup results or approved provider integration when allowed. Provider-specific automated/commercial restrictions and disclosure permission must be verified; no blanket free access. Passive existing intelligence only, no target scans, new URL scans, sample transfers or bypass. Actual result provenance or explicit missing coverage required. No action or external report delivery.
+
+
+## Report-led collection worklist (§42)
+Use templates/REPORT_SOURCE_ACQUISITION_42.md and REPORT_SOURCE_MAP_42.json to select current report requirements and explicit gaps before executing existing gates. The static plan CLI has no browser or data access and grants no authority. Scope and identity are prerequisites even if decision-priority content is listed first. Source mappings are historical observations or candidates only. Where the actual period/case evidence cannot be admitted by current canonical renderer, retain the private findings and do not relabel as validated final output. At §42 current PoC-APAC registered but auth/session/control none; no new live records or repeated login; no AIO access. No deployment, scheduling or release authorization.
