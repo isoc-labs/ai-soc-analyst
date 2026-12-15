@@ -269,8 +269,12 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         lines=report_action_lines(l,v,aa[i],lang)
         if i in v['priority_action_ids']:
             # The action identity and instruction are already visible in the lead.
-            para(d,i+' | '+('완료 및 상향 보고' if lang=='KO' else 'Closure and escalation'),lang,10,True,BLUE,3)
-            for line in lines[2:]:para(d,line,lang,10,False,NAVY,3)
+            lead=para(d,i+' | '+('완료 및 상향 보고' if lang=='KO' else 'Closure and escalation'),lang,10,True,BLUE,3)
+            lead.paragraph_format.keep_with_next=True
+            compact=line_cost('\n'.join(lines[2:]),100)<=10
+            for j,line in enumerate(lines[2:]):
+                part=para(d,line,lang,10,False,NAVY,3)
+                part.paragraph_format.keep_with_next=compact and j<len(lines[2:])-1
         else:
             for j,line in enumerate(lines):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
     if style=='A':
@@ -298,8 +302,12 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         head(d,lab['limits'],lang)
         for q in l['coverage']:para(d,f"{q['id']} | {q['status']} | {q['source']}\n{q['filters']} | {q['zone']} | count: {q['result_count']}\n{q['limitations']}",lang,10)
     for eid in v['evidence_ids']:
-        e,data,(w,h)=ev[eid];d.add_page_break();head(d,lab['source']+' '+eid,lang)
-        d.add_picture(io.BytesIO(data),width=Inches(min(6.7,6.8*w/h)));para(d,evidence_text(e),lang,9,False,GRAY)
+        # Natural pagination: keep the heading, original image and start of
+        # metadata together, rather than inserting a potentially blank page.
+        e,data,(w,h)=ev[eid];head(d,lab['source']+' '+eid,lang)
+        d.add_picture(io.BytesIO(data),width=Inches(min(6.7,6.8*w/h)))
+        d.paragraphs[-1].paragraph_format.keep_with_next=True
+        para(d,evidence_text(e),lang,9,False,GRAY)
     d.save(out/f"{s['case_id']}_{aud}_{lang}.docx")
 
 
@@ -323,20 +331,43 @@ def segments(text, limit=720):
     if text:yield text
 
 
-def bounded_segments(text, limit=340, units=10, budget=80):
+def bounded_segments(text, limit=340, units=10, budget=80, measure=line_cost):
     """Preserve exact text while bounding both characters and estimated rows."""
     while text:
         lo,hi=1,min(limit,len(text))
         while lo<hi:
             mid=(lo+hi+1)//2
-            if line_cost(text[:mid],budget)<=units:lo=mid
+            if measure(text[:mid],budget)<=units:lo=mid
             else:hi=mid-1
         cut=lo
-        if line_cost(text[:cut],budget)>units:raise ValueError('Text cannot fit row budget')
+        if measure(text[:cut],budget)>units:raise ValueError('Text cannot fit row budget')
         if cut<len(text):
-            split=max(text.rfind(' ',0,cut),text.rfind('\n',0,cut))+1
+            # Prefer a complete source line; then a word boundary. Preserve
+            # every character, including newline/space separators.
+            split=text.rfind('\n',0,cut)+1
+            if split<cut//2 or not split:split=text.rfind(' ',0,cut)+1
             if split>=cut//2 and split>0:cut=split
         yield text[:cut];text=text[cut:]
+
+
+def wrapped_rows(text,budget=80):
+    """Conservative glyph-width rows, without double-counting paragraph spacing."""
+    return sum(max(1,(sum(2 if unicodedata.east_asian_width(c) in ('W','F') else 1 for c in line)+budget-1)//budget) for line in str(text).split('\n'))
+
+
+def group_layout(blocks):
+    """Lossless continuation pages at 17 pt with explicit vertical budgets."""
+    pages=[];page=[];height=0.0
+    for label,body in blocks:
+        if line_cost(label,95)>2:
+            body=label+'\n'+body;label='Detail / 상세'
+        for n,part in enumerate(bounded_segments(body,limit=680,units=12,budget=80,measure=wrapped_rows)):
+            name=label+(f' ({n+1})' if n else '')
+            h=.52+.32*wrapped_rows(part,80)
+            if page and height+h>4.90:pages.append(page);page=[];height=0.0
+            page.append((name,part,h));height+=h
+    if page:pages.append(page)
+    return pages
 
 
 def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
@@ -355,23 +386,12 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
     def new(t):
         sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,meta(l)+(' | '+label if style!='B' else ''),12,False,GRAY);return sl
     def groups(t,blocks):
-        # Group short related text; long blocks are split into bounded pages.
-        pages=[];page=[];cost=0
-        for label,body in blocks:
-            if line_cost(label,95)>2:
-                body=label+'\n'+body;label='Detail / 상세'
-            for n,part in enumerate(bounded_segments(body)):
-                name=label+(f' ({n+1})' if n else '')
-                units=2+line_cost(part,80)
-                if page and cost+units>14:pages.append(page);page=[];cost=0
-                page.append((name,part,units));cost+=units
-        if page:pages.append(page)
+        pages=group_layout(blocks)
         for j,page in enumerate(pages):
             sl=new(t+(f' ({j+1}/{len(pages)})' if len(pages)>1 else ''));y=1.6
-            for label,body,units in page:
-                h=units*.33
+            for label,body,h in page:
                 txt(sl,.8,y,11.65,.36,label,16,True,BLUE)
-                txt(sl,.8,y+.37,11.65,h-.34,body,17);y+=h
+                txt(sl,.8,y+.37,11.65,h-.42,body,17);y+=h
     summary='\n'.join(v['claim_text'][i] for i in v['summary_claim_ids'])
     decision=v['decision_request']
     # The decision must appear on the first slide; reject excessive text, never silently move it.

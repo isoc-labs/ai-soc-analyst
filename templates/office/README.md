@@ -38,3 +38,7 @@ Pass `--style A`, `--style B` (default), or `--style C` to the existing evidence
 
 ## Role-matched report catalog (§39)
 Use the existing evidence-aware CLI with `--catalog` instead of `--style` to generate twelve editable outputs: A executive, B customer/security-management, C analyst × KO/EN × DOCX/PPTX. The matched filename includes the audience, and C PPT links by filename to its companion Word source register. All selected evidence is original supplied bytes; no newly acquired evidence. The default historical six-file mode and explicit --style are preserved; --catalog and --style cannot be combined. Test: `python -m unittest -v test_reader_catalog`. Neutral structural test only; corporate Case rendering and independent acceptance pending. See evaluation/WP4_ROLE_CATALOG_RENDER_REVIEW_39.md.
+
+
+## Case layout qualification (§41)
+Existing --catalog CLI rendered with official private master and logo on the synthetic long-layout fixture. Word evidence flows naturally with image/metadata keep-next; short closure blocks kept together. PPT continuation uses lossless bounded groups with explicit vertical budget; no source text truncation. Regression: `python -m unittest -v test_case_layout_flow`. See evaluation/WP4_CASE_CORPORATE_LAYOUT_REVIEW_41.md. Representative corporate rendering is not actual report or independent design approval.
