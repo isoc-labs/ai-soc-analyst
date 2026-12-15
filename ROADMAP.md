@@ -1,5 +1,19 @@
 # Active roadmap — AI-SOC Analyst Report
 See PROJECT_PLAN.md. Original analyst/ records historical. Issue #1 is active.
+
+## Current Report First execution — 2026-12-15, checkpoint §69
+This status and priority ordering follows the controlling first section of PROJECT_PLAN.md; the historical phase table and checkpoints below retain their original tracking meanings. ACTIVE Issue #1 is the exact execution pointer.
+
+| Priority / work unit | Current verified progress | Remaining outcome |
+|---|---|---|
+| P1 / WP4 | 18 logical configurations; 72 corporate synthetic Office renders; common A/B/C and cadence modules | Actual-source content, reader feedback and independent design acceptance; no new template families |
+| P2 / WP5–8 | Canonical source map, partial actual Case reports, fixed-date monthly PoC queue receipt and canonical corporate B reports; proposed review routing from representative Case titles added to queue projection | Actual period membership, complete Alert inventory, lifecycle, source/effect/authorization evidence and decision-ready content across cadences |
+| P3 / WP9 | Evidence rules, development datasets, structural independent-review intake and paired scoring | Independent adjudication, qualified heldout cases, actual cross-model and reader assessment; no release approval |
+
+Execution order: close and verify pending CI; use already acquired authorized evidence for material report-content improvements before more formatting or generic prompt edits. Attempt bounded normal PoC recovery only on current availability; repeated date-control/navigation failures are dependencies, not reasons to repeat the same investigation indefinitely. When blocked, qualify existing external source evidence and arrange independent reader/analyst evaluation; do not expand bulk datasets without a specific report/evidence gap. Maintain the same three report styles, read-only PoC scope and privacy/evidence gates.
+
+§69 candidate: recompute visible blank Verdict cells, reconcile per-severity title-cue partitions to the unique queue IDs, sort proposed investigation work by Critical/High platform labels and give bounded role/evidence checks in B/C. One group per representative title is not incident or Alert classification; mixed/unrecognized titles stay unmapped, and additional-Alert title suffixes are not counts. Actual retained receipt projected into a private ID-level proposed worklist and four B KO/EN Office review outputs. Period-intake tests 10/10 PASS on the candidate; source-function and private projection digests matched across environments. Actual effect, incident outcome, period-wide metrics and independent verdict/reader approval remain unverified. No private records or corporate binaries in Git. CI/merge and precise resume pointer are tracked in Issue #1.
+
 | Phase | State | Remaining outcome |
 |---|---|---|
 | P0 | PARTIAL | Original migration verified; canonical adoption and CI verification pending |

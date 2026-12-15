@@ -147,7 +147,10 @@ class QueueSnapshotTests(unittest.TestCase):
         return load_open_queue_snapshot(self.src,self.save(p),self.tenant)
     def test_scope_and_projection(self):
         d=self.check()
-        self.assertEqual(d['metrics'],{'observed_open_queue':2,'severity':{'Critical':1,'High':0,'Medium':0,'Low':1}})
+        self.assertEqual(d['metrics']['observed_open_queue'],2)
+        self.assertEqual(d['metrics']['severity'],{'Critical':1,'High':0,'Medium':0,'Low':1})
+        self.assertEqual(d['metrics']['blank_verdict_count'],2)
+        self.assertEqual(d['metrics']['review_groups']['unmapped'],d['metrics']['severity'])
         self.assertEqual(d['coverage'],'PARTIAL');self.assertFalse(d['case_inventory_verified'])
         for lang in ('KO','EN'):
             c=queue_snapshot_content(d,lang);self.assertEqual(c['values'],[1,0,0,1]);self.assertEqual(c['sla_rows'],[])
@@ -167,6 +170,7 @@ class QueueSnapshotTests(unittest.TestCase):
             lambda p:p.update(conflicts=1),
             lambda p:p.update(overlap=True),
             lambda p:p.update(blank_verdict=3),
+            lambda p:p.update(blank_verdict=1),
             lambda p:p['rows'][1].__setitem__(1,'OTHER'),
             lambda p:p['rows'][1].__setitem__(2,'1001'),
             lambda p:p['rows'][1].__setitem__(6,'Unknown'),
@@ -180,6 +184,23 @@ class QueueSnapshotTests(unittest.TestCase):
             with self.subTest(i=i),self.assertRaises(ValueError):self.check(q)
         self.save(self.pkg)
         with self.assertRaises(ValueError):load_open_queue_snapshot(self.src,'0'*64,self.tenant)
+    def test_review_routing_title_cues(self):
+        from period_intake import queue_review_family
+        for title,expected in (
+            ('Credential Dump and 4 others','credential'),('Process Creation','endpoint'),
+            ('DNS Tunneling','dns'),('Exploit Anomaly','exploit'),
+            ('Exfiltration Over Web Service','transfer'),('Credential Dump and Malware','unmapped'),
+            ('Unrecognized title','unmapped'),('','unmapped')):
+            with self.subTest(title=title):self.assertEqual(queue_review_family(title),expected)
+        q=copy.deepcopy(self.pkg);q['rows'][0][3]='Credential Dump and 400 others';q['rows'][1][3]='DNS Tunneling';q['rows'][1][4]='Platform label';q['blank_verdict']=1
+        d=self.check(q)
+        for lang in ('KO','EN'):
+            c=queue_snapshot_content(d,lang)
+            self.assertEqual([(r[1],r[2]) for r in c['review_rows']],[(1,1),(1,0)])
+            self.assertIn('1/2',c['summary']);self.assertNotIn('400',str(c['review_rows']))
+        d['metrics']['review_groups']['credential']['High']=1
+        with self.assertRaises(ValueError):queue_snapshot_content(d,'EN')
+
     def test_cli_all_styles(self):
         digest=self.save(self.pkg);master=Presentation();master.slide_width=Inches(13.333);master.slide_height=Inches(7.5);next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
         tpl=self.root/'master.pptx';master.save(tpl);logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
@@ -206,6 +227,8 @@ class QueueSnapshotTests(unittest.TestCase):
                 self.assertIn('부분 검증' if '_KO.' in f.name else 'PARTIAL',txt)
                 self.assertIn('내부 검토' if '_KO.' in f.name else 'INTERNAL REVIEW',txt)
                 self.assertIn('PoC',txt)
+                self.assertIn('2/2',txt)
+                if style!='A':self.assertIn('조사 업무 배정안' if '_KO.' in f.name else 'Proposed review routing',txt)
                 self.assertNotIn('Opening open',txt);self.assertNotIn('Close transitions',txt)
         bad=self.root/'bad'
         proc=subprocess.run([*base,str(bad),*opts,'--intake-sha256',digest],capture_output=True)
