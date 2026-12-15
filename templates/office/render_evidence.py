@@ -157,6 +157,9 @@ def scope_line(l,lang):
         if lang=='KO':return f"실험 로그 {i['source_rows']}행 / 고유 이벤트 {i['unique_events']}건 / 중복 {i['duplicate_rows']}행 | Alert 자료 없음"
         return f"Lab export {i['source_rows']} rows / {i['unique_events']} unique events / {i['duplicate_rows']} duplicates | No alert inventory"
     if s.get('inventory_basis')=='PUBLISHED_EXPORT':
+        if not accessible+unavailable:
+            return ('공개 로그 자료 / Alert 목록 미제공 | 실제 전체 수 미확인' if lang=='KO' else
+                    'Published event export / no Alert inventory supplied | actual total unknown')
         if lang=='KO':return f'배포본 Alert {accessible+unavailable}/{expected} (접근 {accessible}, 불가 {unavailable}) | 실제 전체 미확인 | 대응 미실행'
         return f'Export alerts {accessible+unavailable}/{expected} ({accessible} accessible, {unavailable} unavailable) | real total unknown | response not executed'
     if s.get('inventory_basis')=='PARTIAL_INVENTORY':
@@ -300,7 +303,7 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
     dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
     widths=([2.8,1.2,1.35,1.32] if s.get('event_profile')=='O365_FILE_ACTIVITY' else
             [1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82])
-    if s.get('inventory_basis')=='PARTIAL_INVENTORY' and not (s['accessible_alert_ids']+s['unavailable_alert_ids']):
+    if s.get('inventory_basis') in ('PARTIAL_INVENTORY','PUBLISHED_EXPORT') and not (s['accessible_alert_ids']+s['unavailable_alert_ids']):
         para(d,'개별 Alert ID 미확보. 실제 전체 수 미확인. 개별 판정 없음.' if lang=='KO' else
              'No individual Alert IDs acquired. Actual total unknown. No individual dispositions.',lang,10)
     else:
