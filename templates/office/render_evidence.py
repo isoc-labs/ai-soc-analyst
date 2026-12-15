@@ -98,7 +98,7 @@ def prepare(l, root):
             for aud in ('customer','analyst','executive'):
                 if not set(ids)<=set(l['views'][lang][aud]['summary_claim_ids']):raise ValueError('Headline unsupported by selected summary')
     # Fixed first-page fields must fit; reject rather than silently omit or clip.
-    if line_cost(meta(l),100)>3: raise ValueError('Case header too long')
+    if any(line_cost(reader_meta(l,lang),100)>3 for lang in ('KO','EN')): raise ValueError('Case header too long')
     if line_cost(scope_context(l),120)>2: raise ValueError('Case scope context too long')
     for lang in ('KO','EN'):
         for aud in ('customer','analyst','executive'):
@@ -121,6 +121,18 @@ def title(l,lang):
 
 def evidence_text(e):
     return f"{e['id']} | {e['caption']} | {e['verification']}\n{e['source']} | {e['captured_at']}\nSHA-256: {e['local_sha256']}"
+
+
+def reader_meta(l,lang):
+    """Localize presentation only; source fields and canonical decision codes stay unchanged."""
+    if lang!='KO':return meta(l)
+    s=l['scope']; d=next(x for x in l['decisions'] if x['scope_type']=='CASE')
+    kind={'LIVE':'실운영','DEMO':'데모','REPLAY':'재생','UNKNOWN':'미확인','SYNTHETIC':'합성'}[s['data_kind']]
+    scope={'PARTIAL':'부분 조사','COMPLETE':'조사 완료'}[s['status']]
+    verdict={'TP':'정탐','BP':'정상 행위','FP':'오탐','INCONCLUSIVE':'판정 미확정'}[d['verdict']]
+    effect={'NOT_APPLICABLE':'결과 해당 없음','ATTEMPT_OBSERVED':'시도 관측','BLOCKED_OBSERVED':'차단 관측','SUCCESS_CONFIRMED':'성공 확인','UNKNOWN':'결과 미확인'}[d['outcome']]
+    confidence={'HIGH':'높음','MEDIUM':'중간','LOW':'낮음','UNKNOWN':'미확인'}[d['confidence']]
+    return f"{s['case_id']} | 자료: {kind} · {scope} | {verdict} · {effect} · 확신도 {confidence}"
 
 
 def scope_context(l):
@@ -268,8 +280,8 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
     v=l['views'][lang][aud]; lab=LABELS[lang]; s=l['scope']; d=Document(); sec=d.sections[0]
     sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.left_margin=sec.right_margin=Inches(.80);sec.top_margin=sec.bottom_margin=Inches(.80)
     p=sec.header.paragraphs[0];p.add_run().add_picture(io.BytesIO(logo),width=Inches(1.65));p.alignment=WD_ALIGN_PARAGRAPH.RIGHT
-    f=sec.footer.paragraphs[0];run(f,s['case_id']+' | '+s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING | ',lang,8,False,GRAY);field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');f._p.append(field)
-    para(d,lab[aud]+(' | '+label if style!='B' else ''),lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,meta(l),lang,10,True,GRAY)
+    f=sec.footer.paragraphs[0];footer=({'PARTIAL':'부분 조사','COMPLETE':'조사 완료'}[s['status']]+' | 대응 권고·미실행 | 사람 검토 전' if lang=='KO' else s['status']+' | RECOMMENDED_NOT_EXECUTED | HUMAN REVIEW PENDING');run(f,s['case_id']+' | '+footer+' | ',lang,8,False,GRAY);field=DX('w:fldSimple');field.set(qn('w:instr'),'PAGE');f._p.append(field)
+    para(d,lab[aud]+(' | '+label if style!='B' else ''),lang,12,True,BLUE);para(d,title(l,lang),lang,23,True);para(d,reader_meta(l,lang),lang,10,True,GRAY)
     para(d,scope_context(l)+(f" | score {s['score']}" if s.get('score') is not None else ''),lang,10,False,GRAY,3)
     para(d,scope_line(l,lang),lang,10,False,GRAY,8)
     head(d,reader_heading(style,lang),lang)
@@ -433,7 +445,7 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
             para_obj=f.paragraphs[0] if j==0 else f.add_paragraph();para_obj.space_before=P(0);para_obj.space_after=P(0);para_obj.line_spacing=P(size*1.25);r=para_obj.add_run();r.text=line;r.font.name=font(lang);r.font.size=P(size);r.font.bold=bold;r.font.color.rgb=C.from_string(color)
             ea=OxmlElement('a:ea');ea.set('typeface',font(lang));r._r.get_or_add_rPr().append(ea)
     def new(t):
-        sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,meta(l)+(' | '+label if style!='B' else ''),12,False,GRAY);return sl
+        sl=p.slides.add_slide(layout);txt(sl,.75,.35,11.9,.65,t,27,True);txt(sl,.75,1.03,11.8,.5,reader_meta(l,lang)+(' | '+label if style!='B' else ''),12,False,GRAY);return sl
     def groups(t,blocks):
         pages=group_layout(blocks)
         for j,page in enumerate(pages):
