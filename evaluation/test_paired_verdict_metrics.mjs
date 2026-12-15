@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {pairedVerdictMetrics as score} from "./paired_verdict_metrics.mjs";
+const h=n=>n.toString(16).padStart(64,"0");
+const fixture=()=>{
+ const verdicts=["TP","BP","FP","INCONCLUSIVE"];
+ const gold=verdicts.map((verdict,i)=>({id:"fictional-"+i,evaluator_text:JSON.stringify({id:"fictional-"+i,verdict,adjudication_ref:"fictional"})}));
+ const entries=gold.map((g,i)=>({id:g.id,source_id:"fictional",source_family:"fictional",source_revision:"v1",scenario_group:"group-"+i,leakage_group:"group-"+i,split:"heldout",data_kind:"SYNTHETIC",adjudication:"HUMAN_INDEPENDENT",admission:"ADMITTED",group_status:"VERIFIED",observable_sha256:h(i+1),evaluator_sha256:createHash("sha256").update(g.evaluator_text).digest("hex"),observable_fields:["log_corpus"]}));
+ const predictions=verdicts.map((verdict,i)=>({id:entries[i].id,observable_sha256:entries[i].observable_sha256,verdict,report_sha256:h(i+10),result_ref:"fictional"}));
+ return {mode:"SYNTHETIC_TEST",manifest:{version:"0.1",entries},gold,baseline:{run_id:"a",model_revision:"model",method_revision:"v1",predictions:structuredClone(predictions)},candidate:{run_id:"b",model_revision:"model",method_revision:"v2",predictions:structuredClone(predictions)}};
+};
+let n=0;
+const good=(edit,check)=>{const f=fixture();edit(f);check(score(f));n++};
+const bad=edit=>{const f=fixture();edit(f);assert.throws(()=>score(f));n++};
+good(()=>{},r=>{assert.equal(r.candidate.macro_f1_known_gold,1);assert.equal(r.macro_f1_delta,0);assert.equal(r.release_eligible,false)});
+good(f=>{f.candidate.predictions[0].verdict="INCONCLUSIVE"},r=>{assert.equal(r.candidate.macro_f1_known_gold,2/3);assert.equal(r.candidate.known_gold_decisive_coverage,2/3);assert.equal(r.candidate.per_class.TP.fn,1)});
+good(f=>{Object.assign(f.candidate.predictions[1],{verdict:"NO_RESULT",report_sha256:null,failure_ref:"fictional"})},r=>{assert.equal(r.candidate.no_result_rate,.25);assert.equal(r.candidate.result_coverage,.75);assert.equal(r.candidate.per_class.BP.fn,1)});
+good(f=>{f.candidate.predictions[3].verdict="TP"},r=>{assert.equal(r.candidate.inconclusive_gold_decisive_rate,1);assert.equal(r.candidate.macro_f1_known_gold,1)});
+good(f=>{f.candidate.predictions[0].verdict="BP"},r=>{assert.equal(r.candidate.per_class.BP.fp,1);assert.equal(r.candidate.per_class.BP.f1,2/3)});
+good(f=>{f.manifest.entries.pop();f.gold.pop();f.baseline.predictions.pop();f.candidate.predictions.pop()},r=>assert.equal(r.candidate.inconclusive_gold_abstention_rate,null));
+good(f=>{for(const a of [f.manifest.entries,f.gold,f.baseline.predictions,f.candidate.predictions])a.splice(2,1)},r=>{assert.equal(r.candidate.macro_f1_known_gold,null);assert.equal(r.macro_f1_delta,null)});
+good(f=>{f.candidate.predictions.reverse()},r=>assert.equal(r.candidate.macro_f1_known_gold,1));
+bad(f=>f.candidate.predictions.pop());bad(f=>f.candidate.predictions[0]=f.candidate.predictions[1]);bad(f=>f.candidate.predictions[0].id="extra");
+bad(f=>f.gold[0].evaluator_text+=" ");bad(f=>f.gold[0]=f.gold[1]);bad(f=>f.candidate.predictions[0].observable_sha256=h(99));bad(f=>f.candidate.predictions[0].verdict="BENIGN");bad(f=>f.candidate.predictions[0].report_sha256=null);bad(f=>f.candidate.predictions[0].verdict="NO_RESULT");
+bad(f=>f.manifest.entries[0].adjudication="AUTHOR_ONLY");bad(f=>f.manifest.entries[0].admission="PENDING");bad(f=>f.manifest.entries[0].split="quarantine");bad(f=>{const e=structuredClone(f.manifest.entries[0]);e.id="dev";e.split="development";f.manifest.entries.push(e)});
+
+bad(f=>f.mode="INDEPENDENT_RECEIPTS");bad(f=>f.baseline.run_id=f.candidate.run_id);bad(f=>f.candidate.method_revision="");
+good(f=>{for(const p of f.candidate.predictions)p.verdict="INCONCLUSIVE"},r=>{assert.equal(r.candidate.macro_f1_known_gold,0);assert.equal(r.candidate.abstention_rate,1);assert.equal(r.candidate.per_class.TP.precision,null);assert.equal(r.candidate.inconclusive_gold_abstention_rate,1)});
+bad(f=>{for(const e of f.manifest.entries)e.split="quarantine"});
+console.log("paired metrics: "+n+"/"+n+" expected outcomes; fictional arithmetic only");
