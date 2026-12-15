@@ -58,7 +58,48 @@ function validateLedger(l){
   req([...de.values()].every(d=>d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN"),"export-only unsupported decision");
  }
 
- if(s.inventory_basis==="LAB_EVENT_EXPORT"){
+ if(s.inventory_basis==="LAB_EVENT_EXPORT"&&s.event_profile==="O365_FILE_ACTIVITY"){
+  const ops=["FileAccessed","FileDownloaded","FileSyncDownloadedFull","MIXED"];
+  const count=x=>Number.isSafeInteger(x)&&x>=0;
+  const digest=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+  const keys=(o,k)=>o&&typeof o==="object"&&Object.keys(o).sort().join("|")===[...k].sort().join("|");
+  const inv=s.event_inventory, fields=["source_rows","id_groups","conflicting_groups","exact_duplicate_rows","actor_conflict_groups"];
+  req(keys(inv,fields)&&Object.values(inv).every(count)&&inv.source_rows>0,"O365 inventory");
+  req(ev.size===0&&de.size===1&&[...de.values()].every(d=>d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN"),"O365 export outcome");
+  const groups=[...ob.values()].filter(o=>o.field==="O365_ID_GROUP"),summaries=[...ob.values()].filter(o=>o.field==="O365_GROUP_SUMMARY");
+  req(groups.length===inv.id_groups&&summaries.length===1&&ob.size===groups.length+1,"O365 observation inventory");
+  uniq(groups.map(o=>o.record_id),"O365 group identities");
+  const lines=new Set(),digests=new Set(),coverage=new Set(),entities=new Set();
+  const totals=Object.fromEntries(ops.map(k=>[k,{rows:0,id_groups:0,conflicting_groups:0}]));
+  let exact=0,conflicts=0,actors=0;
+  for(const o of groups){
+   const v=o.value;
+   req(o.source_type==="EMBEDDED"&&o.original_time===null&&o.display_time===null&&o.capture_time===null&&o.evidence_id===null,"O365 source provenance");
+   req(keys(v,["source_sha256","operation_consensus","variants","conflict"])&&digest(v.source_sha256)&&Array.isArray(v.variants)&&v.variants.length>0,"O365 group schema");
+   digests.add(v.source_sha256);coverage.add(o.coverage_id);entities.add(o.entity_id);
+   const payloads=new Set(),op=new Set(),actor=new Set(),seenPayloads=new Map();
+   for(const x of v.variants){
+    req(keys(x,["line","payload_sha256","operation","creation_time_raw","actor_alias","object_alias","client_alias"]),"O365 variant fields");
+    req(count(x.line)&&x.line>=1&&x.line<=inv.source_rows&&!lines.has(x.line)&&digest(x.payload_sha256),"O365 source row identity");
+    req(ops.slice(0,3).includes(x.operation)&&typeof x.creation_time_raw==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(x.creation_time_raw)&&Number.isFinite(Date.parse(x.creation_time_raw+"Z")),"O365 operation/raw clock");
+    req(/^ACTOR-\d+$/.test(x.actor_alias)&&/^OBJECT-\d+$/.test(x.object_alias)&&(x.client_alias===null||/^CLIENT-\d+$/.test(x.client_alias)),"O365 aliases");
+    const projection=JSON.stringify([x.operation,x.creation_time_raw,x.actor_alias,x.object_alias,x.client_alias]);
+    req(!seenPayloads.has(x.payload_sha256)||seenPayloads.get(x.payload_sha256)===projection,"O365 same payload inconsistent projection");
+    seenPayloads.set(x.payload_sha256,projection);lines.add(x.line);payloads.add(x.payload_sha256);op.add(x.operation);actor.add(x.actor_alias);
+   }
+   const consensus=op.size===1?[...op][0]:"MIXED", conflict=payloads.size>1;
+   req(v.operation_consensus===consensus&&v.conflict===conflict,"O365 conflict/operation mismatch");
+   exact+=v.variants.length-payloads.size;conflicts+=Number(conflict);actors+=Number(actor.size>1);
+   totals[consensus].rows+=v.variants.length;totals[consensus].id_groups++;totals[consensus].conflicting_groups+=Number(conflict);
+  }
+  req(lines.size===inv.source_rows&&digests.size===1&&coverage.size===1&&entities.size===1&&exact===inv.exact_duplicate_rows&&conflicts===inv.conflicting_groups&&actors===inv.actor_conflict_groups,"O365 source accounting");
+  const sum=summaries[0],v=sum.value;
+  req(sum.source_type==="ANALYST_OBSERVATION"&&sum.original_time===null&&sum.display_time===null&&sum.capture_time===null&&sum.evidence_id===null&&coverage.has(sum.coverage_id)&&entities.has(sum.entity_id)&&co.get(sum.coverage_id).result_count===inv.source_rows,"O365 summary provenance");
+  refs(sum.derived_from,ob,"O365 summary lineage");
+  req(sum.derived_from.length===groups.length&&groups.every(o=>sum.derived_from.includes(o.id)),"O365 summary membership");
+  req(keys(v,["inventory","operations"])&&keys(v.inventory,fields)&&fields.every(k=>v.inventory[k]===inv[k])&&keys(v.operations,ops)&&ops.every(k=>keys(v.operations[k],["rows","id_groups","conflicting_groups"])&&Object.keys(totals[k]).every(f=>v.operations[k][f]===totals[k][f])),"O365 summary counts");
+ }else if(s.inventory_basis==="LAB_EVENT_EXPORT"){
+  req(s.event_profile===undefined,"Unknown lab event profile");
   const inventory=s.event_inventory;
   req(inventory&&Object.keys(inventory).sort().join(",")==="duplicate_rows,source_rows,unique_events","event inventory fields");
   const count=x=>Number.isSafeInteger(x)&&x>=0;
