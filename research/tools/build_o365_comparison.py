@@ -103,8 +103,16 @@ def build(path, snapshot, digest=DIGEST, size=SIZE):
     claim('C-GAP','UNKNOWN',loc('External disclosure, actual actor and authorization remain unverified. No Alert inventory supplied.',
         '외부 유출, 실제 행위자와 업무 승인 여부는 미확인입니다. Alert 목록은 제공되지 않았습니다.'),
         ['Independent scoped activity and session audit','Actual destination/recipient, transfer and authorization evidence'])
-    claim('C-RESULT','OBSERVED',loc('All source rows omit ResultStatus and recipient field. Missing fields do not establish success or failure.',
-        '모든 원본 행에 ResultStatus 및 수신 대상 필드가 없습니다. 공란만으로 성공·실패를 판정하지 않습니다.'))
+    claim('C-RESULT','OBSERVED',loc('All source rows omit ResultStatus and TargetUserOrGroupName. Missing fields do not establish success or failure.',
+        '모든 원본 행에 ResultStatus 및 TargetUserOrGroupName 필드가 없습니다. 공란만으로 성공·실패를 판정하지 않습니다.'))
+    claim('C-COMPARE','UNKNOWN',loc(
+        'No comparable prior update supplied. Change in activity, risk or response status cannot be assessed.',
+        '비교 가능한 이전 보고가 제공되지 않았습니다. 행위량·위험·대응 상태의 변화는 판단할 수 없습니다.'),
+        ['Prior report or source receipt with matching scope and clock'])
+    claim('C-ALTERNATIVES','UNKNOWN',loc(
+        'Alternatives: approved access/download/sync or unauthorized transfer; source identity conflict can mislead attribution. Verify session, destination, recipient and business approval. Neither hypothesis is established.',
+        '대안 가설: 승인된 접근·다운로드·동기화 또는 비인가 전송. 원본 식별정보 충돌은 행위자 귀속을 왜곡할 수 있습니다. 세션·목적지·수신자·업무 승인을 검증해야 하며 어느 가설도 확정되지 않았습니다.'),
+        ['Authenticated actor/session and reconciled source variants','Independent destination/recipient and transfer result','Approved business activity or change record'])
     l['decisions'].append({'id':'D-CASE','scope_type':'CASE','scope_id':cid,'entity_id':'EXPORT',
         'verdict':'INCONCLUSIVE','outcome':'UNKNOWN','confidence':'LOW','claim_ids':list(texts),
         'rationale':texts['C-GAP']['EN'],'local_effect_decision_ids':[]})
