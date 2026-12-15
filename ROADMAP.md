@@ -1,16 +1,18 @@
 # Active roadmap — AI-SOC Analyst Report
 See PROJECT_PLAN.md. Original analyst/ records historical. Issue #1 is active.
 
-## Current Report First execution — 2026-12-15, checkpoint §69
-This status and priority ordering follows the controlling first section of PROJECT_PLAN.md; the historical phase table and checkpoints below retain their original tracking meanings. ACTIVE Issue #1 is the exact execution pointer.
+## Current execution — Report First / analyst capability alignment (§92, 2026-12-16)
+Preserve PROJECT_PLAN.md P1/P2/P3 deliverables and the new product alignment section. Existing 18 configurations/72 historical technical renders, PoC V3 and GWS review packages are baselines, not accepted releases. No more detached corpus acquisition or retrieval-score optimization.
 
-| Priority / work unit | Current verified progress | Remaining outcome |
+| Execution order | Deliverable | Current / completion evidence |
 |---|---|---|
-| P1 / WP4 | 18 logical configurations; 72 corporate synthetic Office renders; common A/B/C and cadence modules | Actual-source content, reader feedback and independent design acceptance; no new template families |
-| P2 / WP5–8 | Canonical source map, partial actual Case reports, fixed-date monthly PoC queue receipt and canonical corporate B reports; proposed review routing from representative Case titles added to queue projection | Actual period membership, complete Alert inventory, lifecycle, source/effect/authorization evidence and decision-ready content across cadences |
-| P3 / WP9 | Evidence rules, development datasets, structural independent-review intake and paired scoring | Independent adjudication, qualified heldout cases, actual cross-model and reader assessment; no release approval |
+| R1 Professional reasoning | Source-backed investigation, evidence and decision methods | Reuse prior professional-report corpus; each rule must solve a report gap and link to actual applied example |
+| R2 Reusable analyst Skill | One entry point routing existing prompts, evidence playbooks, examples and QA | Integrate in `skills/soc-analyst-report/SKILL.md`; verify referenced current files and author walkthroughs, no authority grants |
+| R3 Decision-ready reports | B default; A/C views, KO/EN and six cadences | Preserve existing renderer/catalog; test material findings, impact, recommended owners, escalation, closure, and language parity with actual sources |
+| R4 Stellar application | Read-only PoC-APAC Case/Alert/period investigation | Resume only on verified normal access; preserve incomplete inventory/effect and evidence limits; don't hold unrelated work |
+| R5 Quality validation | Independent Case adjudication and reader evaluation | Existing evidence/accounting gates unchanged, qualified heldout and real reviewer still required; no model score inferred |
 
-Execution order: close and verify pending CI; use already acquired authorized evidence for material report-content improvements before more formatting or generic prompt edits. Attempt bounded normal PoC recovery only on current availability; repeated date-control/navigation failures are dependencies, not reasons to repeat the same investigation indefinitely. When blocked, qualify existing external source evidence and arrange independent reader/analyst evaluation; do not expand bulk datasets without a specific report/evidence gap. Maintain the same three report styles, read-only PoC scope and privacy/evidence gates.
+Execution allocation guidance 30/25/20/15/10 percent respectively, not completion percentages. Every research batch must identify a material reader decision, evidence requirement, reusable rule, application and verification. New source samples only for a specific unsolved reporting need. Existing timestamp retrieval experiments are supplementary development records, not the next product feature. No new detection engine, benchmarking framework, RAG/fine-tuning rollout, template families or production access. Prior historical tables below are retained as evidence, not current priority. Exact resume pointer is ACTIVE Issue #1.
 
 §69 candidate: recompute visible blank Verdict cells, reconcile per-severity title-cue partitions to the unique queue IDs, sort proposed investigation work by Critical/High platform labels and give bounded role/evidence checks in B/C. One group per representative title is not incident or Alert classification; mixed/unrecognized titles stay unmapped, and additional-Alert title suffixes are not counts. Actual retained receipt projected into a private ID-level proposed worklist and four B KO/EN Office review outputs. Period-intake tests 10/10 PASS on the candidate; source-function and private projection digests matched across environments. Actual effect, incident outcome, period-wide metrics and independent verdict/reader approval remain unverified. No private records or corporate binaries in Git. CI/merge and precise resume pointer are tracked in Issue #1.
 
