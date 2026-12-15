@@ -23,6 +23,9 @@ def report_action_lines(l,v,a,lang):
 
 
 def report_rows(l,v,style="B"):
+    if l['scope'].get('event_profile')=='O365_FILE_ACTIVITY':
+        totals=next(o['value']['operations'] for o in l['observations'] if o['field']=='O365_GROUP_SUMMARY')
+        return [[op,str(x['id_groups']),str(x['conflicting_groups']),str(x['rows'])] for op,x in totals.items() if x['rows']]
     if l['scope'].get('inventory_basis')=='LAB_EVENT_EXPORT':
         ob=idx(l['observations'])
         return [[d['scope_id'],str(ob[d['api_result_summary_id']]['value']['unique_events']),ob[d['api_result_summary_id']]['value']['api_result'],d['verdict']+' / '+d['outcome']+' / '+d['confidence']] for d in l['decisions'] if d['scope_type']=='ENTITY_ACTION']
@@ -33,6 +36,9 @@ def report_rows(l,v,style="B"):
 
 
 def decision_table_labels(l,lang,lab):
+    if l['scope'].get('event_profile')=='O365_FILE_ACTIVITY':
+        return ('원본 행위 집계' if lang=='KO' else 'Source operation groups',
+                ['Operation','ID 그룹' if lang=='KO' else 'ID groups','충돌 그룹' if lang=='KO' else 'Conflicts','원본 행' if lang=='KO' else 'Rows'])
     if l['scope'].get('inventory_basis')=='LAB_EVENT_EXPORT':
         return ('API 결과 집단' if lang=='KO' else 'API result cohorts', ['ID','이벤트' if lang=='KO' else 'Events','API 결과' if lang=='KO' else 'API result',lab['decision']])
     return lab['alerts'],['ID',lab['score'],lab['platform'],lab['decision']]
@@ -130,6 +136,10 @@ def scope_line(l,lang):
     """Accounted includes explicitly inaccessible alerts; it does not mean investigated."""
     s=l['scope']; accessible=len(s['accessible_alert_ids']); unavailable=len(s['unavailable_alert_ids'])
     expected=s.get('expected_total')
+    if s.get('event_profile')=='O365_FILE_ACTIVITY':
+        i=s['event_inventory']
+        if lang=='KO':return f"개발 자료 {i['source_rows']}행 / ID 그룹 {i['id_groups']}개 / 충돌 {i['conflicting_groups']}개 | Alert 자료 없음"
+        return f"Dev export {i['source_rows']} rows / {i['id_groups']} ID groups / {i['conflicting_groups']} conflicts | No alert inventory"
     if s.get('inventory_basis')=='LAB_EVENT_EXPORT':
         i=s['event_inventory']
         if lang=='KO':return f"실험 로그 {i['source_rows']}행 / 고유 이벤트 {i['unique_events']}건 / 중복 {i['duplicate_rows']}행 | Alert 자료 없음"
@@ -257,7 +267,8 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
     for i in v['priority_action_ids']:
         a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
     dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
-    widths=[1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82]
+    widths=([2.8,1.2,1.35,1.32] if s.get('event_profile')=='O365_FILE_ACTIVITY' else
+            [1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82])
     editorial_table(d,dh,report_rows(l,v,style),lang,widths)
     others=[i for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if others:head(d,lab['observed'],lang)
@@ -296,9 +307,21 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         if l.get('scope_contract')=='1.0' or style=='C':
             for dec in l['decisions']:
                 para(d,f"{dec['id']} | {dec['scope_type']} / {dec['scope_id']} / {dec['entity_id']} | {dec['verdict']} / {dec['outcome']} / {dec['confidence']}\nClaims: {', '.join(dec['claim_ids'])} | Effect: {dec.get('effect_claim_id','—')} | Operation: {dec.get('operation_id','—')}\n{dec['rationale']}",lang,9)
-        compact=s.get('inventory_basis')=='LAB_EVENT_EXPORT' and lab_register(d,l,lang)
+        o365=s.get('event_profile')=='O365_FILE_ACTIVITY'
+        if o365:
+            head(d,'원본 변형 원장' if lang=='KO' else 'Source variant register',lang)
+            groups=[o for o in l['observations'] if o['field']=='O365_ID_GROUP']
+            para(d,'SHA-256: '+groups[0]['value']['source_sha256'],lang,9,False,GRAY)
+            para(d,('동일 ID 변형을 모두 보존. 원본 시간 문자열, 시간대 미확인. 별칭은 해당 배포본 한정.' if lang=='KO' else
+                    'All ID variants retained. Raw time strings, zone unverified. Aliases local to this export.'),lang,9)
+            records=[]
+            for o in groups:
+                for variant in o['value']['variants']:
+                    records.append([o['id']+' / '+str(variant['line']),variant['operation'],variant['creation_time_raw'],variant['actor_alias']+' / '+variant['object_alias']+' / '+str(variant['client_alias']),variant['payload_sha256']])
+            editorial_table(d,['Obs. / line','Operation','Raw time','Actor / object / client','Payload SHA-256'],records,lang,[1.0,1.3,1.15,1.22,2.0],size=8.5)
+        compact=not o365 and s.get('inventory_basis')=='LAB_EVENT_EXPORT' and lab_register(d,l,lang)
         for o in l['observations']:
-            if compact and o['field']=='CLOUDTRAIL_DELETEGROUP':continue
+            if (compact and o['field']=='CLOUDTRAIL_DELETEGROUP') or (o365 and o['field']=='O365_ID_GROUP'):continue
             para(d,f"{o['id']} | {o['source_type']} | {o['record_id']}\n{o['field']}: {o['value']}\nOriginal: {o['original_time']} | Display: {o['display_time']} | Evidence: {o['evidence_id']}"+(f" | Capture: {o.get('capture_time')}" if style=='C' else ''),lang,9)
             if o.get('derived_from'):
                 para(d,('집계 근거: ' if lang=='KO' else 'Derived from: ')+', '.join(o['derived_from']),lang,9)
