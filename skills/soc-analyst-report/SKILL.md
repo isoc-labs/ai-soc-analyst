@@ -1,6 +1,6 @@
 ---
 name: soc-analyst-report
-description: Investigate authorized Stellar Cyber cases and alerts read-only, then write evidence-linked decision-ready SOC reports (A executive, B security manager/customer by default, C analyst; Korean or English; case or six reporting cadences).
+description: Investigate authorized Stellar Cyber cases and alerts read-only, then write evidence-linked decision-ready SOC reports (A executive, B security manager/customer by default, C analyst; Korean or English; case, daily, weekly, monthly, half-year or annual reporting).
 ---
 
 # SOC Analyst Report — reusable execution guide
