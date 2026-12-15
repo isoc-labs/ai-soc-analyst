@@ -4,7 +4,7 @@ from pathlib import Path
 from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
 from build_mixed_fixture import build
 from build_layout_fixture import build as layout_fixture
-from render_evidence import CATALOG_AUDIENCES, reader_heading
+from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout
 from docx import Document
 from pptx import Presentation
 
@@ -18,6 +18,27 @@ class ReaderCatalogTests(unittest.TestCase):
         self.assertNotEqual(bad.returncode,0)
         self.assertIn(b'do not combine',bad.stderr)
         return out
+
+    def test_compact_reference_projection_retains_relations_and_long_ids(self):
+        support=[f'O-SUPPORT-{i:03d}' for i in range(80)]
+        contrary=['O-CONTRARY-001','O-CONTRARY-002']
+        l={'claims':[{'id':'C-TEST','status':'UNKNOWN','observation_ids':support,
+                      'contrary_ids':contrary,'missing':['Unresolved test discrepancy']},
+                     {'id':'C-EMPTY','status':'UNKNOWN','observation_ids':[],
+                      'contrary_ids':[],'missing':[]}]}
+        before=copy.deepcopy(l)
+        v={'claim_ids':['C-TEST','C-EMPTY']}
+        rows=list(catalog_reference_rows(l,v))
+        self.assertEqual(rows,[['C-TEST',', '.join(support),', '.join(contrary)],
+                               ['C-EMPTY','—','—']])
+        body='Support: '+rows[0][1]+' | Contrary: '+rows[0][2]
+        pages=group_layout([(rows[0][0],body)])
+        self.assertEqual(''.join(x[1] for page in pages for x in page),body)
+        for lang in ('KO','EN'):
+            missing=dict(catalog_missing_claims(l,v,lang))
+            self.assertIn('UNKNOWN',missing['C-TEST'])
+            self.assertIn('Unresolved test discrepancy',missing['C-TEST'])
+        self.assertEqual(l,before)
 
     def test_mixed_role_matched_views(self):
         l=build(json.loads(PACK.read_text(encoding='utf-8')))
