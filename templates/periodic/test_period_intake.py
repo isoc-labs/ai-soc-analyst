@@ -6,8 +6,8 @@ from pptx import Presentation
 from pptx.util import Inches
 from PIL import Image
 import io
-from period_intake import load_intake, strict_json
-from render_periodic import intake_content
+from period_intake import load_intake, strict_json, load_open_queue_snapshot
+from render_periodic import intake_content, queue_snapshot_content
 
 class IntakeTests(unittest.TestCase):
     def setUp(self):
@@ -131,4 +131,82 @@ class IntakeTests(unittest.TestCase):
         bad=self.root/'bad'
         proc=subprocess.run([sys.executable,str(cli),str(self.src),str(tpl),str(z),str(bad),'--intake-sha256','0'*64,'--tenant',self.tenant,'--evidence-root',str(self.evidence)],capture_output=True)
         self.assertNotEqual(proc.returncode,0);self.assertFalse(bad.exists())
+
+class QueueSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name);self.src=self.root/'snapshot.json';self.tenant='SYNTHETIC-TEST'
+        self.pkg={'scope':{'tenant':self.tenant,'start':'2026-01-01T00:00:00+09:00','end':'2026-02-01T00:00:00+09:00','queue':'All Open Cases','time_basis':'UI filter, field and endpoint semantics unverified'},
+                  'reported_total':2,'unique_ids':2,'overlap':0,'conflicts':0,'blank_verdict':2,
+                  'severity':{'Critical':1,'Low':1},
+                  'rows':[['',self.tenant,'1001','x','','x','Critical','x'],['',self.tenant,'1002','x','','x','Low','x']]}
+    def save(self,p):
+        b=json.dumps(p).encode();self.src.write_bytes(b);return hashlib.sha256(b).hexdigest()
+    def check(self,p=None):
+        p=self.pkg if p is None else p
+        return load_open_queue_snapshot(self.src,self.save(p),self.tenant)
+    def test_scope_and_projection(self):
+        d=self.check()
+        self.assertEqual(d['metrics'],{'observed_open_queue':2,'severity':{'Critical':1,'High':0,'Medium':0,'Low':1}})
+        self.assertEqual(d['coverage'],'PARTIAL');self.assertFalse(d['case_inventory_verified'])
+        for lang in ('KO','EN'):
+            c=queue_snapshot_content(d,lang);self.assertEqual(c['values'],[1,0,0,1]);self.assertEqual(c['sla_rows'],[])
+            self.assertTrue(c['queue_snapshot'])
+        with self.assertRaises(ValueError):intake_content(d,'EN')
+        with self.assertRaises(ValueError):queue_snapshot_content({**d,'metrics':{**d['metrics'],'new_cases':0}},'EN')
+    def test_invalid_inputs(self):
+        changes=[
+            lambda p:p['scope'].update(tenant='OTHER'),
+            lambda p:p['scope'].update(queue='All Closed Cases'),
+            lambda p:p['scope'].update(time_basis='lifecycle_transition'),
+            lambda p:p['scope'].update(start='2026-01-02T00:00:00+09:00'),
+            lambda p:p['scope'].update(start='2026-01-01T00:00:00+00:00'),
+            lambda p:p['scope'].update(end='2026-03-01T00:00:00+09:00'),
+            lambda p:p.update(reported_total=3),
+            lambda p:p.update(unique_ids=3),
+            lambda p:p.update(conflicts=1),
+            lambda p:p.update(overlap=True),
+            lambda p:p.update(blank_verdict=3),
+            lambda p:p['rows'][1].__setitem__(1,'OTHER'),
+            lambda p:p['rows'][1].__setitem__(2,'1001'),
+            lambda p:p['rows'][1].__setitem__(6,'Unknown'),
+            lambda p:p['rows'][0].pop(),
+            lambda p:p['severity'].update(Critical=2),
+            lambda p:p['severity'].update(High=False),
+            lambda p:p.update(sla={'due':0}),
+        ]
+        for i,change in enumerate(changes):
+            q=copy.deepcopy(self.pkg);change(q)
+            with self.subTest(i=i),self.assertRaises(ValueError):self.check(q)
+        self.save(self.pkg)
+        with self.assertRaises(ValueError):load_open_queue_snapshot(self.src,'0'*64,self.tenant)
+    def test_cli_all_styles(self):
+        digest=self.save(self.pkg);master=Presentation();master.slide_width=Inches(13.333);master.slide_height=Inches(7.5);next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
+        tpl=self.root/'master.pptx';master.save(tpl);logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
+        z=self.root/'logos.zip'
+        with zipfile.ZipFile(z,'w') as f:f.writestr('SC_Horizontal_full-color-black.png',logo.getvalue())
+        cli=Path(__file__).with_name('render_periodic.py')
+        base=[sys.executable,str(cli),str(self.src),str(tpl),str(z)]
+        opts=['--queue-snapshot-sha256',digest,'--tenant',self.tenant]
+        for style in ('A','B','C'):
+            out=self.root/style
+            subprocess.run([*base,str(out),'--style',style,*opts],check=True)
+            files=[*out.glob('*.docx'),*out.glob('*.pptx')];self.assertEqual(len(files),4)
+            self.assertEqual(out.stat().st_mode & 0o077,0)
+            self.assertTrue(all(f.stat().st_mode & 0o077==0 for f in files))
+            for f in files:
+                if f.suffix=='.docx':
+                    w=Document(f);txt=' '.join(x.text for x in w.paragraphs)+' '+' '.join(c.text for t in w.tables for r in t.rows for c in r.cells)
+                else:
+                    p=Presentation(f);txt=' '.join(x.text for s in p.slides for x in s.shapes if x.has_text_frame)+' '+' '.join(c.text for s in p.slides for x in s.shapes if x.has_table for r in x.table.rows for c in r.cells)
+                    self.assertFalse(any(x.has_chart for s in p.slides for x in s.shapes))
+                self.assertIn(digest,txt);self.assertIn(self.tenant,txt)
+                self.assertIn('Critical',txt)
+                self.assertNotIn('1001',txt);self.assertNotIn('1002',txt)
+                self.assertIn('부분 검증' if '_KO.' in f.name else 'PARTIAL',txt)
+                self.assertNotIn('Opening open',txt);self.assertNotIn('Close transitions',txt)
+        bad=self.root/'bad'
+        proc=subprocess.run([*base,str(bad),*opts,'--intake-sha256',digest],capture_output=True)
+        self.assertNotEqual(proc.returncode,0);self.assertFalse(bad.exists())
+
 if __name__=='__main__':unittest.main()

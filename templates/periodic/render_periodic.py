@@ -112,7 +112,7 @@ def content(k,d,lang):
 def intake_content(d,lang):
     """Only called by the private intake CLI after structural reconciliation."""
     k=d['cadence'];ko=lang=='KO';tr=lambda en,kr:kr if ko else en
-    if lang not in ('KO','EN') or k not in MODULES or d['intake_status']!='STRUCTURAL_ONLY' or d['case_inventory_verified'] is not False or d['coverage']!='PARTIAL':
+    if lang not in ('KO','EN') or k not in MODULES or d.get('kind') not in ('ACTUAL','DEMO') or d['intake_status']!='STRUCTURAL_ONLY' or d['case_inventory_verified'] is not False or d['coverage']!='PARTIAL':
         raise ValueError('Unsupported intake projection')
     if k=="annualRolling" and d.get("window_basis")!="ROLLING_12_COMPLETE_MONTHS":
         raise ValueError("Rolling annual basis missing")
@@ -141,6 +141,32 @@ def intake_content(d,lang):
       intake=True,source_digest=d['source_digest'])
 
 
+def queue_snapshot_content(d,lang):
+    """A scoped queue observation, never a period lifecycle report."""
+    from period_intake import QUEUE_SEVERITIES
+    if lang not in ('KO','EN') or (d.get('kind'),d.get('cadence'),d.get('coverage'),d.get('intake_status'))!=('POC_QUEUE_RECEIPT','monthly','PARTIAL','STRUCTURAL_ONLY'):
+        raise ValueError('Unsupported queue snapshot')
+    tr=lambda en,kr:kr if lang=='KO' else en
+    m=d['metrics'];counts=m['severity'];n=m['observed_open_queue']
+    if set(m)!= {'observed_open_queue','severity'} or set(counts)!=set(QUEUE_SEVERITIES) or any(type(v) is not int or v<0 for v in [n,*counts.values()]) or sum(counts.values())!=n:
+        raise ValueError('Invalid snapshot counts')
+    return dict(cadence='monthly',queue_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
+      scope=f"{d['authorized_tenants'][0]} | {d['start'][:10]} – {d['end'][:10]} | Asia/Seoul",
+      status=tr('Filtered queue observation / PARTIAL','기간 필터 적용 조회 / 부분 검증'),
+      headline=tr(f'Observed open queue: {n} cases',f'조회된 미종결 Case: {n}건'),
+      summary=tr('Distinct visible IDs reconcile to the displayed queue total. Exact collection time and period membership semantics remain unverified.','고유 조회 ID와 화면의 목록 건수가 일치합니다. 정확한 조회 시각과 기간 소속 기준은 미확인입니다.'),
+      sla=tr('Alert population, lifecycle, SLA, confirmed incidents and impact: not assessed.','Alert 모집단, 상태 이력, SLA, 확정 사고 및 영향: 미평가.'),
+      decision=tr('Prioritize review of Critical and High platform labels; verify actual impact before escalation.','플랫폼 Critical·High 표시 건을 우선 검토하고 상향 보고 전 실제 영향을 확인합니다.'),
+      owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),
+      due=tr('Next service review (proposed)','차기 서비스 검토 (제안)'),
+      action=tr('Reconcile open IDs and assigned owners; verify applied filter field, retention and original evidence.','미종결 ID와 담당자를 대조하고 필터 필드·보존 범위·원본 증거를 확인합니다.'),
+      closure=tr('Record verified membership and effects or explicit gaps; escalate corroborated harm. No response executed.','기간 소속과 실제 효과 또는 명시적 공백을 기록하고 확인된 피해를 상향 보고합니다. 대응 미실행.'),
+      labels=[tr('Critical','Critical'),tr('High','High'),tr('Medium','Medium'),tr('Low','Low')],values=[counts[k] for k in QUEUE_SEVERITIES],sla_rows=[],
+      reasoning=tr('Severity labels partition the observed queue only; not independent verdicts.','심각도 표시는 조회 목록의 분류이며 독립 판정이 아닙니다.'),
+      limits=tr('Not new or month-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 월말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.'),
+      source=tr('Private queue receipt SHA-256: ','비공개 목록 영수증 SHA-256: ')+d['source_digest'],
+      footer=tr('Scoped PoC queue | Internal review only','PoC 목록 스냅샷 | 내부 검토용'))
+
 STYLE_LABELS={'A':('Executive brief','핵심 요약형'),'B':('Operational standard','표준 운영형'),'C':('Evidence detail','상세 분석형')}
 def style_label(style,lang):
     if style not in STYLE_LABELS:raise ValueError('Unsupported report style')
@@ -148,7 +174,13 @@ def style_label(style,lang):
 
 def methodology(c):
     # This aggregate source supplies no record-level evidence; never manufacture an appendix.
-    tr=c['tr'];return [
+    tr=c['tr']
+    if c.get('queue_snapshot'):
+        return [tr('Population: distinct visible open case IDs, one tenant; not the period incident population.','모집단: 단일 테넌트에서 조회된 고유 미종결 Case ID이며 기간 전체 사고 모집단이 아닙니다.'),
+                tr('Time: requested local month filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 월 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.'),
+                tr('Severity: reported platform labels; verify original events and effect evidence before incident judgments.','심각도: 플랫폼 표시이며 사고 판단 전 원본 이벤트와 효과 증거를 확인합니다.'),
+                c['source']]
+    return [
         tr('Case stock: counts reconcile across lifecycle transitions; closing transitions may repeat a case. Unique closed cases require case IDs and a complete transition inventory.','Case 잔량은 상태 전환으로 대조합니다. 한 Case가 여러 차례 종결될 수 있어 고유 종결 건수에는 ID 및 전체 전환 기록이 필요합니다.'),
         tr('SLA: met / evaluable and evaluable / due are separate measures. Verify the contract, start/stop/pause clocks and missing timing records before declaring compliance.','SLA 충족/평가 가능과 평가 가능/전체 대상은 별도 지표입니다. 계약·시작/종료/일시정지 시각 및 누락 기록을 확인해야 준수를 판단할 수 있습니다.'),
         tr('Independent evidence needed: case and alert inventory, original event records, confirmed outcomes and effects, collection uptime and comparable baseline. None supplied by this aggregate.','독립 증거 필요: Case·Alert 목록, 원본 이벤트, 확인된 공격 결과·영향, 수집 가동률, 비교 기준. 현재 집계에는 미제공입니다.'),
@@ -170,11 +202,17 @@ def report_title(c,style):
         'B':tr('SOC operations report','보안 운영 보고'),
         'C':tr('Analyst evidence report','분석가 증거 보고'),
     }[style]
-    return cadence+' | '+role
+    return (tr('Monthly queue snapshot','월간 목록 스냅샷') if c.get('queue_snapshot') else cadence)+' | '+role
 
 def reader_focus(c,style):
     """Presentation-only role projection; do not alter validated facts."""
     tr=c['tr']; style_label(style,'EN')
+    if c.get('queue_snapshot'):
+        return {
+            'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize evidence review, not a risk trend conclusion.','위험 추세 결론이 아닌 증거 검토를 승인합니다.')),
+            'B':(tr('Operational priority','운영 우선순위'),tr('Assign queue review and verify membership and actual effects.','목록 검토 담당을 배정하고 기간 소속과 실제 효과를 확인합니다.')),
+            'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify stable IDs, filter clock, original events and retention.','고유 ID, 필터 시각, 원본 이벤트 및 보존 범위를 검증합니다.')),
+        }[style]
     return {
         'A': (tr('Leadership decision','경영진 의사결정'),tr('Decide what must be reviewed; defer risk or investment conclusions until outcomes are verified.','검토할 사항을 결정하고 성과 검증 전 위험·투자 판단을 유보합니다.')),
         'B': (tr('Operational priority','운영 우선순위'),tr('Confirm responsibility, review checkpoint and closure evidence; distinguish unmet from unevaluated obligations.','담당·검토 시점·완료 근거를 확인하고 미충족과 미평가를 구분합니다.')),
@@ -221,7 +259,10 @@ def make_doc(c,lang,logo,path,style='B'):
     if style=='B':
         heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'))
         para(c['action']);para(c['closure'])
-    if style=='A':
+    if c.get('queue_snapshot'):
+        table([tr('Platform severity','플랫폼 심각도'),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
+        para(c['reasoning'],11)
+    elif style=='A':
         para(c['reasoning'],11)
         para(' | '.join(f'{k}: {v}' for k,v in c['sla_rows']),10)
     else:
@@ -229,7 +270,8 @@ def make_doc(c,lang,logo,path,style='B'):
         heading(tr('SLA assessment','SLA 평가'))
         table([tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[4.15,2.42],keep_next=style=='B')
         if style=='B':para(c['reasoning'],11,keep_next=True)
-    para(tr('Rates are not contractual compliance judgments.','두 비율은 계약상 준수 여부를 판정하지 않습니다.'),10,False,GRAY,keep_next=style=='B')
+    if not c.get('queue_snapshot'):
+        para(tr('Rates are not contractual compliance judgments.','두 비율은 계약상 준수 여부를 판정하지 않습니다.'),10,False,GRAY,keep_next=style=='B')
     if style=='C':
         heading(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
         for item in methodology(c):para(item,11)
@@ -269,8 +311,8 @@ def make_ppt(c,template,path,style='B'):
     sl=page(c['headline']);textbox(sl,.67,1.55,12,.26,report_title(c,style)+' | '+focus,12,True,BLUE)
     textbox(sl,.67,1.89,12,.66,question if style=='C' else c['decision'],16,True)
     textbox(sl,.67,2.57,12,.49,c['summary'],14)
-    table(sl,.67,3.08,5.8,2.4,[tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
-    textbox(sl,6.85,3.12,5.65,.35,tr('SLA assessment','SLA 평가'),16,True,BLUE)
+    table(sl,.67,3.08,5.8,2.4,[tr('Platform severity','플랫폼 심각도') if c.get('queue_snapshot') else tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
+    textbox(sl,6.85,3.12,5.65,.35,tr('Not assessed','미평가') if c.get('queue_snapshot') else tr('SLA assessment','SLA 평가'),16,True,BLUE)
     if style=='B':
         textbox(sl,6.85,3.53,5.65,.95,c['sla'],14)
         textbox(sl,6.85,4.52,5.65,.28,tr('Priority action (proposed)','우선 조치 (권고)'),13,True,BLUE)
@@ -284,23 +326,27 @@ def make_ppt(c,template,path,style='B'):
         sl=page(tr('Decision follow-up and metric basis','후속 결정 및 지표 근거'))
         textbox(sl,.67,1.57,12,.48,question,13,True,BLUE)
         textbox(sl,.67,2.06,12,.30,c['reasoning'],12)
-        table(sl,.67,2.40,5.55,3.65,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.5,2.05],14)
+        if c.get('queue_snapshot'):
+            textbox(sl,.67,2.40,5.55,3.25,c['sla'],18)
+        else:
+            table(sl,.67,2.40,5.55,3.65,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.5,2.05],14)
         textbox(sl,6.48,2.40,6.05,.55,c['owner']+' | '+c['due'],14,True,BLUE)
         textbox(sl,6.48,3.02,6.05,1.1,c['action'],15)
         textbox(sl,6.48,4.25,6.05,1.55,c['closure'],14)
         textbox(sl,.67,6.13,12,.59,c['limits'],12,color=GRAY)
         textbox(sl,.67,6.76,12,.20,c['source'],9,color=GRAY)
         p.save(path);return
-    sl=page(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'))
-    textbox(sl,.67,1.68,6.1,.4,tr('Case stock and transitions (count)','Case 잔량 및 전환 (건)'),18,True)
-    cd=CategoryChartData();cd.categories=c['labels'];cd.add_series(tr('Count','건수'),c['values'])
-    ch=sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED,I(.65),I(2.15),I(6.05),I(3.45),cd).chart
-    ch.has_legend=False;ch.has_title=False;ch.value_axis.minimum_scale=0
-    ch.category_axis.reverse_order=True;ch.category_axis.tick_labels.font.size=P(12);ch.value_axis.tick_labels.font.size=P(11)
-    ch.series[0].format.fill.solid();ch.series[0].format.fill.fore_color.rgb=RGBColor.from_string(BLUE);ch.series[0].format.line.fill.background()
-    ch.plots[0].has_data_labels=True;ch.plots[0].data_labels.position=XL_LABEL_POSITION.OUTSIDE_END;ch.plots[0].data_labels.font.size=P(12)
-    table(sl,7.02,1.78,5.65,3.8,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.55,2.10],15)
-    textbox(sl,.67,5.88,12,.75,c['reasoning'],16)
+    if not c.get('queue_snapshot'):
+        sl=page(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'))
+        textbox(sl,.67,1.68,6.1,.4,tr('Case stock and transitions (count)','Case 잔량 및 전환 (건)'),18,True)
+        cd=CategoryChartData();cd.categories=c['labels'];cd.add_series(tr('Count','건수'),c['values'])
+        ch=sl.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED,I(.65),I(2.15),I(6.05),I(3.45),cd).chart
+        ch.has_legend=False;ch.has_title=False;ch.value_axis.minimum_scale=0
+        ch.category_axis.reverse_order=True;ch.category_axis.tick_labels.font.size=P(12);ch.value_axis.tick_labels.font.size=P(11)
+        ch.series[0].format.fill.solid();ch.series[0].format.fill.fore_color.rgb=RGBColor.from_string(BLUE);ch.series[0].format.line.fill.background()
+        ch.plots[0].has_data_labels=True;ch.plots[0].data_labels.position=XL_LABEL_POSITION.OUTSIDE_END;ch.plots[0].data_labels.font.size=P(12)
+        table(sl,7.02,1.78,5.65,3.8,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.55,2.10],15)
+        textbox(sl,.67,5.88,12,.75,c['reasoning'],16)
     if style=='C':
         sl=page(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
         for y,item in zip((1.80,3.05,4.30,5.55),methodology(c)):textbox(sl,.67,y,12,1.1,item,16 if y<5.55 else 12)
@@ -317,9 +363,16 @@ def make_ppt(c,template,path,style='B'):
     textbox(sl,.67,5.45,12,1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
     p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
+    snapshot=bool(a.queue_snapshot_sha256)
     intake=bool(a.intake_sha256 or a.tenant or a.evidence_root)
-    if intake:
+    if snapshot:
+        if not a.tenant or a.intake_sha256 or a.evidence_root or a.profile:
+            p.error('Queue snapshot requires digest and tenant; no lifecycle inputs or industry profile')
+        os.umask(0o077)
+        from period_intake import load_open_queue_snapshot
+        d=load_open_queue_snapshot(a.source,a.queue_snapshot_sha256,a.tenant);data={'monthly':d}
+    elif intake:
         if not all((a.intake_sha256,a.tenant,a.evidence_root)) or a.profile: p.error('Private intake requires digest, tenant, evidence root and no industry profile')
         os.umask(0o077)
         from period_intake import load_intake
@@ -331,12 +384,12 @@ def main():
     a.out.mkdir(exist_ok=False)
     with zipfile.ZipFile(a.logos) as z:logo=z.read('SC_Horizontal_full-color-black.png')
     for k,d in data.items():
-        if not intake:assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
+        if not intake and not snapshot:assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
         for lang in ('KO','EN'):
-            c=intake_content(d,lang) if intake else content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
+            c=queue_snapshot_content(d,lang) if snapshot else intake_content(d,lang) if intake else content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
             if a.profile:
                 industry=select_industry(d,profiles,a.profile,lang);append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
-    files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==(4 if intake else 24)
+    files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==(4 if intake or snapshot else 24)
     manifest={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
     for f in files:
         with zipfile.ZipFile(f) as z:assert z.testzip() is None
