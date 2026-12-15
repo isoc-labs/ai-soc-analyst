@@ -4,6 +4,9 @@ The caller must independently establish authorization, source semantics and
 inventory completeness. This validates the supplied package and computes
 counts; referenced bytes alone do not establish that source assertions are true.
 """
+from collections import Counter
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import hashlib
 import json
 import subprocess
@@ -110,3 +113,45 @@ def load_intake(path,digest,tenant,evidence_root):
             'authorized_tenants':[tenant],'site':SITE,'start':r['start'],'end':r['end'],'timezone':r['timezone'],
             'source_digest':digest,'source_ref_count':len(refs),'window_basis':r.get('windowBasis','CALENDAR'),'metrics':{**counts,'sla':None},
             'intake_status':'STRUCTURAL_ONLY','case_inventory_verified':False}
+
+# Narrow adapter for the retained PoC monthly UI queue receipt. The positional
+# row format is the observed receipt layout, not a general Stellar Cyber API.
+QUEUE_SEVERITIES = ('Critical','High','Medium','Low')
+def load_open_queue_snapshot(path,digest,tenant):
+    require(nonempty(tenant) and tenant.casefold() not in ('all tenants','all','*'),'explicit tenant required')
+    raw=path.read_bytes()
+    require(sha(raw)==digest,'snapshot digest mismatch')
+    p=strict_json(raw)
+    keys(p,('scope','reported_total','unique_ids','overlap','conflicts','severity','blank_verdict','rows'))
+    scope=p['scope']
+    keys(scope,('tenant','start','end','queue','time_basis'))
+    require(scope['tenant']==tenant and scope['queue']=='All Open Cases','queue scope mismatch')
+    require(scope['time_basis']=='UI filter, field and endpoint semantics unverified','unexpected time basis')
+    start,end=(datetime.fromisoformat(scope[k]) for k in ('start','end'))
+    zone=ZoneInfo('Asia/Seoul')
+    require(all(t.tzinfo is not None and t.utcoffset()==t.astimezone(zone).utcoffset() and
+                (t.day,t.hour,t.minute,t.second,t.microsecond)==(1,0,0,0,0)
+                for t in (start,end)),'Seoul month filter required')
+    require((end.year,end.month)==(start.year+(start.month==12),start.month%12+1),'one calendar month filter required')
+    for k in ('reported_total','unique_ids','overlap','conflicts','blank_verdict'):
+        require(type(p[k]) is int and p[k]>=0,'invalid receipt count')
+    rows=p['rows']
+    require(isinstance(rows,list) and len(rows)==p['reported_total']==p['unique_ids'] and p['conflicts']==0,
+            'unreconciled queue inventory')
+    require(p['blank_verdict']<=len(rows),'invalid receipt metadata')
+    ids=set();counts=Counter()
+    for row in rows:
+        require(isinstance(row,list) and len(row)==8 and all(isinstance(v,str) for v in row),'unsupported receipt row')
+        require(row[1]==tenant and nonempty(row[2]) and row[2].isascii() and row[2].isdigit() and row[2] not in ids,
+                'foreign or duplicate case identity')
+        require(row[6] in QUEUE_SEVERITIES,'unsupported severity label')
+        ids.add(row[2]);counts[row[6]]+=1
+    require(isinstance(p['severity'],dict) and set(p['severity'])<=set(QUEUE_SEVERITIES) and
+            all(type(v) is int and v>=0 for v in p['severity'].values()) and
+            all(p['severity'].get(k,0)==counts[k] for k in QUEUE_SEVERITIES),'severity count mismatch')
+    # No lifecycle, incident, SLA, verdict, as-of instant, or coverage metric
+    # is admitted. The receipt does not independently prove source completeness.
+    return {'kind':'POC_QUEUE_RECEIPT','coverage':'PARTIAL','review':'AUTHOR_ONLY','cadence':'monthly',
+            'authorized_tenants':[tenant],'site':SITE,'start':scope['start'],'end':scope['end'],'timezone':'Asia/Seoul',
+            'source_digest':digest,'intake_status':'STRUCTURAL_ONLY','case_inventory_verified':False,
+            'metrics':{'observed_open_queue':len(ids),'severity':{k:counts[k] for k in QUEUE_SEVERITIES}}}
