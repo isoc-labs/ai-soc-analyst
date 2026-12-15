@@ -39,3 +39,15 @@ For each consequential uncertainty state missing source/reason/asset/window (as 
 
 ## External intelligence discriminators
 Apply K-064–067 and IOC_ENRICHMENT_01.md. Exact observed role/time and authorized disclosure precede passive indexed lookup. Reputation, exposure, registration, historical reports and actual local execution are separate. Reused feeds not independent evidence. Preserve actual status/time and scope; no active scanning, unsupported attribution, external submission or conclusion from zero detections.
+
+
+## Original-source effect checks and replay chronology (§54)
+For source-matched endpoint detections, record whether the source is a direct operation record or a vendor assertion; an Alert-to-source match is not independent corroboration. Use original event time for historical chronology and the observed platform time field for replay searches, checking for relative order reversals before constructing a timeline. Preserve exact scope, actor/target identity and evidence linkage; ordering alone does not establish a causal chain.
+
+| Source observation | Decisive independent effect evidence to seek | Not established by observation alone |
+|---|---|---|
+| Process access to credential-sensitive memory or vendor dump-file detection | Scoped file-creation event/metadata and process linkage; separate evidence of credential extraction, disclosure or reuse | Dump existence/content, credential compromise, authorization |
+| Account/group management command or vendor rule | Windows Security 4720 or 4732 where applicable, exact target and actor SID, account/group state and approved change | Account creation, membership success, authorization |
+| Remote-management installation invocation | Service installation event (7045/4697 where collected), service state and executable linkage, actual session evidence and approved deployment | Successful installation, persistence execution, remote access or malicious intent |
+
+Verify that requested telemetry was collected and that an actual query applied tenant/host, index and clock/window; record returned counts and relevant records. Event IDs are candidate Windows evidence types, not assertions that they exist or are collected in a given deployment. An unavailable/denied/unverified query remains unresolved, not a negative result. Keep original and replay dates explicit in report narratives; maintain a separate decision for authorization. No response execution.
