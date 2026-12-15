@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GROUPS = {
     "core": [("node", "templates/ledger/test_ledger.mjs"),
              ("node", "evaluation/test_split_manifest.mjs"),
+             ("node", "evaluation/test_review_receipt.mjs"),
              ("node", "evaluation/test_worked_few_shots.mjs"),
              ("python", "templates", "test_report_source_plan.py")],
     "case": [("python", "templates/office", "test_*.py")],
