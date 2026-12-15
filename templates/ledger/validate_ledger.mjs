@@ -17,7 +17,7 @@ function validateLedger(l){
  const all=uniq([...ac,...un],"alert overlap");
  const partialInventory=s.inventory_basis==="PARTIAL_INVENTORY";
  if(partialInventory){
-  req(s.expected_total===null&&s.status==="PARTIAL"&&all.length>0,"partial inventory requires unknown total, known IDs and PARTIAL");
+  req(s.expected_total===null&&s.status==="PARTIAL","partial inventory requires unknown total and PARTIAL");
   req(!Object.hasOwn(s,"expected_real_alert_count")&&str(s.inventory_gap_claim_id)&&str(s.inventory_coverage_id),"partial inventory gap references");
  }else req(Number.isSafeInteger(s.expected_total)&&s.expected_total===all.length,"alert count");
  req(!un.length||s.status==="PARTIAL","unavailable alerts require PARTIAL");
@@ -44,6 +44,11 @@ function validateLedger(l){
   const caseDecision=[...de.values()].find(d=>d.scope_type==="CASE");
   req(caseDecision.outcome==="UNKNOWN"&&caseDecision.claim_ids.includes(gap.id),"partial inventory aggregate outcome");
   const local=[...de.values()].filter(d=>d.scope_type!=="CASE");
+  req([...cl.values()].every(c=>!c.negative||c.coverage_id!==s.inventory_coverage_id),"partial inventory receipt is not negative event evidence");
+  if(all.length===0){
+   req(l.scope_contract==="1.0"&&local.length===0&&caseDecision.verdict==="INCONCLUSIVE","zero known alert IDs require strict inconclusive case-only scope");
+   req(gap.observation_ids.some(id=>ob.get(id).coverage_id===receipt.id&&ob.get(id).source_type==="ANALYST_OBSERVATION"),"zero known IDs require observed inventory gap");
+  }
   const hasTP=local.some(d=>d.verdict==="TP");
   const hasEffect=local.some(d=>["SUCCESS_CONFIRMED","BLOCKED_OBSERVED"].includes(d.outcome));
   req(caseDecision.verdict==="INCONCLUSIVE"||(caseDecision.verdict==="TP"&&hasTP),"partial inventory aggregate verdict");
