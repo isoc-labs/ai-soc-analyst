@@ -140,8 +140,13 @@ def scope_context(l):
 
 
 def first_owner_line(l,v,lang):
-    a=idx(l['actions'])[v['priority_action_ids'][0]]
-    return ('최우선 담당: ' if lang=='KO' else 'First priority owner: ')+a['role_id']
+    aa=idx(l['actions'])
+    roles=list(dict.fromkeys(aa[i]['role_id'] for i in v['priority_action_ids']))
+    label='우선 권고 담당: ' if lang=='KO' else 'Priority action owners: '
+    line=label+', '.join(roles)
+    if line_cost(line,120)>2:
+        return label+(f'{len(roles)}개 역할 (조치 상세 참조)' if lang=='KO' else f'{len(roles)} role(s) (see action details)')
+    return line
 
 
 def scope_line(l,lang):
