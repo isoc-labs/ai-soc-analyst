@@ -36,6 +36,21 @@ class O365Tests(unittest.TestCase):
             with self.subTest(change=change),self.assertRaises(ValueError):self.ledger([r,{**r,**change}])
         digest,size=self.source_bytes([r])
         with self.assertRaises(ValueError):project(self.source,'0'*64,size)
+    def test_comparison_and_hypothesis_limits(self):
+        l=self.ledger([self.row])
+        claims={c['id']:c for c in l['claims']}
+        for k in ('C-COMPARE','C-ALTERNATIVES'):
+            self.assertEqual(claims[k]['status'],'UNKNOWN')
+            self.assertTrue(claims[k]['missing'])
+            self.assertIn(k,l['decisions'][0]['claim_ids'])
+            for lang in ('KO','EN'):
+                for aud in ('customer','analyst','executive'):
+                    self.assertIn(k,l['views'][lang][aud]['claim_ids'])
+        self.assertIn('No comparable prior update',claims['C-COMPARE']['statement'])
+        self.assertIn('Neither hypothesis is established',claims['C-ALTERNATIVES']['statement'])
+        self.assertEqual(l['decisions'][0]['outcome'],'UNKNOWN')
+        self.validate(l)
+
     def test_canonical_rejection(self):
         r=self.row;l=self.ledger([r,{**r,'UserId':'another'},{**r,'Id':'other-id'}])
         changes=[
