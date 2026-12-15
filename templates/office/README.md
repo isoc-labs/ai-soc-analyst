@@ -42,3 +42,7 @@ Use the existing evidence-aware CLI with `--catalog` instead of `--style` to gen
 
 ## Case layout qualification (§41)
 Existing --catalog CLI rendered with official private master and logo on the synthetic long-layout fixture. Word evidence flows naturally with image/metadata keep-next; short closure blocks kept together. PPT continuation uses lossless bounded groups with explicit vertical budget; no source text truncation. Regression: `python -m unittest -v test_case_layout_flow`. See evaluation/WP4_CASE_CORPORATE_LAYOUT_REVIEW_41.md. Representative corporate rendering is not actual report or independent design approval.
+
+
+## Partial inventory (§43)
+Canonical evidence-aware --catalog accepts the explicit PARTIAL_INVENTORY contract in ../ledger/README.md. First-page scope identifies known Alert IDs, accessible/unavailable counts and unknown total, no denominator ratio. Verified local effects remain scoped and whole-case outcome UNKNOWN. Never present the count as full investigation coverage. Test: python -m unittest test_partial_inventory. Neutral synthetic structure only; no customer release or corporate render qualification.

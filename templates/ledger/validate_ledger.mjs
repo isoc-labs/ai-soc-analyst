@@ -14,9 +14,14 @@ function validateLedger(l){
  enumOf(s.data_kind,["LIVE","DEMO","REPLAY","UNKNOWN","SYNTHETIC"],"data kind");
  enumOf(s.status,["PARTIAL","COMPLETE"],"scope status");
  const ac=uniq(s.accessible_alert_ids,"accessible alert IDs"),un=uniq(s.unavailable_alert_ids,"unavailable alert IDs");
- const all=uniq([...ac,...un],"alert overlap");req(Number.isSafeInteger(s.expected_total)&&s.expected_total===all.length,"alert count");
+ const all=uniq([...ac,...un],"alert overlap");
+ const partialInventory=s.inventory_basis==="PARTIAL_INVENTORY";
+ if(partialInventory){
+  req(s.expected_total===null&&s.status==="PARTIAL"&&all.length>0,"partial inventory requires unknown total, known IDs and PARTIAL");
+  req(!Object.hasOwn(s,"expected_real_alert_count")&&str(s.inventory_gap_claim_id)&&str(s.inventory_coverage_id),"partial inventory gap references");
+ }else req(Number.isSafeInteger(s.expected_total)&&s.expected_total===all.length,"alert count");
  req(!un.length||s.status==="PARTIAL","unavailable alerts require PARTIAL");
- if(s.inventory_basis!==undefined){
+ if(s.inventory_basis!==undefined&&!partialInventory){
   req(s.expected_real_alert_count===null&&s.status==="PARTIAL","export scope / real denominator");
   if(s.inventory_basis==="LAB_EVENT_EXPORT"){
    req(s.data_kind==="DEMO"&&all.length===0,"lab event export has no alert inventory");
@@ -32,8 +37,22 @@ function validateLedger(l){
  const seen=[];
  for(const d of de.values()){enumOf(d.scope_type,["CASE","ALERT","ENTITY_ACTION"],"decision scope");if(d.scope_type==="CASE")req(d.scope_id===s.case_id,"case decision identity");if(d.scope_type==="ALERT"){req(all.includes(d.scope_id),"unknown alert decision");seen.push(d.scope_id);if(un.includes(d.scope_id))req(d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN","unavailable alert verdict")}if(d.scope_type==="ENTITY_ACTION")req(ent.has(d.scope_id),"decision entity");enumOf(d.verdict,["TP","BP","FP","INCONCLUSIVE"],"verdict");enumOf(d.outcome,["NOT_APPLICABLE","ATTEMPT_OBSERVED","BLOCKED_OBSERVED","SUCCESS_CONFIRMED","UNKNOWN"],"outcome");enumOf(d.confidence,["HIGH","MEDIUM","LOW","UNKNOWN"],"confidence");refs(d.claim_ids,cl,"decision claims");req(str(d.rationale)&&d.claim_ids.length>0,"decision rationale");if(d.outcome==="SUCCESS_CONFIRMED"||d.outcome==="BLOCKED_OBSERVED")req(d.claim_ids.some(id=>cl.get(id).status==="OBSERVED"&&cl.get(id).entity_id===d.entity_id),"confirmed effect requires scoped observation");req(ent.has(d.entity_id),"decision entity")}
  req(new Set(seen).size===all.length&&seen.length===all.length,"decision accounting");req([...de.values()].filter(d=>d.scope_type==="CASE").length===1,"case decision count");
+ if(partialInventory){
+  const gap=cl.get(s.inventory_gap_claim_id), receipt=co.get(s.inventory_coverage_id);
+  req(gap&&gap.status==="UNKNOWN"&&gap.missing.length>0,"partial inventory unknown claim");
+  req(receipt&&receipt.status==="PERFORMED"&&receipt.result_count===all.length,"partial inventory receipt count");
+  const caseDecision=[...de.values()].find(d=>d.scope_type==="CASE");
+  req(caseDecision.outcome==="UNKNOWN"&&caseDecision.claim_ids.includes(gap.id),"partial inventory aggregate outcome");
+  const local=[...de.values()].filter(d=>d.scope_type!=="CASE");
+  const hasTP=local.some(d=>d.verdict==="TP");
+  const hasEffect=local.some(d=>["SUCCESS_CONFIRMED","BLOCKED_OBSERVED"].includes(d.outcome));
+  req(caseDecision.verdict==="INCONCLUSIVE"||(caseDecision.verdict==="TP"&&hasTP),"partial inventory aggregate verdict");
+  // A confirmed local effect must remain visible, without a whole-case conclusion.
+  if(hasEffect)req(l.scope_contract==="1.0"&&caseDecision.verdict==="TP","partial inventory scoped effect requires strict scope");
+ }
  for(const a of act.values()){req([a.priority,a.role_id,a.completion,a.escalation].every(str)&&ent.has(a.target_id),"action fields");req(a.state==="RECOMMENDED_NOT_EXECUTED","response state");refs(a.reason_claim_ids,cl,"action reasons");req(a.reason_claim_ids.length>0,"action reason")}
  req(act.size>0,"action register");
+ if(partialInventory)req([...act.values()].some(a=>a.reason_claim_ids.includes(s.inventory_gap_claim_id)),"partial inventory requires gap action");
  if(s.inventory_basis==="PUBLISHED_EXPORT"){
   req([...ob.values()].every(o=>o.source_type!=="ORIGINAL"),"export-only original observation");
   req([...de.values()].every(d=>d.verdict==="INCONCLUSIVE"&&d.outcome==="UNKNOWN"),"export-only unsupported decision");
@@ -83,6 +102,12 @@ function validateLedger(l){
  for(const lang of ["KO","EN"]){req(Object.keys(views[lang]).sort().join(",")==="analyst,customer,executive","audience set");for(const v of Object.values(views[lang])){refs(v.claim_ids,cl,"view claims");refs(v.action_ids,act,"view actions");refs(v.decision_ids,de,"view decisions");req(v.claim_ids.length&&v.action_ids.length&&v.decision_ids.length,"empty view");req(Object.keys(v.claim_text).sort().join("|")===[...v.claim_ids].sort().join("|")&&Object.values(v.claim_text).every(str),"claim text mapping");req(Object.keys(v.action_text).sort().join("|")===[...v.action_ids].sort().join("|")&&Object.values(v.action_text).every(str),"action text mapping")}}
  for(const audience of ["analyst","customer","executive"]){for(const k of ["claim_ids","action_ids","decision_ids"])req(JSON.stringify(views.KO[audience][k])===JSON.stringify(views.EN[audience][k]),"KO/EN "+audience+" "+k)}
  req(views.KO.analyst.claim_ids.length===cl.size&&views.KO.analyst.decision_ids.length===de.size&&views.KO.analyst.action_ids.length===act.size,"analyst completeness");
+ if(partialInventory)for(const lang of ["KO","EN"])for(const v of Object.values(views[lang])){
+  req(v.claim_ids.includes(s.inventory_gap_claim_id),"view omits inventory gap");
+  req(v.decision_ids.some(id=>de.get(id).scope_type==="CASE")&&new Set(v.decision_ids.filter(id=>de.get(id).scope_type==="ALERT").map(id=>de.get(id).scope_id)).size===all.length,"view omits known alert");
+  req(v.action_ids.some(id=>act.get(id).reason_claim_ids.includes(s.inventory_gap_claim_id)),"view omits inventory gap action");
+  if(l.scope_contract==="1.0")for(const d of de.values())if(d.scope_type!=="CASE"&&["SUCCESS_CONFIRMED","BLOCKED_OBSERVED"].includes(d.outcome))req(v.decision_ids.includes(d.id)&&v.claim_ids.includes(d.effect_claim_id),"view omits scoped effect");
+ }
  return {alerts:all.length,observations:ob.size,claims:cl.size,decisions:de.size,actions:act.size,views:6};
 }
 export { validateLedger };

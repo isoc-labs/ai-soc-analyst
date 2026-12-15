@@ -111,9 +111,9 @@
         "S02"
       ],
       "grain": "site+tenant+case+stable Alert document ID",
-      "fields": "scope.{accessible_alert_ids,unavailable_alert_ids,expected_total}; decisions(scope_type=ALERT); coverage; private per-alert read receipts",
+      "fields": "scope.{accessible_alert_ids,unavailable_alert_ids,expected_total,inventory_basis,inventory_gap_claim_id,inventory_coverage_id}; decisions(scope_type=ALERT); coverage; private per-alert read receipts",
       "gate": "Reconcile stable IDs, exact expected total, pagination; track Overview/Details/JSON and independent final disposition separately. A ledger INCONCLUSIVE placeholder is not a completed investigation.",
-      "missing": "Unknown denominator: observed lower bound, no canonical v0.4 validated Case render (expected_total must equal known inventory); preserve partial notes. Explicit unavailable IDs only if evidenced.",
+      "missing": "Unknown expected_total: use PARTIAL_INVENTORY with known stable IDs, performed inventory receipt, UNKNOWN gap claim and recommended action. No completeness rate or overall outcome; preserve verified local effects. Explicit unavailable IDs only if evidenced.",
       "projection": "CASE_NATIVE"
     },
     {
