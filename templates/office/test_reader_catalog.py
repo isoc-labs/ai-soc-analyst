@@ -4,7 +4,7 @@ from pathlib import Path
 from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
 from build_mixed_fixture import build
 from build_layout_fixture import build as layout_fixture
-from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta
+from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line
 from docx import Document
 from pptx import Presentation
 
@@ -58,6 +58,16 @@ class ReaderCatalogTests(unittest.TestCase):
                 (x['scope'] if target=='scope' else x['decisions'][0])[key]=code
                 self.assertIn(label,reader_meta(x,'KO'))
                 self.assertIn(code,reader_meta(x,'EN'))
+
+    def test_event_only_published_export_never_displays_zero_over_zero(self):
+        l={'scope':{'inventory_basis':'PUBLISHED_EXPORT','expected_total':0,
+                    'accessible_alert_ids':[],'unavailable_alert_ids':[]}}
+        for lang,phrase in [('KO','실제 전체 수 미확인'),('EN','actual total unknown')]:
+            self.assertIn(phrase,scope_line(l,lang))
+            self.assertNotIn('0/0',scope_line(l,lang))
+        l['scope'].update(expected_total=1,accessible_alert_ids=['FIXTURE-1'])
+        self.assertIn('1/1',scope_line(l,'EN'))
+        self.assertIn('1/1',scope_line(l,'KO'))
 
     def test_mixed_role_matched_views(self):
         l=build(json.loads(PACK.read_text(encoding='utf-8')))
