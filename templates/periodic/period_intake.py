@@ -184,6 +184,25 @@ def load_open_queue_snapshot(path,digest,tenant):
                        'blank_verdict_count':blank,
                        'review_groups':{g:{k:groups[g][k] for k in QUEUE_SEVERITIES} for g in QUEUE_REVIEW_FAMILIES}}}
 
+def attach_queue_recheck(retained,current):
+    """Compare two independently loaded receipts; never replace historical facts.
+    The caller must separately prove source/query authority and acquisition order.
+    A count difference is a discrepancy, not a diagnosis or lifecycle transition.
+    """
+    import re
+    for d in (retained,current):
+        require(d.get('kind')=='POC_QUEUE_RECEIPT' and d.get('coverage')=='PARTIAL' and d.get('intake_status')=='STRUCTURAL_ONLY','queue receipts required')
+        require(isinstance(d.get('source_digest'),str) and re.fullmatch(r'[a-f0-9]{64}',d['source_digest']),'receipt digest required')
+        require('recheck' not in d,'nested rechecks not supported')
+    fields=('authorized_tenants','site','cadence','start','end','timezone')
+    require(all(retained[k]==current[k] for k in fields),'recheck scope mismatch')
+    require(retained['source_digest']!=current['source_digest'],'distinct receipts required')
+    a,b=(d['metrics']['observed_open_queue'] for d in (retained,current))
+    require(all(type(n) is int and n>=0 for n in (a,b)),'invalid recheck count')
+    # Matching counts alone are not identity, effect or historical population proof.
+    return {**retained,'recheck':{'source_digest':current['source_digest'],'displayed_total':b,
+        'status':'DISPLAY_COUNT_CHANGED' if a!=b else 'DISPLAY_COUNT_EQUAL_IDENTITY_UNVERIFIED'}}
+
 # Author transcription of a retained Dashboard screenshot, not a lifecycle receipt.
 # The raw screenshot digest is provenance supplied by the author; this adapter
 # verifies the receipt bytes, not screenshot pixel semantics or completeness.

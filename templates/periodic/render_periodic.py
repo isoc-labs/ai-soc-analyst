@@ -168,7 +168,7 @@ def queue_snapshot_content(d,lang):
     ordered=sorted(QUEUE_REVIEW_FAMILIES,key=lambda k:(-(groups[k]['Critical']+groups[k]['High']),-sum(groups[k].values()),QUEUE_REVIEW_FAMILIES.index(k)))
     review_rows=[(labels[g][0],sum(groups[g].values()),groups[g]['Critical']+groups[g]['High'],labels[g][1]) for g in ordered if sum(groups[g].values())]
     urgent=counts['Critical']+counts['High']
-    return dict(cadence=cadence,queue_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
+    result=dict(cadence=cadence,queue_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
       scope=f"{d['authorized_tenants'][0]} | {d['start'][:10]} – {d['end'][:10]} | Asia/Seoul",
       status=tr('PoC filtered queue / PARTIAL / INTERNAL REVIEW','PoC 기간 필터 조회 / 부분 검증 / 내부 검토'),
       headline=tr(f'Observed open queue: {n} cases',f'조회된 미종결 Case: {n}건'),
@@ -184,6 +184,23 @@ def queue_snapshot_content(d,lang):
       limits=(tr('Not new or month-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 월말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.') if cadence=='monthly' else tr('Not new or period-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 기간 말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.')),
       source=tr('Private queue receipt SHA-256: ','비공개 목록 영수증 SHA-256: ')+d['source_digest'],
       footer=tr('Scoped PoC queue | Internal review only','PoC 목록 스냅샷 | 내부 검토용'))
+    if 'recheck' in d:
+        import re
+        r=d['recheck'];k=r.get('displayed_total')
+        if set(r)!= {'source_digest','displayed_total','status'} or type(k) is not int or k<0 or not isinstance(r['source_digest'],str) or not re.fullmatch(r'[a-f0-9]{64}',r['source_digest']) or r['source_digest']==d['source_digest'] or r['status']!=('DISPLAY_COUNT_CHANGED' if k!=n else 'DISPLAY_COUNT_EQUAL_IDENTITY_UNVERIFIED'):
+            raise ValueError('Invalid queue recheck')
+        result['recheck']=True
+        result['headline']=tr(f'Retained {n} cases | recheck {k}',f'보존 관측 {n}건 | 재조회 {k}건')
+        result['summary']=tr(f'Retained IDs: {n}; blank Verdict: {blank}. Recheck: {k} displayed. Identity and period completeness unverified.',f'보존 ID {n}건, Verdict 공란 {blank}건. 재조회 표시 {k}건. ID·기간 완전성 미검증.')
+        result['status']=tr('PoC retained queue / PARTIAL / INTERNAL REVIEW','PoC 보존 조회 / 부분 검증 / 내부 검토')
+        if n!=k:
+            result['decision']=tr('Resolve source discrepancy; retain prior IDs for review. Do not infer a trend.','원천 조회 불일치 확인, 기존 ID 검토 유지. 추세 판단 금지.')
+            result['action']=tr('Reconcile applied filter, clock, retention and complete IDs; review prior priority cases.','적용 필터·시각·보존 범위·전체 ID 대조, 기존 우선 Case 검토.')
+            result['sla']=tr('Source discrepancy; not a change in incidents or closures. Lifecycle, SLA and effects unverified.','원천 조회 불일치이며 사고·종결 건수 변화 아님. 상태 이력·SLA·효과 미확인.')
+            result['closure']=tr('Record the reconciled scope or unresolved gap; escalate credible suspected harm. No response executed.','대조한 범위 또는 미해결 공백 기록, 신빙성 있는 피해 의심 시 상향 보고. 대응 미실행.')
+        result['reasoning']=tr('Severity and routing describe retained IDs only; the recheck count is not a trend.','심각도·업무 배정은 보존 ID 기준이며 재조회 건수는 추세가 아닙니다.')
+        result['source']=tr('Retained / recheck SHA-256: ','보존 / 재조회 SHA-256: ')+d['source_digest']+' / '+r['source_digest']
+    return result
 
 def verified_dashboard_png(path, d):
     """Bind optional original bytes to the validated private receipt, not its claims."""
@@ -297,6 +314,10 @@ def reader_focus(c,style):
                 'B':(tr('Operational priority','운영 우선순위'),tr('Assign priority review and verify the displayed scope.','우선 검토 담당을 지정하고 표시 범위를 검증합니다.')),
                 'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify applied filter, clock, Case/Alert IDs and original effects.','실제 필터·시각·Case/Alert ID·원본 결과를 검증합니다.'))}[style]
     if c.get('queue_snapshot'):
+        if c.get('recheck'):
+            return {'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize source reconciliation; defer period risk and performance conclusions.','원천 대조를 승인하고 기간 위험·성과 판단을 유보합니다.')),
+                    'B':(tr('Operational priority','운영 우선순위'),tr('Assign source reconciliation and retained priority-case review.','원천 대조 및 보존 우선 Case 검토 담당을 지정합니다.')),
+                    'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify exact query, clock, retention and both source receipts.','정확한 검색·시각·보존 범위 및 두 원천 기록을 검증합니다.'))}[style]
         return {
             'A':(tr('Leadership decision','경영진 의사결정'),(tr('Authorize queue evidence review and escalation; defer monthly risk and service-performance judgments.','목록 증거 검토 및 상향 보고를 승인하고 월간 위험·서비스 성과 판단을 유보합니다.') if c['cadence']=='monthly' else tr('Authorize queue review and escalation; defer period risk and service-performance judgments.','목록 검토 및 상향 보고를 승인하고 해당 기간 위험·서비스 성과 판단을 유보합니다.'))),
             'B':(tr('Operational priority','운영 우선순위'),tr('Assign queue review and verify membership and actual effects.','목록 검토 담당을 배정하고 기간 소속과 실제 효과를 확인합니다.')),
@@ -352,7 +373,7 @@ def make_doc(c,lang,logo,path,style='B'):
         heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'))
         para(c['action']);para(c['closure'])
     if is_snapshot(c):
-        table([tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else tr('Platform severity','플랫폼 심각도'),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
+        table([tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else (tr('Retained severity','보존 심각도') if c.get('recheck') else tr('Platform severity','플랫폼 심각도')),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
         para(c['reasoning'],11)
         if style!='A' and c['review_rows']:
             heading(tr('Proposed review routing','조사 업무 배정안'))
@@ -419,7 +440,7 @@ def make_ppt(c,template,path,style='B'):
     sl=page(c['headline']);textbox(sl,.67,1.55,12,.26,report_title(c,style)+' | '+focus,12,True,BLUE)
     textbox(sl,.67,1.89,12,.66,question if style=='C' or (style=='A' and is_snapshot(c)) else c['decision'],16,True)
     textbox(sl,.67,2.57,12,.49,c['summary'],14)
-    table(sl,.67,3.08,5.8,2.4,[tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else tr('Platform severity','플랫폼 심각도') if c.get('queue_snapshot') else tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
+    table(sl,.67,3.08,5.8,2.4,[tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else (tr('Retained severity','보존 심각도') if c.get('recheck') else tr('Platform severity','플랫폼 심각도')) if c.get('queue_snapshot') else tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
     textbox(sl,6.85,3.12,5.65,.35,tr('Not assessed','미평가') if is_snapshot(c) else tr('SLA assessment','SLA 평가'),16,True,BLUE)
     if style=='B':
         textbox(sl,6.85,3.53,5.65,.95,c['sla'],14)
@@ -442,7 +463,7 @@ def make_ppt(c,template,path,style='B'):
         textbox(sl,6.48,3.02,6.05,1.1,c['action'],15)
         textbox(sl,6.48,4.25,6.05,1.55,c['closure'],14)
         textbox(sl,.67,6.13,12,.59,c['limits'],12,color=GRAY)
-        textbox(sl,.67,6.76,12,.20,c['source'],9,color=GRAY)
+        textbox(sl,.67,6.76,12,.38 if c.get('recheck') else .20,c['source'],9,color=GRAY)
         if c.get('dashboard_snapshot'):
             textbox(sl,.67,5.67,5.55,.42,capture_note(c,style),11,color=GRAY)
         p.save(path);return
@@ -489,9 +510,10 @@ def make_ppt(c,template,path,style='B'):
             textbox(sl,.67,6.38,12,.18,capture_note(c,style),9,color=GRAY)
     p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--dashboard-snapshot-sha256');p.add_argument('--dashboard-capture',type=Path);p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--queue-recheck',type=Path);p.add_argument('--queue-recheck-sha256');p.add_argument('--dashboard-snapshot-sha256');p.add_argument('--dashboard-capture',type=Path);p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
     snapshot=bool(a.queue_snapshot_sha256 or a.dashboard_snapshot_sha256)
     dashboard=bool(a.dashboard_snapshot_sha256)
+    if bool(a.queue_recheck)!=bool(a.queue_recheck_sha256) or (a.queue_recheck and (not a.queue_snapshot_sha256 or dashboard)):p.error('Queue recheck requires both path and digest with queue snapshot mode')
     if a.dashboard_capture and not dashboard:p.error('Original Dashboard capture requires Dashboard snapshot mode')
     if dashboard and a.queue_snapshot_sha256:p.error('Select only one snapshot type')
     intake=bool(a.intake_sha256 or a.tenant or a.evidence_root)
@@ -499,8 +521,10 @@ def main():
         if not a.tenant or a.intake_sha256 or a.evidence_root or a.profile:
             p.error('Queue snapshot requires digest and tenant; no lifecycle inputs or industry profile')
         os.umask(0o077)
-        from period_intake import load_open_queue_snapshot, load_dashboard_snapshot
-        d=load_dashboard_snapshot(a.source,a.dashboard_snapshot_sha256,a.tenant) if dashboard else load_open_queue_snapshot(a.source,a.queue_snapshot_sha256,a.tenant);data={d['cadence']:d}
+        from period_intake import load_open_queue_snapshot, load_dashboard_snapshot, attach_queue_recheck
+        d=load_dashboard_snapshot(a.source,a.dashboard_snapshot_sha256,a.tenant) if dashboard else load_open_queue_snapshot(a.source,a.queue_snapshot_sha256,a.tenant)
+        if a.queue_recheck:d=attach_queue_recheck(d,load_open_queue_snapshot(a.queue_recheck,a.queue_recheck_sha256,a.tenant))
+        data={d['cadence']:d}
     elif intake:
         if not all((a.intake_sha256,a.tenant,a.evidence_root)) or a.profile: p.error('Private intake requires digest, tenant, evidence root and no industry profile')
         os.umask(0o077)

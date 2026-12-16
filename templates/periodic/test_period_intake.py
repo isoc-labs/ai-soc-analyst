@@ -157,6 +157,29 @@ class QueueSnapshotTests(unittest.TestCase):
             self.assertTrue(c['queue_snapshot'])
         with self.assertRaises(ValueError):intake_content(d,'EN')
         with self.assertRaises(ValueError):queue_snapshot_content({**d,'metrics':{**d['metrics'],'new_cases':0}},'EN')
+    def test_same_scope_recheck_keeps_retained_facts(self):
+        from period_intake import attach_queue_recheck
+        from render_periodic import reader_focus
+        old=self.check()
+        q=copy.deepcopy(self.pkg);q.update(reported_total=0,unique_ids=0,blank_verdict=0,severity={},rows=[])
+        new=self.check(q)
+        r=attach_queue_recheck(old,new)
+        self.assertEqual(r['metrics'],old['metrics'])
+        self.assertEqual(r['recheck']['displayed_total'],0)
+        self.assertEqual(r['recheck']['status'],'DISPLAY_COUNT_CHANGED')
+        for lang in ('KO','EN'):
+            c=queue_snapshot_content(r,lang)
+            self.assertEqual(c['values'],[1,0,0,1])
+            self.assertIn('0',c['headline'])
+            self.assertIn('2',c['headline'])
+            self.assertIn(new['source_digest'],c['source'])
+            self.assertIn(old['source_digest'],c['source'])
+            self.assertIn('discrepancy' if lang=='EN' else '불일치',c['decision'])
+            self.assertIn('reconciliation' if lang=='EN' else '대조',reader_focus(c,'A')[1])
+        with self.assertRaises(ValueError):attach_queue_recheck(old,{**new,'start':'2026-03-01'})
+        with self.assertRaises(ValueError):attach_queue_recheck(old,old)
+        with self.assertRaises(ValueError):queue_snapshot_content({**r,'recheck':{**r['recheck'],'status':'PASS'}},'EN')
+
     def test_explicit_daily_weekly_windows(self):
         from render_periodic import report_title, reader_focus, methodology
         for cadence,start,end in [('daily','2026-12-16','2026-12-17'),('weekly','2026-12-07','2026-12-14')]:
