@@ -145,7 +145,8 @@ def intake_content(d,lang):
 def queue_snapshot_content(d,lang):
     """A scoped queue observation, never a period lifecycle report."""
     from period_intake import QUEUE_SEVERITIES, QUEUE_REVIEW_FAMILIES
-    if lang not in ('KO','EN') or (d.get('kind'),d.get('cadence'),d.get('coverage'),d.get('intake_status'))!=('POC_QUEUE_RECEIPT','monthly','PARTIAL','STRUCTURAL_ONLY'):
+    cadence=d.get('cadence')
+    if lang not in ('KO','EN') or cadence not in ('daily','weekly','monthly') or (d.get('kind'),d.get('coverage'),d.get('intake_status'))!=('POC_QUEUE_RECEIPT','PARTIAL','STRUCTURAL_ONLY'):
         raise ValueError('Unsupported queue snapshot')
     tr=lambda en,kr:kr if lang=='KO' else en
     m=d['metrics'];counts=m['severity'];n=m['observed_open_queue']
@@ -167,7 +168,7 @@ def queue_snapshot_content(d,lang):
     ordered=sorted(QUEUE_REVIEW_FAMILIES,key=lambda k:(-(groups[k]['Critical']+groups[k]['High']),-sum(groups[k].values()),QUEUE_REVIEW_FAMILIES.index(k)))
     review_rows=[(labels[g][0],sum(groups[g].values()),groups[g]['Critical']+groups[g]['High'],labels[g][1]) for g in ordered if sum(groups[g].values())]
     urgent=counts['Critical']+counts['High']
-    return dict(cadence='monthly',queue_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
+    return dict(cadence=cadence,queue_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
       scope=f"{d['authorized_tenants'][0]} | {d['start'][:10]} – {d['end'][:10]} | Asia/Seoul",
       status=tr('PoC filtered queue / PARTIAL / INTERNAL REVIEW','PoC 기간 필터 조회 / 부분 검증 / 내부 검토'),
       headline=tr(f'Observed open queue: {n} cases',f'조회된 미종결 Case: {n}건'),
@@ -175,12 +176,12 @@ def queue_snapshot_content(d,lang):
       sla=tr('Alert population, lifecycle, SLA, confirmed incidents and impact: not assessed.','Alert 모집단, 상태 이력, SLA, 확정 사고 및 영향: 미평가.'),
       decision=tr(f'Screen all {n} visible IDs; prioritize {urgent} Critical/High labels and suspected material harm.',f'조회 ID {n}건 전수 검토. Critical·High {urgent}건 및 중대한 피해 의심 건 우선.'),
       owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),
-      due=tr('Next service review (proposed)','차기 서비스 검토 (제안)'),
+      due=({'daily':tr('Next SOC shift (proposed)','다음 SOC 교대 (제안)'),'weekly':tr('Next weekly SOC review (proposed)','다음 주간 SOC 검토 (제안)'),'monthly':tr('Next service review (proposed)','차기 서비스 검토 (제안)')})[cadence],
       action=tr('Check all visible IDs, including lower severity; confirm owners, filter, retention and original effects.','낮은 심각도를 포함한 전체 조회 ID를 검토하고 담당자·필터·보존 범위·원본 결과를 확인합니다.'),
       closure=tr('Record verified membership, effects and gaps; escalate suspected material harm without waiting for confirmation. No response executed.','기간 소속·효과·공백을 기록하고 중대한 피해 의심 시 확증을 기다리지 않고 상향 보고합니다. 대응 미실행.'),
       labels=[tr('Critical','Critical'),tr('High','High'),tr('Medium','Medium'),tr('Low','Low')],values=[counts[k] for k in QUEUE_SEVERITIES],sla_rows=[],review_rows=review_rows,
       reasoning=tr('Severity labels partition the observed queue only; not independent verdicts.','심각도 표시는 조회 목록의 분류이며 독립 판정이 아닙니다.'),
-      limits=tr('Not new or month-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 월말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.'),
+      limits=(tr('Not new or month-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 월말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.') if cadence=='monthly' else tr('Not new or period-end cases. Filter field, boundary semantics, retention, lifecycle, collection completeness and source authority are unverified.','신규 또는 기간 말 Case 수가 아닙니다. 필터 필드·경계 의미·보존 범위·상태 이력·수집 완전성·원천 권한 미검증.')),
       source=tr('Private queue receipt SHA-256: ','비공개 목록 영수증 SHA-256: ')+d['source_digest'],
       footer=tr('Scoped PoC queue | Internal review only','PoC 목록 스냅샷 | 내부 검토용'))
 
@@ -261,7 +262,7 @@ def methodology(c):
     if c.get('dashboard_snapshot'):return c['dashboard_method']
     if c.get('queue_snapshot'):
         return [tr('Population: distinct visible open case IDs, one tenant; not the period incident population.','모집단: 단일 테넌트에서 조회된 고유 미종결 Case ID이며 기간 전체 사고 모집단이 아닙니다.'),
-                tr('Time: requested local month filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 월 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.'),
+                (tr('Time: requested local month filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 월 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.') if c['cadence']=='monthly' else tr('Time: requested local date filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 날짜 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.')),
                 tr('Severity: reported platform labels; verify original events and effect evidence before incident judgments.','심각도: 플랫폼 표시이며 사고 판단 전 원본 이벤트와 효과 증거를 확인합니다.'),
                 c['source']]
     return [
@@ -286,7 +287,7 @@ def report_title(c,style):
         'B':tr('SOC operations report','보안 운영 보고'),
         'C':tr('Analyst evidence report','분석가 증거 보고'),
     }[style]
-    return (tr('Daily Dashboard snapshot','일간 Dashboard 스냅샷') if c.get('dashboard_snapshot') else tr('Monthly queue snapshot','월간 목록 스냅샷') if c.get('queue_snapshot') else cadence)+' | '+role
+    return (tr('Daily Dashboard snapshot','일간 Dashboard 스냅샷') if c.get('dashboard_snapshot') else (cadence+tr(' queue snapshot',' 목록 스냅샷')) if c.get('queue_snapshot') else cadence)+' | '+role
 
 def reader_focus(c,style):
     """Presentation-only role projection; do not alter validated facts."""
@@ -297,7 +298,7 @@ def reader_focus(c,style):
                 'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify applied filter, clock, Case/Alert IDs and original effects.','실제 필터·시각·Case/Alert ID·원본 결과를 검증합니다.'))}[style]
     if c.get('queue_snapshot'):
         return {
-            'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize queue evidence review and escalation; defer monthly risk and service-performance judgments.','목록 증거 검토 및 상향 보고를 승인하고 월간 위험·서비스 성과 판단을 유보합니다.')),
+            'A':(tr('Leadership decision','경영진 의사결정'),(tr('Authorize queue evidence review and escalation; defer monthly risk and service-performance judgments.','목록 증거 검토 및 상향 보고를 승인하고 월간 위험·서비스 성과 판단을 유보합니다.') if c['cadence']=='monthly' else tr('Authorize queue review and escalation; defer period risk and service-performance judgments.','목록 검토 및 상향 보고를 승인하고 해당 기간 위험·서비스 성과 판단을 유보합니다.'))),
             'B':(tr('Operational priority','운영 우선순위'),tr('Assign queue review and verify membership and actual effects.','목록 검토 담당을 배정하고 기간 소속과 실제 효과를 확인합니다.')),
             'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify stable IDs, filter clock, original events and retention.','고유 ID, 필터 시각, 원본 이벤트 및 보존 범위를 검증합니다.')),
         }[style]

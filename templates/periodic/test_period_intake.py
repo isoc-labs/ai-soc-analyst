@@ -157,6 +157,31 @@ class QueueSnapshotTests(unittest.TestCase):
             self.assertTrue(c['queue_snapshot'])
         with self.assertRaises(ValueError):intake_content(d,'EN')
         with self.assertRaises(ValueError):queue_snapshot_content({**d,'metrics':{**d['metrics'],'new_cases':0}},'EN')
+    def test_explicit_daily_weekly_windows(self):
+        from render_periodic import report_title, reader_focus, methodology
+        for cadence,start,end in [('daily','2026-12-16','2026-12-17'),('weekly','2026-12-07','2026-12-14')]:
+            q=copy.deepcopy(self.pkg)
+            q['scope'].update(cadence=cadence,start=start+'T00:00:00+09:00',end=end+'T00:00:00+09:00')
+            d=self.check(q)
+            self.assertEqual(d['cadence'],cadence)
+            self.assertEqual(d['coverage'],'PARTIAL')
+            self.assertFalse(d['case_inventory_verified'])
+            for lang in ('KO','EN'):
+                c=queue_snapshot_content(d,lang)
+                self.assertEqual(c['values'],[1,0,0,1])
+                self.assertNotIn('Monthly',report_title(c,'A'))
+                self.assertNotIn('월간',report_title(c,'A'))
+                self.assertNotIn('month-end',c['limits'])
+                self.assertNotIn('월말',c['limits'])
+                self.assertNotIn('monthly',reader_focus(c,'A')[1])
+                self.assertNotIn('월간',reader_focus(c,'A')[1])
+                self.assertNotIn('local month',' '.join(methodology(c)))
+                self.assertNotIn('현지 월',' '.join(methodology(c)))
+        for cadence,start,end in [('daily','2026-12-16','2026-12-18'),('weekly','2026-12-08','2026-12-15'),('weekly','2026-12-07','2026-12-08'),('halfYear','2026-01-01','2026-07-01'),('annualRolling','2025-12-01','2026-12-01')]:
+            q=copy.deepcopy(self.pkg)
+            q['scope'].update(cadence=cadence,start=start+'T00:00:00+09:00',end=end+'T00:00:00+09:00')
+            with self.subTest(cadence=cadence,start=start,end=end),self.assertRaises(ValueError):self.check(q)
+
     def test_invalid_inputs(self):
         changes=[
             lambda p:p['scope'].update(tenant='OTHER'),

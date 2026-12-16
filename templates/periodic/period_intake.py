@@ -5,7 +5,7 @@ inventory completeness. This validates the supplied package and computes
 counts; referenced bytes alone do not establish that source assertions are true.
 """
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import hashlib
 import json
@@ -114,7 +114,7 @@ def load_intake(path,digest,tenant,evidence_root):
             'source_digest':digest,'source_ref_count':len(refs),'window_basis':r.get('windowBasis','CALENDAR'),'metrics':{**counts,'sla':None},
             'intake_status':'STRUCTURAL_ONLY','case_inventory_verified':False}
 
-# Narrow adapter for the retained PoC monthly UI queue receipt. The positional
+# Narrow adapter for retained PoC daily, weekly and monthly UI queue receipts. The positional
 # row format is the observed receipt layout, not a general Stellar Cyber API.
 QUEUE_SEVERITIES = ('Critical','High','Medium','Low')
 # Title cues only: controlled review routing, not incident classification.
@@ -139,15 +139,23 @@ def load_open_queue_snapshot(path,digest,tenant):
     p=strict_json(raw)
     keys(p,('scope','reported_total','unique_ids','overlap','conflicts','severity','blank_verdict','rows'))
     scope=p['scope']
-    keys(scope,('tenant','start','end','queue','time_basis'))
+    legacy=('tenant','start','end','queue','time_basis')
+    require(isinstance(scope,dict) and set(scope) in (set(legacy),set(legacy)|{'cadence'}),'unexpected scope fields')
+    cadence=scope.get('cadence','monthly')
+    require(cadence in ('daily','weekly','monthly'),'unsupported queue snapshot cadence')
     require(scope['tenant']==tenant and scope['queue']=='All Open Cases','queue scope mismatch')
     require(scope['time_basis']=='UI filter, field and endpoint semantics unverified','unexpected time basis')
     start,end=(datetime.fromisoformat(scope[k]) for k in ('start','end'))
     zone=ZoneInfo('Asia/Seoul')
     require(all(t.tzinfo is not None and t.utcoffset()==t.astimezone(zone).utcoffset() and
-                (t.day,t.hour,t.minute,t.second,t.microsecond)==(1,0,0,0,0)
-                for t in (start,end)),'Seoul month filter required')
-    require((end.year,end.month)==(start.year+(start.month==12),start.month%12+1),'one calendar month filter required')
+                (t.hour,t.minute,t.second,t.microsecond)==(0,0,0,0)
+                for t in (start,end)),'Seoul midnight filter required')
+    if cadence=='monthly':
+        require(start.day==end.day==1 and (end.year,end.month)==(start.year+(start.month==12),start.month%12+1),'one calendar month filter required')
+    elif cadence=='daily':
+        require(end.date()-start.date()==timedelta(days=1),'one local day filter required')
+    else:
+        require(start.weekday()==end.weekday()==0 and end.date()-start.date()==timedelta(days=7),'one Monday-based local week filter required')
     for k in ('reported_total','unique_ids','overlap','conflicts','blank_verdict'):
         require(type(p[k]) is int and p[k]>=0,'invalid receipt count')
     rows=p['rows']
@@ -169,7 +177,7 @@ def load_open_queue_snapshot(path,digest,tenant):
             all(p['severity'].get(k,0)==counts[k] for k in QUEUE_SEVERITIES),'severity count mismatch')
     # No lifecycle, incident, SLA, verdict, as-of instant, or coverage metric
     # is admitted. The receipt does not independently prove source completeness.
-    return {'kind':'POC_QUEUE_RECEIPT','coverage':'PARTIAL','review':'AUTHOR_ONLY','cadence':'monthly',
+    return {'kind':'POC_QUEUE_RECEIPT','coverage':'PARTIAL','review':'AUTHOR_ONLY','cadence':cadence,
             'authorized_tenants':[tenant],'site':SITE,'start':scope['start'],'end':scope['end'],'timezone':'Asia/Seoul',
             'source_digest':digest,'intake_status':'STRUCTURAL_ONLY','case_inventory_verified':False,
             'metrics':{'observed_open_queue':len(ids),'severity':{k:counts[k] for k in QUEUE_SEVERITIES},
