@@ -4,7 +4,7 @@ from pathlib import Path
 from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
 from build_mixed_fixture import build
 from build_layout_fixture import build as layout_fixture
-from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line
+from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line, action_register_blocks, report_action_lines, LABELS
 from docx import Document
 from pptx import Presentation
 
@@ -68,6 +68,26 @@ class ReaderCatalogTests(unittest.TestCase):
         l['scope'].update(expected_total=1,accessible_alert_ids=['FIXTURE-1'])
         self.assertIn('1/1',scope_line(l,'EN'))
         self.assertIn('1/1',scope_line(l,'KO'))
+
+    def test_manager_register_preserves_full_ordered_actions(self):
+        l=build(json.loads(PACK.read_text(encoding='utf-8')))
+        before=copy.deepcopy(l)
+        for lang in ('KO','EN'):
+            v=l['views'][lang]['customer']
+            aids=v['action_ids']
+            aa={a['id']:a for a in l['actions']}
+            blocks=action_register_blocks(l,v,lang,aids)
+            self.assertEqual(len(blocks),len(aids))
+            for aid,(title,body) in zip(aids,blocks):
+                lines=report_action_lines(l,v,aa[aid],lang)
+                self.assertEqual(title,lines[0])
+                self.assertEqual(body,LABELS[lang]['action']+': '+lines[1]+'\n'+'\n'.join(lines[2:]))
+            short=[('A1 / SOC','Review source.\nCompletion: record identity.\nEscalation: verified harm.'),
+                   ('A2 / IAM','Review account.\nCompletion: record result.\nEscalation: unauthorized change.')]
+            pages=group_layout(short)
+            self.assertEqual(len(pages),1)
+            self.assertEqual([(x[0],x[1]) for x in pages[0]],short)
+        self.assertEqual(l,before)
 
     def test_mixed_role_matched_views(self):
         l=build(json.loads(PACK.read_text(encoding='utf-8')))
