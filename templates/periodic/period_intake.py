@@ -175,3 +175,49 @@ def load_open_queue_snapshot(path,digest,tenant):
             'metrics':{'observed_open_queue':len(ids),'severity':{k:counts[k] for k in QUEUE_SEVERITIES},
                        'blank_verdict_count':blank,
                        'review_groups':{g:{k:groups[g][k] for k in QUEUE_SEVERITIES} for g in QUEUE_REVIEW_FAMILIES}}}
+
+# Author transcription of a retained Dashboard screenshot, not a lifecycle receipt.
+# The raw screenshot digest is provenance supplied by the author; this adapter
+# verifies the receipt bytes, not screenshot pixel semantics or completeness.
+DASHBOARD_STAGES=('Initial Attempts','Persistent Foothold','Exploration','Propagation','Exfiltration & Impact')
+
+def load_dashboard_snapshot(path,digest,tenant):
+    require(nonempty(tenant) and tenant.casefold() not in ('all tenants','all','*'),'explicit tenant required')
+    raw=path.read_bytes()
+    require(sha(raw)==digest,'snapshot digest mismatch')
+    p=strict_json(raw)
+    keys(p,('version','site','scope','capture','metrics'))
+    require(p['version']=='1.0' and p['site']==SITE,'unsupported dashboard receipt')
+    s=p['scope']
+    keys(s,('tenant','ui_date','time_type','timezone','visible_query','filter_application'))
+    require(s['tenant']==tenant and s['time_type']=='daily' and s['timezone']=='Asia/Seoul','dashboard scope mismatch')
+    from datetime import date
+    day=date.fromisoformat(s['ui_date'])
+    require(day.isoformat()==s['ui_date'],'invalid UI date')
+    require(nonempty(s['visible_query']) and s['filter_application']=='UNVERIFIED','visible filter/application receipt required')
+    c=p['capture']
+    keys(c,('sha256','observed_at','verification'))
+    import re
+    require(isinstance(c['sha256'],str) and re.fullmatch(r'[a-f0-9]{64}',c['sha256']) and c['verification']=='AUTHOR_RETAINED_PNG_HASH','capture provenance required')
+    at=datetime.fromisoformat(c['observed_at'])
+    require(at.tzinfo is not None and at.utcoffset()==at.astimezone(ZoneInfo(s['timezone'])).utcoffset() and at.date()>=day,'capture clock mismatch')
+    m=p['metrics']
+    keys(m,('cases','alerts','users','assets','stages'))
+    def counts(row,fields):
+        keys(row,fields)
+        require(all(type(v) is int and v>=0 for v in row.values()),'invalid displayed counts')
+        require(all(v<=row['total'] for v in row.values()),'displayed subset exceeds total')
+    counts(m['cases'],('total','critical','closed'))
+    counts(m['alerts'],('total','critical'))
+    for group in ('users','assets'):counts(m[group],('total','risky'))
+    require(isinstance(m['stages'],list) and len(m['stages'])==len(DASHBOARD_STAGES),'stage inventory mismatch')
+    for name,row in zip(DASHBOARD_STAGES,m['stages']):
+        keys(row,('name','total','critical'))
+        require(row['name']==name,'stage order or identity mismatch')
+        counts({k:row[k] for k in ('total','critical')},('total','critical'))
+    require(all(sum(row[k] for row in m['stages'])==m['alerts'][k] for k in ('total','critical')),'stage sums mismatch')
+    return {'kind':'POC_DASHBOARD_RECEIPT','coverage':'PARTIAL','review':'AUTHOR_ONLY','cadence':'daily',
+            'authorized_tenants':[tenant],'site':SITE,'ui_date':s['ui_date'],'timezone':s['timezone'],
+            'visible_query':s['visible_query'],'filter_application':'UNVERIFIED',
+            'capture':c,'source_digest':digest,'intake_status':'STRUCTURAL_ONLY',
+            'case_inventory_verified':False,'metrics':m}
