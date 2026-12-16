@@ -4,7 +4,7 @@ from pathlib import Path
 from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
 from build_mixed_fixture import build
 from build_layout_fixture import build as layout_fixture
-from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line, action_register_blocks, report_action_lines, LABELS, catalog_observation_rows, write_action_block
+from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line, action_register_blocks, report_action_lines, LABELS, catalog_observation_rows, write_action_block, missing_discriminators, detail_claims
 from docx import Document
 from pptx import Presentation
 
@@ -39,6 +39,26 @@ class ReaderCatalogTests(unittest.TestCase):
             self.assertIn('UNKNOWN',missing['C-TEST'])
             self.assertIn('Unresolved test discrepancy',missing['C-TEST'])
         self.assertEqual(l,before)
+
+    def test_missing_discriminator_localization_is_bound_and_lossless(self):
+        c={'id':'C1','status':'UNKNOWN','observation_ids':[],'contrary_ids':[],
+           'missing':['approval record','actual effect record']}
+        l={'claims':[c]};v={'claim_ids':['C1']}
+        self.assertEqual(missing_discriminators(c,'KO'),['[번역 미제공] '+x for x in c['missing']])
+        c['missing_localized']={'EN':list(c['missing']),'KO':['승인 기록','실제 결과 기록']}
+        before=copy.deepcopy(l)
+        for lang in ('KO','EN'):
+            for fn in (catalog_missing_claims,detail_claims):
+                body=dict(fn(l,v,lang))['C1']
+                self.assertTrue(all(x in body for x in c['missing_localized'][lang]))
+                self.assertIn('UNKNOWN',body)
+        self.assertEqual(l,before)
+        for bad in (None,{'KO':['승인 기록']},
+                    {'EN':['stale'],'KO':['승인 기록','실제 결과 기록']},
+                    {'EN':c['missing'],'KO':['승인 기록']},
+                    {'EN':c['missing'],'KO':['승인 기록',' ']}):
+            broken=copy.deepcopy(c);broken['missing_localized']=bad
+            with self.assertRaises(ValueError):missing_discriminators(broken,'KO')
 
     def test_reader_metadata_is_localized_without_changing_canonical_scope(self):
         l={'scope':{'case_id':'FIXTURE','data_kind':'UNKNOWN','status':'PARTIAL'},
