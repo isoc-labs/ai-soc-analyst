@@ -183,6 +183,38 @@ def queue_snapshot_content(d,lang):
       source=tr('Private queue receipt SHA-256: ','비공개 목록 영수증 SHA-256: ')+d['source_digest'],
       footer=tr('Scoped PoC queue | Internal review only','PoC 목록 스냅샷 | 내부 검토용'))
 
+def dashboard_snapshot_content(d,lang):
+    """Displayed populations only; do not infer actual filter application."""
+    if lang not in ('KO','EN') or (d.get('kind'),d.get('cadence'),d.get('coverage'),d.get('intake_status'),d.get('filter_application'))!=('POC_DASHBOARD_RECEIPT','daily','PARTIAL','STRUCTURAL_ONLY','UNVERIFIED'):
+        raise ValueError('Unsupported dashboard snapshot')
+    tr=lambda en,kr:kr if lang=='KO' else en
+    m=d['metrics'];cases=m['cases'];alerts=m['alerts']
+    n,critical,closed=cases['total'],cases['critical'],cases['closed'];a,ac=alerts['total'],alerts['critical']
+    stages=' / '.join(f"{x['name']} {x['critical']}/{x['total']}" for x in m['stages'])
+    return dict(cadence='daily',dashboard_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
+      scope=f"{d['authorized_tenants'][0]} | UI {d['ui_date']} | Asia/Seoul",
+      status=tr('Filtered Dashboard / PARTIAL / INTERNAL REVIEW','검색 조건 표시 Dashboard / 부분 검증 / 내부 검토'),
+      headline=tr(f'Displayed Critical cases: {critical} of {n}',f'화면 표시 Critical Case: {n}건 중 {critical}건'),
+      summary=tr(f'Displayed alerts {a}, Critical {ac}. Residual search visible; applied scope unverified.',f'표시 Alert {a}건, Critical {ac}건. 잔존 검색식의 실제 적용 범위 미확인.'),
+      sla=tr('New/closed/reopened cases, incident impact, SLA and trends: not assessed.','신규·종결·재개 Case, 사고 영향, SLA 및 추세: 미평가.'),
+      decision=tr(f'Review the {critical} displayed Critical cases; verify scope and original effects before judging daily results.',f'Critical 표시 {critical}건을 검토하고 일간 성과 판단 전 실제 범위와 행위 결과를 확인합니다.'),
+      owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),due=tr('Next shift (proposed)','차기 교대 (제안)'),
+      action=tr('Confirm Case IDs, owners and original effects; clear residual filters and reconcile a fixed-day inventory.','Case ID·담당자·원본 결과 확인. 잔존 검색을 해제하고 고정 일간 목록을 대조합니다.'),
+      closure=tr('Record applied tenant, clock, boundaries, IDs and gaps; escalate material harm. No response executed.','적용 Tenant·시각·경계·ID·공백을 기록하고 중대한 피해를 상향 보고합니다. 대응 미실행.'),
+      labels=[tr('Cases: displayed total','Case: 표시 합계'),tr('Cases: Critical','Case: Critical'),tr('Cases: displayed closed','Case: 종결 표시'),tr('Alerts: displayed total','Alert: 표시 합계'),tr('Alerts: Critical','Alert: Critical')],
+      values=[n,critical,closed,a,ac],sla_rows=[],review_rows=[],
+      reasoning=tr('Counts overlap within each population; closed is a display label, not closure throughput.','각 모집단 내부에 중복되는 부분집합이 있습니다. 종결 표시는 기간 종결 실적이 아닙니다.'),
+      limits=tr('Not tenant-wide daily totals. Visible filter applicability, exact population and period membership unknown. Zero risky users/assets is not safety evidence.','Tenant 전체 일간 합계가 아닙니다. 검색식 적용·모집단·기간 소속 미확인. 위험 사용자·자산 0 표시는 안전 근거 아님.'),
+      source=tr('Private transcription SHA-256: ','비공개 전사 SHA-256: ')+d['source_digest'],
+      footer=tr('Scoped Dashboard snapshot | Internal review only','Dashboard 스냅샷 | 내부 검토용'),
+      dashboard_method=[tr('Capture: ','캡처: ')+d['capture']['observed_at']+tr('; author-retained original hash.','; 보존 원본 해시 확인.'),
+                        tr('Visible query (not verified applied): ','표시 검색식 (실제 적용 미검증): ')+d['visible_query'],
+                        tr('Stage display (Critical/total): ','단계 표시 (Critical/합계): ')+stages,
+                        'PNG SHA-256: '+d['capture']['sha256']])
+
+def is_snapshot(c):
+    return bool(c.get('queue_snapshot') or c.get('dashboard_snapshot'))
+
 STYLE_LABELS={'A':('Executive brief','핵심 요약형'),'B':('Operational standard','표준 운영형'),'C':('Evidence detail','상세 분석형')}
 def style_label(style,lang):
     if style not in STYLE_LABELS:raise ValueError('Unsupported report style')
@@ -191,6 +223,7 @@ def style_label(style,lang):
 def methodology(c):
     # This aggregate source supplies no record-level evidence; never manufacture an appendix.
     tr=c['tr']
+    if c.get('dashboard_snapshot'):return c['dashboard_method']
     if c.get('queue_snapshot'):
         return [tr('Population: distinct visible open case IDs, one tenant; not the period incident population.','모집단: 단일 테넌트에서 조회된 고유 미종결 Case ID이며 기간 전체 사고 모집단이 아닙니다.'),
                 tr('Time: requested local month filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 월 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.'),
@@ -218,11 +251,15 @@ def report_title(c,style):
         'B':tr('SOC operations report','보안 운영 보고'),
         'C':tr('Analyst evidence report','분석가 증거 보고'),
     }[style]
-    return (tr('Monthly queue snapshot','월간 목록 스냅샷') if c.get('queue_snapshot') else cadence)+' | '+role
+    return (tr('Daily Dashboard snapshot','일간 Dashboard 스냅샷') if c.get('dashboard_snapshot') else tr('Monthly queue snapshot','월간 목록 스냅샷') if c.get('queue_snapshot') else cadence)+' | '+role
 
 def reader_focus(c,style):
     """Presentation-only role projection; do not alter validated facts."""
     tr=c['tr']; style_label(style,'EN')
+    if c.get('dashboard_snapshot'):
+        return {'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize scoped review, not daily risk conclusions.','일간 위험 결론이 아닌 범위 검증을 승인합니다.')),
+                'B':(tr('Operational priority','운영 우선순위'),tr('Assign priority review and verify the displayed scope.','우선 검토 담당을 지정하고 표시 범위를 검증합니다.')),
+                'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify applied filter, clock, Case/Alert IDs and original effects.','실제 필터·시각·Case/Alert ID·원본 결과를 검증합니다.'))}[style]
     if c.get('queue_snapshot'):
         return {
             'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize evidence review, not a risk trend conclusion.','위험 추세 결론이 아닌 증거 검토를 승인합니다.')),
@@ -275,8 +312,8 @@ def make_doc(c,lang,logo,path,style='B'):
     if style=='B':
         heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'))
         para(c['action']);para(c['closure'])
-    if c.get('queue_snapshot'):
-        table([tr('Platform severity','플랫폼 심각도'),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
+    if is_snapshot(c):
+        table([tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else tr('Platform severity','플랫폼 심각도'),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
         para(c['reasoning'],11)
         if style!='A' and c['review_rows']:
             heading(tr('Proposed review routing','조사 업무 배정안'))
@@ -290,7 +327,7 @@ def make_doc(c,lang,logo,path,style='B'):
         heading(tr('SLA assessment','SLA 평가'))
         table([tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[4.15,2.42],keep_next=style=='B')
         if style=='B':para(c['reasoning'],11,keep_next=True)
-    if not c.get('queue_snapshot'):
+    if not is_snapshot(c):
         para(tr('Rates are not contractual compliance judgments.','두 비율은 계약상 준수 여부를 판정하지 않습니다.'),10,False,GRAY,keep_next=style=='B')
     if style=='C':
         heading(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
@@ -331,8 +368,8 @@ def make_ppt(c,template,path,style='B'):
     sl=page(c['headline']);textbox(sl,.67,1.55,12,.26,report_title(c,style)+' | '+focus,12,True,BLUE)
     textbox(sl,.67,1.89,12,.66,question if style=='C' else c['decision'],16,True)
     textbox(sl,.67,2.57,12,.49,c['summary'],14)
-    table(sl,.67,3.08,5.8,2.4,[tr('Platform severity','플랫폼 심각도') if c.get('queue_snapshot') else tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
-    textbox(sl,6.85,3.12,5.65,.35,tr('Not assessed','미평가') if c.get('queue_snapshot') else tr('SLA assessment','SLA 평가'),16,True,BLUE)
+    table(sl,.67,3.08,5.8,2.4,[tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else tr('Platform severity','플랫폼 심각도') if c.get('queue_snapshot') else tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
+    textbox(sl,6.85,3.12,5.65,.35,tr('Not assessed','미평가') if is_snapshot(c) else tr('SLA assessment','SLA 평가'),16,True,BLUE)
     if style=='B':
         textbox(sl,6.85,3.53,5.65,.95,c['sla'],14)
         textbox(sl,6.85,4.52,5.65,.28,tr('Priority action (proposed)','우선 조치 (권고)'),13,True,BLUE)
@@ -346,7 +383,7 @@ def make_ppt(c,template,path,style='B'):
         sl=page(tr('Decision follow-up and metric basis','후속 결정 및 지표 근거'))
         textbox(sl,.67,1.57,12,.48,question,13,True,BLUE)
         textbox(sl,.67,2.06,12,.30,c['reasoning'],12)
-        if c.get('queue_snapshot'):
+        if is_snapshot(c):
             textbox(sl,.67,2.40,5.55,3.25,c['sla'],18)
         else:
             table(sl,.67,2.40,5.55,3.65,[tr('SLA measure','SLA 항목'),tr('Result','결과')],c['sla_rows'],[3.5,2.05],14)
@@ -361,7 +398,7 @@ def make_ppt(c,template,path,style='B'):
         textbox(sl,.67,1.60,12,.65,tr('One group per visible leading title; not confirmed threats. C/H = platform Critical or High. Roles and checks proposed.','조회 대표 제목별 1개 그룹, 확정 위협 아님. C/H = 플랫폼 Critical 또는 High. 담당·검증은 제안.'),15)
         table(sl,.67,2.30,12,3.80,[tr('Title cue','제목 단서'),tr('Cases','건수'),tr('C/H','C/H'),tr('Proposed review / proof','제안 담당 / 확인 근거')],c['review_rows'],[3.3,1.0,1.0,6.7],14)
         textbox(sl,.67,6.28,12,.55,tr('Inspect all associated Alerts; never infer additional Alerts from the title suffix.','연관 Alert 전체를 조사하며 제목의 추가 건수 표기에서 Alert 수를 추론하지 않습니다.'),12,color=GRAY)
-    if not c.get('queue_snapshot'):
+    if not is_snapshot(c):
         sl=page(tr('Service activity and SLA assessment','운영 활동 및 SLA 평가'))
         textbox(sl,.67,1.68,6.1,.4,tr('Case stock and transitions (count)','Case 잔량 및 전환 (건)'),18,True)
         cd=CategoryChartData();cd.categories=c['labels'];cd.add_series(tr('Count','건수'),c['values'])
@@ -388,15 +425,17 @@ def make_ppt(c,template,path,style='B'):
     textbox(sl,.67,5.45,12,1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
     p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
-    snapshot=bool(a.queue_snapshot_sha256)
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--dashboard-snapshot-sha256');p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
+    snapshot=bool(a.queue_snapshot_sha256 or a.dashboard_snapshot_sha256)
+    dashboard=bool(a.dashboard_snapshot_sha256)
+    if dashboard and a.queue_snapshot_sha256:p.error('Select only one snapshot type')
     intake=bool(a.intake_sha256 or a.tenant or a.evidence_root)
     if snapshot:
         if not a.tenant or a.intake_sha256 or a.evidence_root or a.profile:
             p.error('Queue snapshot requires digest and tenant; no lifecycle inputs or industry profile')
         os.umask(0o077)
-        from period_intake import load_open_queue_snapshot
-        d=load_open_queue_snapshot(a.source,a.queue_snapshot_sha256,a.tenant);data={'monthly':d}
+        from period_intake import load_open_queue_snapshot, load_dashboard_snapshot
+        d=load_dashboard_snapshot(a.source,a.dashboard_snapshot_sha256,a.tenant) if dashboard else load_open_queue_snapshot(a.source,a.queue_snapshot_sha256,a.tenant);data={d['cadence']:d}
     elif intake:
         if not all((a.intake_sha256,a.tenant,a.evidence_root)) or a.profile: p.error('Private intake requires digest, tenant, evidence root and no industry profile')
         os.umask(0o077)
@@ -411,7 +450,7 @@ def main():
     for k,d in data.items():
         if not intake and not snapshot:assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
         for lang in ('KO','EN'):
-            c=queue_snapshot_content(d,lang) if snapshot else intake_content(d,lang) if intake else content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
+            c=dashboard_snapshot_content(d,lang) if dashboard else queue_snapshot_content(d,lang) if snapshot else intake_content(d,lang) if intake else content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
             if a.profile:
                 industry=select_industry(d,profiles,a.profile,lang);append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
     files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==(4 if intake or snapshot else 24)
