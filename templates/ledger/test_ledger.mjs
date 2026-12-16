@@ -4,6 +4,9 @@ function fixture(){
  return {version:"0.4",scope:{case_id:"SYN-LEDGER",site:"fictional",tenant:"fictional",source_zone:"UTC",snapshot:"2026-01-01T00:10:00Z",data_kind:"SYNTHETIC",status:"PARTIAL",accessible_alert_ids:["AL1"],unavailable_alert_ids:[],expected_total:1},entities:[{id:"H1"}],evidence:[{id:"E1",source:"synthetic metadata only",record_id:"SYN1",local_sha256:"a".repeat(64),verification:"LOCAL_HASH_ONLY"}],coverage:[{id:"Q1",source:"synthetic network",filters:"case scope",limitations:"endpoint not examined",zone:"UTC",status:"PERFORMED",start:"2026-01-01T00:00:00Z",end:"2026-01-01T00:10:00Z",result_count:1},{id:"Q2",source:"synthetic endpoint",filters:"target",limitations:"not available",zone:"UTC",status:"NOT_PERFORMED",result_count:null}],observations:[{id:"O1",record_id:"SYN1",field:"connection",value:"observed",unit:"none",entity_id:"H1",coverage_id:"Q1",source_type:"EMBEDDED",original_time:"2026-01-01T00:01:00Z",display_time:null,capture_time:null,evidence_id:"E1"}],claims:[{id:"C1",entity_id:"H1",statement:"Remote connection observed",status:"OBSERVED",observation_ids:["O1"],contrary_ids:[],missing:[],negative:false},{id:"C2",entity_id:"H1",statement:"Authorization unknown",status:"UNKNOWN",observation_ids:[],contrary_ids:[],missing:["approval record"],negative:false}],decisions:[{id:"D1",scope_type:"CASE",scope_id:"SYN-LEDGER",entity_id:"H1",verdict:"INCONCLUSIVE",outcome:"UNKNOWN",confidence:"LOW",claim_ids:["C1","C2"],rationale:"Authorization and outcome not established"},{id:"D2",scope_type:"ALERT",scope_id:"AL1",entity_id:"H1",verdict:"INCONCLUSIVE",outcome:"UNKNOWN",confidence:"LOW",claim_ids:["C1","C2"],rationale:"Missing target evidence"}],actions:[{id:"A1",priority:"P1",role_id:"SOC",target_id:"H1",reason_claim_ids:["C2"],completion:"Approval and target logs",escalation:"Unauthorized activity verified",state:"RECOMMENDED_NOT_EXECUTED"}],views:{KO:{customer:v("KO"),analyst:v("KO"),executive:v("KO")},EN:{customer:v("EN"),analyst:v("EN"),executive:v("EN")}}};
 }
 function runTests(){
+ const translated=fixture();
+ translated.claims[1].missing_localized={EN:["approval record"],KO:["승인 기록"]};
+ validateLedger(translated);
  const cases=[
  ["count",l=>l.scope.expected_total=2],
  ["overlap",l=>{l.scope.unavailable_alert_ids=["AL1"];l.scope.expected_total=2}],
@@ -19,6 +22,12 @@ function runTests(){
  ["unsupported-observed",l=>l.claims[0].observation_ids=[]],
  ["vendor-only-observed",l=>l.observations[0].source_type="VENDOR_ASSERTION"],
  ["unknown-no-gap",l=>l.claims[1].missing=[]],
+ ["missing-localized-null",l=>l.claims[1].missing_localized=null],
+ ["missing-localized-language",l=>l.claims[1].missing_localized={EN:["approval record"],KO:["승인 기록"],JA:[]}],
+ ["missing-localized-stale-en",l=>l.claims[1].missing_localized={EN:["different record"],KO:["승인 기록"]}],
+ ["missing-localized-short-ko",l=>l.claims[1].missing_localized={EN:["approval record"],KO:[]}],
+ ["missing-localized-blank-ko",l=>l.claims[1].missing_localized={EN:["approval record"],KO:[" "]}],
+ ["missing-localized-extra-ko",l=>l.claims[1].missing_localized={EN:["approval record"],KO:["승인 기록","추가 조건"]}],
  ["negative-unperformed",l=>{l.claims[0].negative=true;l.claims[0].coverage_id="Q2"}],
  ["negative-nonzero",l=>{l.claims[0].negative=true;l.claims[0].coverage_id="Q1"}],
  ["decision-unknown-alert",l=>l.decisions[1].scope_id="AL404"],
