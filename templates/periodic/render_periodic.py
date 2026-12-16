@@ -173,10 +173,10 @@ def queue_snapshot_content(d,lang):
       headline=tr(f'Observed open queue: {n} cases',f'조회된 미종결 Case: {n}건'),
       summary=tr(f'Visible IDs reconcile; {blank}/{n} Verdict cells blank. This is not an analyst verdict count. Period membership and collection time remain unverified.',f'고유 ID 일치, Verdict 공란 {blank}/{n}건. 분석가 판정 건수는 아닙니다. 기간 소속·조회 시각은 미확인입니다.'),
       sla=tr('Alert population, lifecycle, SLA, confirmed incidents and impact: not assessed.','Alert 모집단, 상태 이력, SLA, 확정 사고 및 영향: 미평가.'),
-      decision=tr(f'Prioritize {urgent} Critical/High labels; escalate suspected material harm and verify impact.',f'Critical·High 표시 {urgent}건 우선 검토. 중대한 피해 의심 시 상향 보고하고 영향 검증.'),
+      decision=tr(f'Screen all {n} visible IDs; prioritize {urgent} Critical/High labels and suspected material harm.',f'조회 ID {n}건 전수 검토. Critical·High {urgent}건 및 중대한 피해 의심 건 우선.'),
       owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),
       due=tr('Next service review (proposed)','차기 서비스 검토 (제안)'),
-      action=tr('Reconcile open IDs and assigned owners; verify applied filter field, retention and original evidence.','미종결 ID와 담당자를 대조하고 필터 필드·보존 범위·원본 증거를 확인합니다.'),
+      action=tr('Check all visible IDs, including lower severity; confirm owners, filter, retention and original effects.','낮은 심각도를 포함한 전체 조회 ID를 검토하고 담당자·필터·보존 범위·원본 결과를 확인합니다.'),
       closure=tr('Record verified membership, effects and gaps; escalate suspected material harm without waiting for confirmation. No response executed.','기간 소속·효과·공백을 기록하고 중대한 피해 의심 시 확증을 기다리지 않고 상향 보고합니다. 대응 미실행.'),
       labels=[tr('Critical','Critical'),tr('High','High'),tr('Medium','Medium'),tr('Low','Low')],values=[counts[k] for k in QUEUE_SEVERITIES],sla_rows=[],review_rows=review_rows,
       reasoning=tr('Severity labels partition the observed queue only; not independent verdicts.','심각도 표시는 조회 목록의 분류이며 독립 판정이 아닙니다.'),
@@ -216,23 +216,33 @@ def dashboard_snapshot_content(d,lang):
     m=d['metrics'];cases=m['cases'];alerts=m['alerts']
     n,critical,closed=cases['total'],cases['critical'],cases['closed'];a,ac=alerts['total'],alerts['critical']
     stages=' / '.join(f"{x['name']} {x['critical']}/{x['total']}" for x in m['stages'])
+    impact=next(x for x in m['stages'] if x['name']=='Exfiltration & Impact')
+    et,ec=impact['total'],impact['critical']
+    stage_cue=tr(f'Exfiltration & Impact label: {et} ({ec} Critical); effect unverified.',
+                 f'Exfiltration & Impact 표시 {et}건(Critical {ec}건); 실제 결과 미확인.')
+    if et:
+        priority_check=tr('Verify transfer/impact with original records; reconcile fixed-day Case/Alert IDs and owners.',
+                          '원본 전송·영향 기록으로 결과를 확인하고 고정 일간 Case/Alert ID·담당자를 대조합니다.')
+    else:
+        priority_check=tr('Reconcile fixed-day Case/Alert IDs and owners; verify original effects.',
+                          '고정 일간 Case/Alert ID·담당자를 대조하고 원본 결과를 확인합니다.')
     return dict(cadence='daily',dashboard_snapshot=True,intake=True,source_digest=d['source_digest'],tr=tr,
       scope=f"{d['authorized_tenants'][0]} | UI {d['ui_date']} | Asia/Seoul",
       status=tr('Filtered Dashboard / PARTIAL / INTERNAL REVIEW','검색 조건 표시 Dashboard / 부분 검증 / 내부 검토'),
       headline=tr(f'Displayed Critical cases: {critical} of {n}',f'화면 표시 Critical Case: {n}건 중 {critical}건'),
-      summary=tr(f'Displayed alerts {a}, Critical {ac}. Residual search visible; applied scope unverified.',f'표시 Alert {a}건, Critical {ac}건. 잔존 검색식의 실제 적용 범위 미확인.'),
+      summary=tr(f'Displayed alerts {a} ({ac} Critical); filter scope unverified. ',f'표시 Alert {a}건(Critical {ac}건); 필터 범위 미확인. ')+stage_cue,
       sla=tr('New/closed/reopened cases, incident impact, SLA and trends: not assessed.','신규·종결·재개 Case, 사고 영향, SLA 및 추세: 미평가.'),
-      decision=tr(f'Review the {critical} displayed Critical cases; verify scope and original effects before judging daily results.',f'Critical 표시 {critical}건을 검토하고 일간 성과 판단 전 실제 범위와 행위 결과를 확인합니다.'),
+      decision=tr(f'Screen all displayed cases; prioritize {critical} Critical labels and suspected material harm.',f'표시 Case 전수 검토. Critical {critical}건 및 중대한 피해 의심 건 우선.'),
       owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),due=tr('Next shift (proposed)','차기 교대 (제안)'),
-      action=tr('Confirm Case IDs, owners and original effects; clear residual filters and reconcile a fixed-day inventory.','Case ID·담당자·원본 결과 확인. 잔존 검색을 해제하고 고정 일간 목록을 대조합니다.'),
-      closure=tr('Record applied tenant, clock, boundaries, IDs and gaps; escalate material harm. No response executed.','적용 Tenant·시각·경계·ID·공백을 기록하고 중대한 피해를 상향 보고합니다. 대응 미실행.'),
+      action=priority_check,
+      closure=tr('Log applied scope, clock, IDs and gaps; escalate suspected material harm promptly. No response executed.','적용 범위·시각·ID·공백을 기록하고 중대한 피해 의심 시 즉시 상향 보고합니다. 대응 미실행.'),
       labels=[tr('Cases: displayed total','Case: 표시 합계'),tr('Cases: Critical','Case: Critical'),tr('Cases: displayed closed','Case: 종결 표시'),tr('Alerts: displayed total','Alert: 표시 합계'),tr('Alerts: Critical','Alert: Critical')],
       values=[n,critical,closed,a,ac],sla_rows=[],review_rows=[],
-      reasoning=tr('Counts overlap within each population; closed is a display label, not closure throughput.','각 모집단 내부에 중복되는 부분집합이 있습니다. 종결 표시는 기간 종결 실적이 아닙니다.'),
+      reasoning=tr('Counts overlap within each population. Stage labels do not prove attack success; closed is not closure throughput.','각 모집단 내부 부분집합은 중복됩니다. 단계 표시는 공격 성공 근거가 아니며 종결 표시는 종결 실적이 아닙니다.'),
       limits=tr('Not tenant-wide daily totals. Visible filter applicability, exact population and period membership unknown. Zero risky users/assets is not safety evidence.','Tenant 전체 일간 합계가 아닙니다. 검색식 적용·모집단·기간 소속 미확인. 위험 사용자·자산 0 표시는 안전 근거 아님.'),
       source=tr('Private transcription SHA-256: ','비공개 전사 SHA-256: ')+d['source_digest'],
       footer=tr('Scoped Dashboard snapshot | Internal review only','Dashboard 스냅샷 | 내부 검토용'),
-      dashboard_method=[tr('Capture: ','캡처: ')+d['capture']['observed_at']+tr('; author-retained original hash.','; 보존 원본 해시 확인.'),
+      dashboard_method=[tr('Capture: ','캡처: ')+d['capture']['observed_at']+tr('; original hash in retained receipt.','; 보존 기록에 원본 해시 기재.'),
                         tr('Visible query (not verified applied): ','표시 검색식 (실제 적용 미검증): ')+d['visible_query'],
                         tr('Stage display (Critical/total): ','단계 표시 (Critical/합계): ')+stages,
                         'PNG SHA-256: '+d['capture']['sha256']])

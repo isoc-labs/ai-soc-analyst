@@ -11,8 +11,8 @@ from PIL import Image
 from docx import Document
 from pptx import Presentation
 from pptx.util import Inches
-from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, is_snapshot, verified_dashboard_png, capture_note
-from period_intake import load_dashboard_snapshot, DASHBOARD_STAGES
+from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, is_snapshot, verified_dashboard_png, capture_note, queue_snapshot_content
+from period_intake import load_dashboard_snapshot, DASHBOARD_STAGES, QUEUE_SEVERITIES, QUEUE_REVIEW_FAMILIES
 
 ROOT=Path(__file__).resolve().parent
 FIXTURE=ROOT.parents[1]/'examples/periodic/ROLLUP_VALIDATED_RESULTS.json'
@@ -147,6 +147,42 @@ class ReportProjectionTests(unittest.TestCase):
                     self.assertEqual([int(tables[0].cell(i,1).text) for i in range(1,6)],c['values'])
                     first='\n'.join(sh.text for sh in deck.slides[0].shapes if sh.has_text_frame)
                     self.assertIn(c['status'],first)
+
+    def test_snapshot_review_scope_and_effect_cue(self):
+        d={'kind':'POC_DASHBOARD_RECEIPT','cadence':'daily','coverage':'PARTIAL',
+           'intake_status':'STRUCTURAL_ONLY','filter_application':'UNVERIFIED',
+           'authorized_tenants':['EXAMPLE-D'],'ui_date':'2026-01-02',
+           'visible_query':'synthetic','source_digest':'a'*64,
+           'capture':{'sha256':'b'*64,'observed_at':'2026-01-02T01:00:00+09:00'},
+           'metrics':{'cases':{'total':5,'critical':1,'closed':0},
+                      'alerts':{'total':9,'critical':2},
+                      'stages':[dict(name=k,total=n,critical=c) for k,n,c in zip(DASHBOARD_STAGES,[2,2,2,1,2],[0,0,0,1,1])]}}
+        groups={g:{k:0 for k in QUEUE_SEVERITIES} for g in QUEUE_REVIEW_FAMILIES}
+        groups['credential']['High']=1;groups['transfer']['Low']=3
+        q={'kind':'POC_QUEUE_RECEIPT','cadence':'monthly','coverage':'PARTIAL','intake_status':'STRUCTURAL_ONLY',
+           'source_digest':'c'*64,'authorized_tenants':['EXAMPLE-D'],'start':'2026-01-01','end':'2026-02-01',
+           'metrics':{'observed_open_queue':4,'severity':{'Critical':0,'High':1,'Medium':0,'Low':3},
+                      'blank_verdict_count':4,'review_groups':groups}}
+        for lang in ('EN','KO'):
+            c=dashboard_snapshot_content(d,lang)
+            self.assertIn('Screen all displayed cases' if lang=='EN' else '표시 Case 전수 검토',c['decision'])
+            self.assertIn('Exfiltration & Impact label: 2 (1 Critical)' if lang=='EN' else 'Exfiltration & Impact 표시 2건(Critical 1건)',c['summary'])
+            self.assertIn('effect unverified' if lang=='EN' else '실제 결과 미확인',c['summary'])
+            self.assertIn('original records' if lang=='EN' else '원본 전송·영향 기록',c['action'])
+            self.assertIn('suspected material harm' if lang=='EN' else '피해 의심',c['closure'])
+            self.assertEqual(c['values'],[5,1,0,9,2])
+            zero=copy.deepcopy(d)
+            zero['metrics']['stages'][-1].update(total=0,critical=0)
+            zero['metrics']['alerts'].update(total=7,critical=1)
+            z=dashboard_snapshot_content(zero,lang)
+            self.assertIn('Exfiltration & Impact label: 0 (0 Critical)' if lang=='EN' else 'Exfiltration & Impact 표시 0건(Critical 0건)',z['summary'])
+            self.assertIn('effect unverified' if lang=='EN' else '실제 결과 미확인',z['summary'])
+            self.assertNotIn('transfer/impact' if lang=='EN' else '전송·영향',z['action'])
+            m=queue_snapshot_content(q,lang)
+            self.assertIn('Screen all 4 visible IDs' if lang=='EN' else '조회 ID 4건 전수 검토',m['decision'])
+            self.assertIn('including lower severity' if lang=='EN' else '낮은 심각도를 포함',m['action'])
+            self.assertEqual(m['values'],[0,1,0,3])
+            self.assertEqual(sum(r[1] for r in m['review_rows']),4)
 
     def test_dashboard_capture_original_bytes_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as td:
