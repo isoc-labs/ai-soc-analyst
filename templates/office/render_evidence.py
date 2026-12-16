@@ -439,6 +439,15 @@ def group_layout(blocks):
     return pages
 
 
+def action_register_blocks(l,v,lang,aids):
+    """Preserve canonical action lines; group short manager tasks for one operational handoff."""
+    aa=idx(l['actions']);lab=LABELS[lang]
+    blocks=[]
+    for aid in aids:
+        lines=report_action_lines(l,v,aa[aid],lang)
+        blocks.append((lines[0],lab['action']+': '+lines[1]+'\n'+'\n'.join(lines[2:])))
+    return blocks
+
 def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
     label=style_label(style,lang)
     if aud not in ('executive','customer','analyst'):raise ValueError('Unsupported audience')
@@ -491,7 +500,11 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
                 txt(sl,2.55,y,9.90,h,body,16);y+=h+.18
             if y>6.80:raise ValueError('Action slide exceeds layout budget')
         else:groups(lab['actions'],[(aid,'\n'.join(parts))])
-    for aid in v['priority_action_ids']:action_slide(aid)
+    manager_register=catalog and style=='B' and aud=='customer'
+    if manager_register:
+        groups(lab['actions'],action_register_blocks(l,v,lang,v['priority_action_ids']))
+    else:
+        for aid in v['priority_action_ids']:action_slide(aid)
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     rs=report_rows(l,v,style)
     dt,dh=decision_table_labels(l,lang,lab)
@@ -570,8 +583,11 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
         groups('원본 원장 및 조사 범위' if lang=='KO' else 'Source register and investigation scope',[
             ('조사 범위' if lang=='KO' else 'Coverage',
              '\n'.join(f"{q['id']} | {q['status']} | {q['source']} | count: {q['result_count']}" for q in l['coverage']) or ('자료 없음' if lang=='KO' else 'Not supplied'))])
-    for i in v['action_ids']:
-        if i not in v['priority_action_ids']:action_slide(i)
+    remaining=[i for i in v['action_ids'] if i not in v['priority_action_ids']]
+    if manager_register:
+        if remaining:groups(lab['actions'],action_register_blocks(l,v,lang,remaining))
+    else:
+        for i in remaining:action_slide(i)
     for eid in v['evidence_ids']:
         e,data,(w,h)=ev[eid];sl=new(lab['source']);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
         detail=evidence_text(e)
