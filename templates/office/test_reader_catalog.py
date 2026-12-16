@@ -4,7 +4,7 @@ from pathlib import Path
 from test_mixed_office import ROOT, PACK, VALIDATOR, make_assets, content_text
 from build_mixed_fixture import build
 from build_layout_fixture import build as layout_fixture
-from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line, action_register_blocks, report_action_lines, LABELS
+from render_evidence import CATALOG_AUDIENCES, reader_heading, catalog_reference_rows, catalog_missing_claims, group_layout, reader_meta, scope_line, action_register_blocks, report_action_lines, LABELS, catalog_observation_rows, write_action_block
 from docx import Document
 from pptx import Presentation
 
@@ -89,6 +89,36 @@ class ReaderCatalogTests(unittest.TestCase):
             self.assertEqual([(x[0],x[1]) for x in pages[0]],short)
         self.assertEqual(l,before)
 
+    def test_grouped_source_register_preserves_every_edge(self):
+        l={'claims':[{'id':'C1','observation_ids':['O1','O2'],'contrary_ids':['O3']},
+                     {'id':'C2','observation_ids':['O3'],'contrary_ids':['O1']},
+                     {'id':'C3','observation_ids':[],'contrary_ids':[]}],
+           'observations':[{'id':i,'record_id':'LONG-EXACT-SOURCE-'+i,
+                            'source_type':'ORIGINAL','original_time':'2026-01-01T00:00:00Z'} for i in ('O1','O2','O3')]}
+        v={'claim_ids':['C1','C2','C3']}
+        before=copy.deepcopy(l)
+        self.assertEqual(list(catalog_reference_rows(l,v)),[['C1','O1, O2','O3'],['C2','O3','O1'],['C3','—','—']])
+        for lang in ('KO','EN'):
+            rows=list(catalog_observation_rows(l,v,lang))
+            self.assertEqual([r[0] for r in rows],['O1','O2','O3'])
+            for row,o in zip(rows,l['observations']):
+                self.assertEqual(row,[o['id'],o['record_id'],o['source_type'],o['original_time']])
+        self.assertEqual(l,before)
+
+    def test_short_action_keeps_group_long_action_can_flow(self):
+        for lang in ('KO','EN'):
+            d=Document()
+            short=['Owner A1','Investigate','Completion','Escalation']
+            write_action_block(d,short,lang)
+            self.assertEqual([p.text for p in d.paragraphs],short)
+            self.assertEqual([p.paragraph_format.keep_with_next for p in d.paragraphs],[True,True,True,False])
+            self.assertTrue(all(p.paragraph_format.keep_together for p in d.paragraphs))
+            d=Document();long=['Owner A2','long instruction '*300,'Completion','Escalation']
+            write_action_block(d,long,lang)
+            self.assertEqual([p.text for p in d.paragraphs],long)
+            self.assertFalse(d.paragraphs[1].paragraph_format.keep_with_next)
+            self.assertIsNone(d.paragraphs[1].paragraph_format.keep_together)
+
     def test_mixed_role_matched_views(self):
         l=build(json.loads(PACK.read_text(encoding='utf-8')))
         for lang in ('KO','EN'):
@@ -116,6 +146,20 @@ class ReaderCatalogTests(unittest.TestCase):
                         for a in l['actions']:
                             for k in ('id','role_id','target_id','completion_id','escalation_id'):
                                 self.assertIn(a[k],t)
+                        if style in ('A','B'):
+                            appendix='부록 | ' if lang=='KO' else 'Appendix | '
+                            if ext=='docx':
+                                self.assertIn(appendix,t)
+                                for a in l['actions']:
+                                    self.assertLess(t.index(a['completion_id']),t.index(appendix))
+                            else:
+                                slides=Presentation(f).slides
+                                titles=[x.shapes[0].text for x in slides]
+                                first_appendix=next(i for i,title in enumerate(titles) if title.startswith(appendix))
+                                lead='\n'.join(sh.text for sl in list(slides)[:first_appendix] for sh in sl.shapes if sh.has_text_frame)
+                                for a in l['actions']:
+                                    self.assertIn(a['completion_id'],lead)
+                                    self.assertIn(a['escalation_id'],lead)
                         if ext=='docx':
                             body='\n'.join(p.text for p in Document(f).paragraphs)
                             for aid in v['priority_action_ids']:
