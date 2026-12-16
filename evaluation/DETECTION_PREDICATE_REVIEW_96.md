@@ -1,0 +1,35 @@
+# Detector predicate and cross-layer evidence review — §96
+
+Status: development author review of two retained actual Demo reports and official event semantics. No new live investigation, original-event acquisition, independent case adjudication, accuracy score, customer release or new dataset. The original verdict standard already distinguishes TP attempts, FP predicates and outcome; this supplement operationalizes it at the report/evidence boundary rather than changing its definitions.
+
+## Material reader decisions
+A success-specific authentication alert may be erroneous while a failed attempt remains relevant. An endpoint detection can indicate serious risk without proving that credentials were extracted or reused. A network control outcome or established connection does not establish an application or attacker outcome. Decide what to investigate or escalate based on each scoped claim, not a copied verdict or case score.
+
+## Source inspection
+Reopened two authorized retained Korean Word reports from personal Library; both Office ZIP integrity checks passed. Read document text and inspected three embedded representative alert-overview images: one authentication alert and two endpoint alerts. Their embedded UI content is platform evidence/AI narrative, not a newly verified original event. The separate Project-backed investigation-update archive could not be materialized: tool returned no authorized raw-byte materialization path. Do not infer additional evidence from that filename or from an earlier handoff. Existing reports and archives are unmodified; no private identifiers, source values, images or binaries copied to this public repository.
+
+Actual author walkthrough:
+| Material question | What the inspected source supports | Decision and missing discriminator |
+|---|---|---|
+| Did the successful-login detector prove compromise? | A retained success-specific alert overview displays platform FP and claims a Windows failure record, with incorrect-password substatus. | The asserted failure contradicts the claimed success if the exact original is verified. Independently INCONCLUSIVE at this evidence level; the failure/attempt is not independently established here, nor is approval or wider benignity. SOC/IAM should match original audit record, full target identity, destination, original time and any separate success/session/resource activity. |
+| Are memory access and dump creation one credential-theft operation? | Two alert overviews on the same reported host attribute process access and dump-file activity to different process names. Both display platform TP. | Treat them as two source claims; shared host/time and topic are not a scoped process-to-file link. Credential contents, extraction, reuse and authorization remain unresolved. Endpoint owner should retrieve relevant scoped process and artifact operation evidence and approved work context. Escalate material suspected harm according to existing criteria. |
+| Does a reported HTTP 404 or IDS event rule out exploitation? | The retained report text mentions both and states that success was not verified. No original network flow, HTTP transaction or packet/control record was acquired in this turn. | Do not infer benignity, blocked incident or successful exploitation. Network/application owners need exact scoped operation and target-side effect with coverage. Native Suricata/Zeek semantics below are reference guidance, not proof that this Case used those exact fields. |
+
+## Original technical references
+Reviewed actual sections 2026-12-16 KST; official references only, no copied raw publication or license expansion.
+- [Microsoft Security Event 4625](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625): failed logon and monitoring of bad-password substatus. Failure may itself be security relevant.
+- [Microsoft Security Event 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624): subject versus new logon identity, logon type and correlation fields; GUID can be absent/all zero. A successful logon is an operation, not approval or unauthorized harm.
+- [Microsoft Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon): events 1, 3, 10, 11 and configuration; ProcessGuid facilitates correlation, process-open differs from file creation/overwrite, and network event 3 is disabled by default. Actual deployment coverage must be verified.
+- [Suricata 8.0.4 EVE format](https://docs.suricata.io/en/suricata-8.0.4/output/eve/eve-json-format.html): alert action and final packet verdict are distinct; multiple rule matches can yield an allowed alert and a dropped packet. Version/mode and actual field presence matter.
+- [Zeek v5.0.10 conn.log](https://docs.zeek.org/en/v5.0.10/logs/conn.html): documented TCP SF example indicates normal connection termination, not application authorization or attacker success. Versioned example only; no inference about customer sensor version.
+
+## Reusable decision contrasts (author walkthrough, not a test set or independent evaluation)
+1. Exact original failure contradicts a success predicate: FP may apply to that specific detection; a separately substantiated unauthorized attempt can still be TP/ATTEMPT_OBSERVED. Without the exact original, keep the asserted contradiction attributed and independent assessment unresolved.
+2. A successful logon for a different scoped principal/host/session does not resolve a failed operation; no join from SID suffix or missing/all-zero GUID.
+3. Same-host process access and a file detection from a different process: no proven single operation, credential content or authorization. Require actual scoped process/file linkage.
+4. Native EVE allowed alert and drop packet verdict: distinguish rule and packet disposition; verify scope; no complete containment assertion.
+5. Native TCP SF plus an HTTP 404 response: connection/transaction observations do not prove either exploitation or whole-incident absence.
+These five reasoning contrasts were manually examined against the inspected report claims or cited official semantics. They are not automated regression execution or newly acquired evidence. Do not score them as independent heldout.
+
+## Integration and remaining limitations
+Applied explicit predicate and operation-layer checks to the existing evidence discriminator supplement, Skill and QA prompt. Preserve old reports and original verdict standard. PoC-APAC normal site_list login_required/no pages; no repeat authentication, new query, AIO or Reach work. Independent reviews 0/8 and qualified heldout 0 remain unchanged. Next: normal authorized original-source recovery, independent review and rubric calibration; apply these rules to actual new source-matched records when available. No response action or external delivery.
