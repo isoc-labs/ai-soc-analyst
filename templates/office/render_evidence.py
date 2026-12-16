@@ -259,6 +259,18 @@ def catalog_reference_rows(l,v):
         yield [cid, ', '.join(c['observation_ids']) or '—', ', '.join(c['contrary_ids']) or '—']
 
 
+def catalog_observation_rows(l,v,lang):
+    """One exact source register row per linked observation, not one per claim edge."""
+    obs=idx(l['observations']);claims=idx(l['claims']);seen=set()
+    missing='미제공' if lang=='KO' else 'Not supplied'
+    for cid in v['claim_ids']:
+        c=claims[cid]
+        for oid in c['observation_ids']+c['contrary_ids']:
+            if oid in seen:continue
+            seen.add(oid);o=obs[oid]
+            yield [oid,o.get('record_id') or missing,o['source_type'],o.get('original_time') or missing]
+
+
 def catalog_missing_claims(l,v,lang):
     """Do not repeat the reference matrix; preserve exact missing discriminators and status."""
     claims=idx(l['claims'])
@@ -283,6 +295,15 @@ def reader_heading(style,lang):
         'C':('Investigation and proof limits','조사 및 입증 범위'),
     }[style][lang=='KO']
 
+def write_action_block(d,lines,lang):
+    """Keep short owner/action/closure groups intact; long tasks may flow."""
+    compact=line_cost('\n'.join(lines),100)<=12
+    for j,line in enumerate(lines):
+        p=para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
+        p.paragraph_format.keep_with_next=j<len(lines)-1 and (compact or j==0)
+        if compact:p.paragraph_format.keep_together=True
+
+
 def doc(l,lang,aud,logo,ev,out,style='B'):
     label=style_label(style,lang)
     v=l['views'][lang][aud]; lab=LABELS[lang]; s=l['scope']; d=Document(); sec=d.sections[0]
@@ -302,39 +323,57 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
     if style=='C':
         head(d,'지금 필요한 결정' if lang=='KO' else 'Decision requested',lang);para(d,v['decision_request'],lang,11,True)
     head(d,'우선 조치 (권고)' if lang=='KO' else 'Priority actions (proposed)',lang)
-    aa=idx(l['actions'])
+    aa=idx(l['actions']);reader_first=style in ('A','B') and aud==CATALOG_AUDIENCES[style]
     for i in v['priority_action_ids']:
-        a=report_action_lines(l,v,aa[i],lang);para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
-    dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
-    widths=([2.8,1.2,1.35,1.32] if s.get('event_profile')=='O365_FILE_ACTIVITY' else
-            [1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82])
-    if s.get('inventory_basis') in ('PARTIAL_INVENTORY','PUBLISHED_EXPORT') and not (s['accessible_alert_ids']+s['unavailable_alert_ids']):
-        para(d,'개별 Alert ID 미확보. 실제 전체 수 미확인. 개별 판정 없음.' if lang=='KO' else
-             'No individual Alert IDs acquired. Actual total unknown. No individual dispositions.',lang,10)
-    else:
-        editorial_table(d,dh,report_rows(l,v,style),lang,widths)
+        a=report_action_lines(l,v,aa[i],lang)
+        if reader_first:write_action_block(d,a[:2],lang)
+        else:para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
+    def decision_register():
+        dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
+        widths=([2.8,1.2,1.35,1.32] if s.get('event_profile')=='O365_FILE_ACTIVITY' else
+                [1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82])
+        if s.get('inventory_basis') in ('PARTIAL_INVENTORY','PUBLISHED_EXPORT') and not (s['accessible_alert_ids']+s['unavailable_alert_ids']):
+            para(d,'개별 Alert ID 미확보. 실제 전체 수 미확인. 개별 판정 없음.' if lang=='KO' else
+                 'No individual Alert IDs acquired. Actual total unknown. No individual dispositions.',lang,10)
+        else:
+            editorial_table(d,dh,report_rows(l,v,style),lang,widths)
+    if not reader_first:decision_register()
     others=[i for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if others:head(d,lab['observed'],lang)
     for i in others:para(d,f"[{i}] {v['claim_text'][i]}",lang,11)
-    head(d,'주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references',lang)
-    if style=='A':
-        for cid,body in brief_links(l,v,lang):para(d,cid+' | '+body,lang,9,after=4)
-    else:
-        editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
+    def reference_register():
+        head(d,'주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references',lang)
+        if style=='A':
+            for cid,body in brief_links(l,v,lang):para(d,cid+' | '+body,lang,9,after=4)
+        elif reader_first and style=='B':
+            editorial_table(d,['Claim','근거 관측 ID' if lang=='KO' else 'Support observation IDs','반증 ID' if lang=='KO' else 'Contrary IDs'],catalog_reference_rows(l,v),lang,[1.0,4.17,1.5])
+            source_rows=list(catalog_observation_rows(l,v,lang))
+            if source_rows:
+                head(d,'관측 ID별 원본 대장' if lang=='KO' else 'Observation-to-source register',lang)
+                editorial_table(d,['Obs.','Record ID','원본 유형' if lang=='KO' else 'Source type','원본 시각' if lang=='KO' else 'Original time'],source_rows,lang,[.65,2.62,1.4,2.0],size=9)
+        else:
+            editorial_table(d,['Claim','관계' if lang=='KO' else 'Relation','Record / obs.','원본 시각 / 유형' if lang=='KO' else 'Source type / original time'],linked_evidence_rows(l,v,lang),lang,[1.0,1.1,2.0,2.57])
+    if not reader_first:reference_register()
     head(d,lab['actions'],lang)
     for i in v['action_ids']:
         lines=report_action_lines(l,v,aa[i],lang)
         if i in v['priority_action_ids']:
             # The action identity and instruction are already visible in the lead.
-            lead=para(d,i+' | '+('완료 및 상향 보고' if lang=='KO' else 'Closure and escalation'),lang,10,True,BLUE,3)
-            lead.paragraph_format.keep_with_next=True
-            compact=line_cost('\n'.join(lines[2:]),100)<=10
-            for j,line in enumerate(lines[2:]):
-                part=para(d,line,lang,10,False,NAVY,3)
-                part.paragraph_format.keep_with_next=compact and j<len(lines[2:])-1
+            label=i+' | '+('완료 및 상향 보고' if lang=='KO' else 'Closure and escalation')
+            if reader_first:write_action_block(d,[label,*lines[2:]],lang)
+            else:
+                lead=para(d,label,lang,10,True,BLUE,3)
+                lead.paragraph_format.keep_with_next=True
+                compact=line_cost('\n'.join(lines[2:]),100)<=10
+                for j,line in enumerate(lines[2:]):
+                    part=para(d,line,lang,10,False,NAVY,3)
+                    part.paragraph_format.keep_with_next=compact and j<len(lines[2:])-1
+        elif reader_first:write_action_block(d,lines,lang)
         else:
             for j,line in enumerate(lines):para(d,line,lang,10,j==0,BLUE if j==0 else NAVY,3)
     if style=='A':
+        if reader_first and any(idx(l['claims'])[cid].get('missing') for cid in v['claim_ids']):
+            head(d,'추가 확인이 필요한 근거' if lang=='KO' else 'Evidence still required',lang)
         for cid in v['claim_ids']:
             missing=idx(l['claims'])[cid].get('missing',[])
             if missing:para(d,cid+(' | 미확보: ' if lang=='KO' else ' | Missing: ')+'; '.join(missing),lang,9)
@@ -377,6 +416,10 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         d.add_picture(io.BytesIO(data),width=Inches(min(6.7,6.8*w/h)))
         d.paragraphs[-1].paragraph_format.keep_with_next=True
         para(d,evidence_text(e),lang,9,False,GRAY)
+    if reader_first:
+        head(d,'부록 | Alert 및 근거 추적 대장' if lang=='KO' else 'Appendix | Alert and evidence register',lang)
+        decision_register()
+        reference_register()
     d.save(out/f"{s['case_id']}_{aud}_{lang}.docx")
 
 
@@ -500,16 +543,32 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
                 txt(sl,2.55,y,9.90,h,body,16);y+=h+.18
             if y>6.80:raise ValueError('Action slide exceeds layout budget')
         else:groups(lab['actions'],[(aid,'\n'.join(parts))])
-    manager_register=catalog and style=='B' and aud=='customer'
-    if manager_register:
+    reader_register=catalog and style in ('A','B') and aud==CATALOG_AUDIENCES[style]
+    if reader_register:
         groups(lab['actions'],action_register_blocks(l,v,lang,v['priority_action_ids']))
     else:
         for aid in v['priority_action_ids']:action_slide(aid)
     other=[(v.get('claim_titles',{}).get(i,i)+f' [{i}]',v['claim_text'][i]) for i in v['claim_ids'] if i not in v['summary_claim_ids']]
+    def operational_followup():
+        remaining=[i for i in v['action_ids'] if i not in v['priority_action_ids']]
+        if reader_register:
+            if remaining:groups(lab['actions'],action_register_blocks(l,v,lang,remaining))
+        else:
+            for i in remaining:action_slide(i)
+        for eid in v['evidence_ids']:
+            e,data,(w,h)=ev[eid];sl=new(lab['source']);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
+            detail=evidence_text(e)
+            if line_cost(detail,140)<=6:txt(sl,.8,5.45,11.7,1.4,detail,11,False,GRAY)
+            else:
+                txt(sl,.8,5.45,11.7,.75,'Evidence metadata follows / 증거 정보 다음 장',14,False,GRAY)
+                groups(lab['source'],[(eid,detail)])
     rs=report_rows(l,v,style)
     dt,dh=decision_table_labels(l,lang,lab)
-    combine=bool(s.get('inventory_basis')=='LAB_EVENT_EXPORT' and len(rs)<=3 and len(other)==1 and line_cost(other[0][1],80)<=4)
+    combine=bool(not reader_register and s.get('inventory_basis')=='LAB_EVENT_EXPORT' and len(rs)<=3 and len(other)==1 and line_cost(other[0][1],80)<=4)
     if other and not combine:groups(lab['observed'],other)
+    if reader_register:
+        operational_followup()
+        dt=('부록 | ' if lang=='KO' else 'Appendix | ')+dt
     def slide_table(t,headers,records,widths,font_size=14,note=None):
         for n in range(0,len(records),6):
             chunk=records[n:n+6];sl=new(t+(f' ({n//6+1}/{(len(records)+5)//6})' if len(records)>6 else ''))
@@ -533,6 +592,7 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
         groups(dt,[(row[0],f'{dh[1]}: {row[1]} | {dh[2]}: {row[2]} | {dh[3]}: {row[3]}') for row in rs])
         if combine:groups(lab['observed'],other)
     refs=list(linked_evidence_rows(l,v,lang));ref_title='주장별 근거 연결' if lang=='KO' else 'Claim-to-evidence references'
+    if reader_register:ref_title=('부록 | ' if lang=='KO' else 'Appendix | ')+ref_title
     # Dense editable reference tables for bounded rows. Long values retain the
     # existing lossless segmented-text fallback, never truncate or shrink.
     def fits(row):
@@ -583,18 +643,7 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
         groups('원본 원장 및 조사 범위' if lang=='KO' else 'Source register and investigation scope',[
             ('조사 범위' if lang=='KO' else 'Coverage',
              '\n'.join(f"{q['id']} | {q['status']} | {q['source']} | count: {q['result_count']}" for q in l['coverage']) or ('자료 없음' if lang=='KO' else 'Not supplied'))])
-    remaining=[i for i in v['action_ids'] if i not in v['priority_action_ids']]
-    if manager_register:
-        if remaining:groups(lab['actions'],action_register_blocks(l,v,lang,remaining))
-    else:
-        for i in remaining:action_slide(i)
-    for eid in v['evidence_ids']:
-        e,data,(w,h)=ev[eid];sl=new(lab['source']);scale=min(11.6/w,3.8/h);sl.shapes.add_picture(io.BytesIO(data),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
-        detail=evidence_text(e)
-        if line_cost(detail,140)<=6:txt(sl,.8,5.45,11.7,1.4,detail,11,False,GRAY)
-        else:
-            txt(sl,.8,5.45,11.7,.75,'Evidence metadata follows / 증거 정보 다음 장',14,False,GRAY)
-            groups(lab['source'],[(eid,detail)])
+    if not reader_register:operational_followup()
     p.save(out/f"{s['case_id']}_{aud}_{lang}.pptx")
 
 
