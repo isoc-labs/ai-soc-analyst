@@ -1,5 +1,6 @@
 """Validate facts in generated Office output, not visual or human acceptance."""
 import copy
+import json,hashlib
 import io
 import tempfile
 import unittest
@@ -9,7 +10,8 @@ from PIL import Image
 from docx import Document
 from pptx import Presentation
 from pptx.util import Inches
-from render_periodic import load_fixture, content, make_doc, make_ppt
+from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, is_snapshot
+from period_intake import load_dashboard_snapshot, DASHBOARD_STAGES
 
 ROOT=Path(__file__).resolve().parent
 FIXTURE=ROOT.parents[1]/'examples/periodic/ROLLUP_VALIDATED_RESULTS.json'
@@ -86,6 +88,65 @@ class ReportProjectionTests(unittest.TestCase):
             for lang in ('KO','EN'):
                 c=content(k,zero,lang)
                 self.assertIn('Not assessable' if lang=='EN' else '평가 불가',c['sla'])
+    def test_dashboard_snapshot_preserves_distinct_populations(self):
+        p={'version':'1.0','site':'poc-apac.stellarcyber.cloud',
+           'scope':{'tenant':'EXAMPLE-D','ui_date':'2026-01-02','time_type':'daily','timezone':'Asia/Seoul',
+                    'visible_query':'synthetic scoped query','filter_application':'UNVERIFIED'},
+           'capture':{'sha256':'a'*64,'observed_at':'2026-01-03T01:00:00+09:00','verification':'AUTHOR_RETAINED_PNG_HASH'},
+           'metrics':{'cases':{'total':4,'critical':1,'closed':2},'alerts':{'total':11,'critical':2},
+                      'users':{'total':0,'risky':0},'assets':{'total':0,'risky':0},
+                      'stages':[dict(name=k,total=n,critical=c) for k,n,c in zip(DASHBOARD_STAGES,[1,2,3,4,1],[0,0,1,1,0])]}}
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);source=root/'receipt.json'
+            def load(x,tenant='EXAMPLE-D'):
+                raw=json.dumps(x).encode();source.write_bytes(raw)
+                return load_dashboard_snapshot(source,hashlib.sha256(raw).hexdigest(),tenant)
+            d=load(p)
+            for lang in ('KO','EN'):
+                c=dashboard_snapshot_content(d,lang)
+                self.assertTrue(is_snapshot(c))
+                self.assertEqual(c['values'],[4,1,2,11,2])
+                self.assertEqual(c['sla_rows'],[])
+                self.assertIn('snapshot' if lang=='EN' else '스냅샷',report_title(c,'B'))
+                self.assertIn('not' if lang=='EN' else '아닙니다',c['limits'])
+                self.assertIn(p['scope']['visible_query'],c['dashboard_method'][1])
+                self.assertIn(p['capture']['sha256'],c['dashboard_method'][3])
+            mutants=[
+                lambda x:x['scope'].update(filter_application='VERIFIED'),
+                lambda x:x['scope'].update(time_type='monthly'),
+                lambda x:x['metrics']['alerts'].update(total=12),
+                lambda x:x['metrics']['cases'].update(critical=5),
+                lambda x:x['metrics']['users'].update(risky=1),
+                lambda x:x['metrics']['stages'][0].update(critical=True),
+                lambda x:x['metrics']['stages'][0].update(name='other'),
+                lambda x:x['metrics'].update(new_cases=4),
+                lambda x:x['capture'].update(sha256='no'),
+            ]
+            for f in mutants:
+                bad=copy.deepcopy(p);f(bad)
+                with self.assertRaises(ValueError):load(bad)
+            with self.assertRaises(ValueError):load(p,'OTHER')
+            load(p)
+            with self.assertRaises(ValueError):load_dashboard_snapshot(source,'b'*64,'EXAMPLE-D')
+            master=Presentation();master.slide_width=Inches(13.333);master.slide_height=Inches(7.5)
+            next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
+            template=root/'neutral.pptx';master.save(template)
+            logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
+            for lang in ('KO','EN'):
+                c=dashboard_snapshot_content(d,lang)
+                for style in ('A','B','C'):
+                    w=root/f'{style}_{lang}.docx';q=root/f'{style}_{lang}.pptx'
+                    make_doc(c,lang,logo.getvalue(),w,style);make_ppt(c,template,q,style)
+                    doc=Document(w);deck=Presentation(q)
+                    self.assertEqual(len(doc.tables),1)
+                    self.assertEqual([int(row.cells[1].text) for row in doc.tables[0].rows[1:]],c['values'])
+                    self.assertFalse(any(sh.has_chart for sl in deck.slides for sh in sl.shapes))
+                    tables=[sh.table for sl in deck.slides for sh in sl.shapes if sh.has_table]
+                    self.assertEqual(len(tables),1)
+                    self.assertEqual([int(tables[0].cell(i,1).text) for i in range(1,6)],c['values'])
+                    first='\n'.join(sh.text for sh in deck.slides[0].shapes if sh.has_text_frame)
+                    self.assertIn(c['status'],first)
+
     def test_all_six_periods_exact_tables_and_chart(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);p=Presentation();p.slide_width=Inches(13.333);p.slide_height=Inches(7.5)
