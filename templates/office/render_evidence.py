@@ -271,18 +271,33 @@ def catalog_observation_rows(l,v,lang):
             yield [oid,o.get('record_id') or missing,o['source_type'],o.get('original_time') or missing]
 
 
+def missing_discriminators(claim,lang):
+    """Use claim-level authored translations only; preserve original on fallback."""
+    raw=claim.get('missing',[])
+    if 'missing_localized' in claim:
+        loc=claim['missing_localized']
+        if not isinstance(loc,dict) or set(loc)!= {'KO','EN'} or loc['EN']!=raw:
+            raise ValueError('Missing discriminator language set / canonical EN mismatch')
+        ko=loc['KO']
+        if not isinstance(ko,list) or len(ko)!=len(raw) or not all(isinstance(t,str) and t.strip() for t in ko):
+            raise ValueError('Missing discriminator KO mapping')
+        return loc[lang]
+    if lang=='KO':return ['[번역 미제공] '+t for t in raw]
+    return raw
+
+
 def catalog_missing_claims(l,v,lang):
     """Do not repeat the reference matrix; preserve exact missing discriminators and status."""
     claims=idx(l['claims'])
     for cid in v['claim_ids']:
         c=claims[cid]
-        yield cid, c['status']+' | '+('미확보 근거: ' if lang=='KO' else 'Missing discriminators: ')+('; '.join(c.get('missing',[])) or ('별도 기재 없음' if lang=='KO' else 'None specified'))
+        yield cid, c['status']+' | '+('미확보 근거: ' if lang=='KO' else 'Missing discriminators: ')+('; '.join(missing_discriminators(c,lang)) or ('별도 기재 없음' if lang=='KO' else 'None specified'))
 
 
 def detail_claims(l,v,lang):
     for cid in v['claim_ids']:
         c=idx(l['claims'])[cid]
-        missing=c.get('missing',[])
+        missing=missing_discriminators(c,lang)
         yield cid, c['status']+' | '+('근거: ' if lang=='KO' else 'Support: ')+(', '.join(c['observation_ids']) or '—')+(' | 반증: ' if lang=='KO' else ' | Contrary: ')+(', '.join(c['contrary_ids']) or '—')+('\n미확보 근거: ' if lang=='KO' else '\nMissing discriminators: ')+('; '.join(missing) or ('별도 기재 없음' if lang=='KO' else 'None specified'))
 
 CATALOG_AUDIENCES={'A':'executive','B':'customer','C':'analyst'}
@@ -375,7 +390,7 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         if reader_first and any(idx(l['claims'])[cid].get('missing') for cid in v['claim_ids']):
             head(d,'추가 확인이 필요한 근거' if lang=='KO' else 'Evidence still required',lang)
         for cid in v['claim_ids']:
-            missing=idx(l['claims'])[cid].get('missing',[])
+            missing=missing_discriminators(idx(l['claims'])[cid],lang)
             if missing:para(d,cid+(' | 미확보: ' if lang=='KO' else ' | Missing: ')+'; '.join(missing),lang,9)
     if style=='C':
         head(d,'판단 근거 및 미확보 증거' if lang=='KO' else 'Assessment and missing discriminators',lang)
@@ -614,7 +629,7 @@ def deck(l,lang,template,ev,out,style='B',aud='executive',catalog=False):
     elif style=='A':
         blocks=[]
         for cid,body in brief_links(l,v,lang):
-            missing=idx(l['claims'])[cid].get('missing',[])
+            missing=missing_discriminators(idx(l['claims'])[cid],lang)
             if missing:body+=('\n미확보: ' if lang=='KO' else '\nMissing: ')+'; '.join(missing)
             blocks.append((cid,body))
         groups(ref_title,blocks)
