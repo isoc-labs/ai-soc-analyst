@@ -292,12 +292,12 @@ def reader_focus(c,style):
     """Presentation-only role projection; do not alter validated facts."""
     tr=c['tr']; style_label(style,'EN')
     if c.get('dashboard_snapshot'):
-        return {'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize scoped review, not daily risk conclusions.','일간 위험 결론이 아닌 범위 검증을 승인합니다.')),
+        return {'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize SOC review and escalation of credible suspected harm; defer daily risk conclusions.','SOC 조사 및 신빙성 있는 피해 의심 시 상향 보고를 승인하고 일간 위험 판단을 유보합니다.')),
                 'B':(tr('Operational priority','운영 우선순위'),tr('Assign priority review and verify the displayed scope.','우선 검토 담당을 지정하고 표시 범위를 검증합니다.')),
                 'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify applied filter, clock, Case/Alert IDs and original effects.','실제 필터·시각·Case/Alert ID·원본 결과를 검증합니다.'))}[style]
     if c.get('queue_snapshot'):
         return {
-            'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize evidence review, not a risk trend conclusion.','위험 추세 결론이 아닌 증거 검토를 승인합니다.')),
+            'A':(tr('Leadership decision','경영진 의사결정'),tr('Authorize queue evidence review and escalation; defer monthly risk and service-performance judgments.','목록 증거 검토 및 상향 보고를 승인하고 월간 위험·서비스 성과 판단을 유보합니다.')),
             'B':(tr('Operational priority','운영 우선순위'),tr('Assign queue review and verify membership and actual effects.','목록 검토 담당을 배정하고 기간 소속과 실제 효과를 확인합니다.')),
             'C':(tr('Investigation and proof limits','조사 및 입증 범위'),tr('Verify stable IDs, filter clock, original events and retention.','고유 ID, 필터 시각, 원본 이벤트 및 보존 범위를 검증합니다.')),
         }[style]
@@ -341,7 +341,10 @@ def make_doc(c,lang,logo,path,style='B'):
         para(question,11);para(c['reasoning'],11)
         para(c['limits'],11)
     else:
-        para(c['decision'],12,True);para(question,11)
+        if style=='A' and is_snapshot(c):
+            para(question,12,True)
+        else:
+            para(c['decision'],12,True);para(question,11)
         para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
     para(c['summary']);para(c['sla'])
     if style=='B':
@@ -371,6 +374,8 @@ def make_doc(c,lang,logo,path,style='B'):
         para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
     if style!='B':
         heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'))
+        if style=='A' and is_snapshot(c):
+            para(c['decision'],11,True)
         para(c['action']);para(c['closure'])
     heading(tr('Limits and source','한계 및 출처'))
     if style!='C':para(c['limits'],11,keep_next=style=='B')
@@ -411,7 +416,7 @@ def make_ppt(c,template,path,style='B'):
                 ea=OxmlElement('a:ea');ea.set('typeface','NanumGothic');r._r.get_or_add_rPr().append(ea)
     focus,question=reader_focus(c,style)
     sl=page(c['headline']);textbox(sl,.67,1.55,12,.26,report_title(c,style)+' | '+focus,12,True,BLUE)
-    textbox(sl,.67,1.89,12,.66,question if style=='C' else c['decision'],16,True)
+    textbox(sl,.67,1.89,12,.66,question if style=='C' or (style=='A' and is_snapshot(c)) else c['decision'],16,True)
     textbox(sl,.67,2.57,12,.49,c['summary'],14)
     table(sl,.67,3.08,5.8,2.4,[tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else tr('Platform severity','플랫폼 심각도') if c.get('queue_snapshot') else tr('Case activity','Case 활동'),tr('Count','건수')],zip(c['labels'],c['values']),[4.3,1.5],15)
     textbox(sl,6.85,3.12,5.65,.35,tr('Not assessed','미평가') if is_snapshot(c) else tr('SLA assessment','SLA 평가'),16,True,BLUE)
@@ -426,7 +431,7 @@ def make_ppt(c,template,path,style='B'):
     textbox(sl,.67,6.05,12,.65,c['decision']+' | '+c['owner'] if style=='C' else c['owner']+' | '+c['due'],16,True)
     if style=='A':
         sl=page(tr('Decision follow-up and metric basis','후속 결정 및 지표 근거'))
-        textbox(sl,.67,1.57,12,.48,question,13,True,BLUE)
+        textbox(sl,.67,1.57,12,.48,c['decision'] if is_snapshot(c) else question,13,True,BLUE)
         textbox(sl,.67,2.06,12,.30,c['reasoning'],12)
         if is_snapshot(c):
             textbox(sl,.67,2.40,5.55,3.25,c['sla'],18)

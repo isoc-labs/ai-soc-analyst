@@ -11,7 +11,7 @@ from PIL import Image
 from docx import Document
 from pptx import Presentation
 from pptx.util import Inches
-from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, is_snapshot, verified_dashboard_png, capture_note, queue_snapshot_content
+from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, reader_focus, is_snapshot, verified_dashboard_png, capture_note, queue_snapshot_content
 from period_intake import load_dashboard_snapshot, DASHBOARD_STAGES, QUEUE_SEVERITIES, QUEUE_REVIEW_FAMILIES
 
 ROOT=Path(__file__).resolve().parent
@@ -147,6 +147,17 @@ class ReportProjectionTests(unittest.TestCase):
                     self.assertEqual([int(tables[0].cell(i,1).text) for i in range(1,6)],c['values'])
                     first='\n'.join(sh.text for sh in deck.slides[0].shapes if sh.has_text_frame)
                     self.assertIn(c['status'],first)
+                    if style=='A':
+                        _,question=reader_focus(c,'A')
+                        self.assertIn(question,first)
+                        self.assertNotIn(c['decision'],first)
+                        followup='\n'.join(sh.text for sh in deck.slides[1].shapes if sh.has_text_frame)
+                        self.assertIn(c['decision'],followup)
+                        word='\n'.join(x.text for x in doc.paragraphs)
+                        self.assertLess(word.index(question),word.index(c['summary']))
+                        self.assertGreater(word.index(c['decision']),word.index(c['summary']))
+                    elif style=='B':
+                        self.assertIn(c['decision'],first)
 
     def test_snapshot_review_scope_and_effect_cue(self):
         d={'kind':'POC_DASHBOARD_RECEIPT','cadence':'daily','coverage':'PARTIAL',
@@ -183,6 +194,31 @@ class ReportProjectionTests(unittest.TestCase):
             self.assertIn('including lower severity' if lang=='EN' else '낮은 심각도를 포함',m['action'])
             self.assertEqual(m['values'],[0,1,0,3])
             self.assertEqual(sum(r[1] for r in m['review_rows']),4)
+            # The two languages/reader decisions do not change observed queue facts.
+            with tempfile.TemporaryDirectory() as td:
+                root=Path(td);master=Presentation()
+                master.slide_width=Inches(13.333);master.slide_height=Inches(7.5)
+                next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
+                template=root/'master.pptx';master.save(template)
+                logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
+                for style in 'AB':
+                    w=root/f'{style}.docx';p=root/f'{style}.pptx'
+                    make_doc(m,lang,logo.getvalue(),w,style)
+                    make_ppt(m,template,p,style)
+                    doc=Document(w);deck=Presentation(p)
+                    first='\n'.join(sh.text for sh in deck.slides[0].shapes if sh.has_text_frame)
+                    followup='\n'.join(sh.text for sl in list(deck.slides)[1:] for sh in sl.shapes if sh.has_text_frame)
+                    word='\n'.join(x.text for x in doc.paragraphs)
+                    self.assertIn(m['summary'],first)
+                    self.assertEqual([int(row.cells[1].text) for row in doc.tables[0].rows[1:]],m['values'])
+                    if style=='A':
+                        _,question=reader_focus(m,'A')
+                        self.assertIn(question,first)
+                        self.assertNotIn(m['decision'],first)
+                        self.assertIn(m['decision'],followup)
+                        self.assertLess(word.index(question),word.index(m['summary']))
+                        self.assertGreater(word.index(m['decision']),word.index(m['summary']))
+                    else:self.assertIn(m['decision'],first)
 
     def test_dashboard_capture_original_bytes_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as td:
