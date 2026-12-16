@@ -13,6 +13,7 @@ from pptx.enum.text import MSO_ANCHOR
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
 from pptx.chart.data import CategoryChartData
 from math import isclose
+from PIL import Image
 from pptx.oxml.xmlchemy import OxmlElement
 NAVY='0A182D'; BLUE='1F59E0'; GRAY='526174'; LIGHT='E8EEF6'
 FIXTURE_SHA256='e6683bf6947d9c011ff163e0aeef61cb12e74002bf73e7ff0b0779c50d8bbad6'
@@ -183,6 +184,30 @@ def queue_snapshot_content(d,lang):
       source=tr('Private queue receipt SHA-256: ','비공개 목록 영수증 SHA-256: ')+d['source_digest'],
       footer=tr('Scoped PoC queue | Internal review only','PoC 목록 스냅샷 | 내부 검토용'))
 
+def verified_dashboard_png(path, d):
+    """Bind optional original bytes to the validated private receipt, not its claims."""
+    if d.get('kind') != 'POC_DASHBOARD_RECEIPT':
+        raise ValueError('Dashboard receipt required for capture')
+    with Path(path).open('rb') as f:
+        raw=f.read(32*1024*1024+1)
+    if len(raw)>32*1024*1024 or hashlib.sha256(raw).hexdigest()!=d['capture']['sha256']:
+        raise ValueError('Dashboard PNG size or digest mismatch')
+    with Image.open(io.BytesIO(raw)) as im:
+        w,h=im.size
+        if im.format!='PNG' or getattr(im,'n_frames',1)!=1 or w*h>40_000_000:
+            raise ValueError('Single original PNG within pixel limit required')
+        im.verify()
+    with Image.open(io.BytesIO(raw)) as im:im.load()
+    return raw,(w,h)
+
+def capture_note(c,style):
+    tr=c['tr']
+    if c.get('capture_image'):
+        if style=='A':
+            return tr('Original PNG digest verified; image omitted from this executive view.','원본 PNG 해시 일치 확인; 경영진 요약에는 이미지 미수록.')
+        return tr('Original PNG digest matches receipt; actual filter scope remains unverified.','원본 PNG와 전사 기록의 해시 일치 확인; 실제 검색 적용 범위는 미확인.')
+    return tr('Capture digest from retained receipt; image bytes not supplied to this render.','보존 기록의 캡처 해시만 사용; 이번 생성에는 이미지 원본 미제공.')
+
 def dashboard_snapshot_content(d,lang):
     """Displayed populations only; do not infer actual filter application."""
     if lang not in ('KO','EN') or (d.get('kind'),d.get('cadence'),d.get('coverage'),d.get('intake_status'),d.get('filter_application'))!=('POC_DASHBOARD_RECEIPT','daily','PARTIAL','STRUCTURAL_ONLY','UNVERIFIED'):
@@ -340,6 +365,16 @@ def make_doc(c,lang,logo,path,style='B'):
     heading(tr('Limits and source','한계 및 출처'))
     if style!='C':para(c['limits'],11,keep_next=style=='B')
     para(c['source'],9,False,GRAY)
+    if c.get('dashboard_snapshot'):
+        para(capture_note(c,style),10,False,GRAY)
+        if style!='A' and c.get('capture_image'):
+            raw,(w,h)=c['capture_image']
+            d.add_page_break()
+            heading(tr('Original Dashboard capture','Dashboard 원본 캡처'))
+            d.add_picture(io.BytesIO(raw),width=Inches(min(6.57,6.7*w/h)))
+            para(c['dashboard_method'][0],10)
+            para(c['dashboard_method'][3],9,False,GRAY)
+            para(capture_note(c,style),10)
     d.save(path)
 def textbox(sl,x,y,w,h,text,size=18,bold=False,color=NAVY):
     sh=sl.shapes.add_textbox(I(x),I(y),I(w),I(h));tf=sh.text_frame;tf.word_wrap=True;tf.margin_left=tf.margin_right=I(0);tf.margin_top=tf.margin_bottom=I(0)
@@ -392,6 +427,8 @@ def make_ppt(c,template,path,style='B'):
         textbox(sl,6.48,4.25,6.05,1.55,c['closure'],14)
         textbox(sl,.67,6.13,12,.59,c['limits'],12,color=GRAY)
         textbox(sl,.67,6.76,12,.20,c['source'],9,color=GRAY)
+        if c.get('dashboard_snapshot'):
+            textbox(sl,.67,5.67,5.55,.42,capture_note(c,style),11,color=GRAY)
         p.save(path);return
     if c.get('queue_snapshot') and c['review_rows']:
         sl=page(tr('Proposed review routing','조사 업무 배정안'))
@@ -422,12 +459,24 @@ def make_ppt(c,template,path,style='B'):
     textbox(sl,.67,3.42,12,.35,tr('Closure criteria','완료 조건'),15,True,BLUE)
     textbox(sl,.67,3.9,12,.95,c['closure'],16)
     textbox(sl,.67,5.0,12,.35,tr('Limits','한계'),15,True,BLUE)
-    textbox(sl,.67,5.45,12,1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
+    textbox(sl,.67,5.45,12,.92 if c.get('dashboard_snapshot') else 1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
+    if c.get('dashboard_snapshot'):
+        if c.get('capture_image'):
+            raw,(w,h)=c['capture_image']
+            sl=page(tr('Original Dashboard capture','Dashboard 원본 캡처'))
+            scale=min(11.8/w,4.2/h)
+            sl.shapes.add_picture(io.BytesIO(raw),I((13.333-w*scale)/2),I(1.55),width=I(w*scale),height=I(h*scale))
+            textbox(sl,.67,5.82,12,.38,c['dashboard_method'][0],11,color=GRAY)
+            textbox(sl,.67,6.21,12,.30,capture_note(c,style),11,color=GRAY)
+            textbox(sl,.67,6.56,12,.28,c['dashboard_method'][3],10,color=GRAY)
+        else:
+            textbox(sl,.67,6.38,12,.18,capture_note(c,style),9,color=GRAY)
     p.save(path)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--dashboard-snapshot-sha256');p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('template',type=Path);p.add_argument('logos',type=Path);p.add_argument('out',type=Path);p.add_argument('--profile',choices=['finance','public','healthcare','manufacturing','it']);p.add_argument('--style',choices=['A','B','C'],default='B');p.add_argument('--intake-sha256');p.add_argument('--queue-snapshot-sha256');p.add_argument('--dashboard-snapshot-sha256');p.add_argument('--dashboard-capture',type=Path);p.add_argument('--tenant');p.add_argument('--evidence-root',type=Path);a=p.parse_args()
     snapshot=bool(a.queue_snapshot_sha256 or a.dashboard_snapshot_sha256)
     dashboard=bool(a.dashboard_snapshot_sha256)
+    if a.dashboard_capture and not dashboard:p.error('Original Dashboard capture requires Dashboard snapshot mode')
     if dashboard and a.queue_snapshot_sha256:p.error('Select only one snapshot type')
     intake=bool(a.intake_sha256 or a.tenant or a.evidence_root)
     if snapshot:
@@ -442,6 +491,7 @@ def main():
         from period_intake import load_intake
         d=load_intake(a.source,a.intake_sha256,a.tenant,a.evidence_root);data={d['cadence']:d}
     else:data=load_fixture(a.source)
+    capture=verified_dashboard_png(a.dashboard_capture,d) if a.dashboard_capture else None
     if a.profile:
         from industry_profiles import load_profiles, select_industry, append_doc, append_ppt
         profiles=load_profiles(Path(__file__).with_name('industry_profiles.json'))
@@ -450,12 +500,19 @@ def main():
     for k,d in data.items():
         if not intake and not snapshot:assert d['kind']=='FICTIONAL' and d['coverage']=='PARTIAL' and d['authorized_tenants']==['EXAMPLE-B'] and d['cadence']==k
         for lang in ('KO','EN'):
-            c=dashboard_snapshot_content(d,lang) if dashboard else queue_snapshot_content(d,lang) if snapshot else intake_content(d,lang) if intake else content(k,d,lang);stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
+            c=dashboard_snapshot_content(d,lang) if dashboard else queue_snapshot_content(d,lang) if snapshot else intake_content(d,lang) if intake else content(k,d,lang)
+            if capture:c['capture_image']=capture
+            stem=a.out/f'{k}_{lang}';make_doc(c,lang,logo,stem.with_suffix('.docx'),style=a.style);make_ppt(c,a.template,stem.with_suffix('.pptx'),style=a.style)
             if a.profile:
                 industry=select_industry(d,profiles,a.profile,lang);append_doc(stem.with_suffix('.docx'),industry,lang);append_ppt(stem.with_suffix('.pptx'),industry,lang)
     files=list(a.out.glob('*.docx'))+list(a.out.glob('*.pptx'));assert len(files)==(4 if intake or snapshot else 24)
     manifest={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
     for f in files:
-        with zipfile.ZipFile(f) as z:assert z.testzip() is None
+        with zipfile.ZipFile(f) as z:
+            assert z.testzip() is None
+            if capture and a.style!='A':
+                prefix='word/media/' if f.suffix=='.docx' else 'ppt/media/'
+                if not any(z.read(n)==capture[0] for n in z.namelist() if n.startswith(prefix)):
+                    raise ValueError('Original capture bytes missing from output')
     (a.out/'SHA256.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
 if __name__=='__main__':main()

@@ -1,5 +1,6 @@
 """Validate facts in generated Office output, not visual or human acceptance."""
 import copy
+import subprocess, sys
 import json,hashlib
 import io
 import tempfile
@@ -10,7 +11,7 @@ from PIL import Image
 from docx import Document
 from pptx import Presentation
 from pptx.util import Inches
-from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, is_snapshot
+from render_periodic import load_fixture, content, make_doc, make_ppt, dashboard_snapshot_content, report_title, is_snapshot, verified_dashboard_png, capture_note
 from period_intake import load_dashboard_snapshot, DASHBOARD_STAGES
 
 ROOT=Path(__file__).resolve().parent
@@ -146,6 +147,63 @@ class ReportProjectionTests(unittest.TestCase):
                     self.assertEqual([int(tables[0].cell(i,1).text) for i in range(1,6)],c['values'])
                     first='\n'.join(sh.text for sh in deck.slides[0].shapes if sh.has_text_frame)
                     self.assertIn(c['status'],first)
+
+    def test_dashboard_capture_original_bytes_and_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); png=root/'original.png'
+            Image.new('RGB',(1600,900),'white').save(png)
+            raw=png.read_bytes();sha=hashlib.sha256(raw).hexdigest()
+            d={'kind':'POC_DASHBOARD_RECEIPT','capture':{'sha256':sha}}
+            self.assertEqual(verified_dashboard_png(png,d),(raw,(1600,900)))
+            for bad in ({'kind':'OTHER','capture':{'sha256':sha}},
+                        {'kind':'POC_DASHBOARD_RECEIPT','capture':{'sha256':'0'*64}}):
+                with self.assertRaises(ValueError):verified_dashboard_png(png,bad)
+            jpeg=root/'not.png';Image.new('RGB',(100,100),'white').save(jpeg,format='JPEG')
+            with self.assertRaises(ValueError):
+                verified_dashboard_png(jpeg,{'kind':d['kind'],'capture':{'sha256':hashlib.sha256(jpeg.read_bytes()).hexdigest()}})
+            broken=root/'broken.png';broken.write_bytes(raw[:40])
+            with self.assertRaises((ValueError,OSError,SyntaxError)):
+                verified_dashboard_png(broken,{'kind':d['kind'],'capture':{'sha256':hashlib.sha256(broken.read_bytes()).hexdigest()}})
+            receipt={'version':'1.0','site':'poc-apac.stellarcyber.cloud',
+              'scope':{'tenant':'EXAMPLE-D','ui_date':'2026-01-02','time_type':'daily','timezone':'Asia/Seoul','visible_query':'synthetic query','filter_application':'UNVERIFIED'},
+              'capture':{'sha256':sha,'observed_at':'2026-01-03T01:00:00+09:00','verification':'AUTHOR_RETAINED_PNG_HASH'},
+              'metrics':{'cases':{'total':1,'critical':1,'closed':0},'alerts':{'total':1,'critical':1},'users':{'total':0,'risky':0},'assets':{'total':0,'risky':0},
+              'stages':[dict(name=k,total=int(i==0),critical=int(i==0)) for i,k in enumerate(DASHBOARD_STAGES)]}}
+            source=root/'receipt.json';source.write_text(json.dumps(receipt))
+            master=Presentation();master.slide_width=Inches(13.333);master.slide_height=Inches(7.5)
+            next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
+            template=root/'neutral.pptx';master.save(template)
+            logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
+            logos=root/'logos.zip'
+            with zipfile.ZipFile(logos,'w') as z:z.writestr('SC_Horizontal_full-color-black.png',logo.getvalue())
+            def run(out,*flags):
+                return subprocess.run([sys.executable,str(ROOT/'render_periodic.py'),str(source),str(template),str(logos),str(out),*flags],capture_output=True)
+            flags=['--dashboard-snapshot-sha256',hashlib.sha256(source.read_bytes()).hexdigest(),'--tenant','EXAMPLE-D']
+            for style in ('A','B','C'):
+                out=root/style
+                result=run(out,*flags,'--style',style,'--dashboard-capture',str(png))
+                self.assertEqual(result.returncode,0,result.stderr.decode())
+                for lang in ('KO','EN'):
+                    w=out/f'daily_{lang}.docx';q=out/f'daily_{lang}.pptx'
+                    for f in (w,q):
+                        with zipfile.ZipFile(f) as z:
+                            self.assertEqual(any(z.read(n)==raw for n in z.namelist() if '/media/' in n),style!='A')
+                    deck=Presentation(q)
+                    for sl in deck.slides:
+                        for sh in sl.shapes:
+                            self.assertGreaterEqual(sh.left,0);self.assertGreaterEqual(sh.top,0)
+                            self.assertLessEqual(sh.left+sh.width,deck.slide_width+100)
+                            self.assertLessEqual(sh.top+sh.height,int(7.041*914400))
+                    self.assertEqual([int(row.cells[1].text) for row in Document(w).tables[0].rows[1:]],[1,1,0,1,1])
+            missing=root/'missing'
+            self.assertEqual(run(missing,*flags).returncode,0)
+            for lang in ('KO','EN'):
+                c=dashboard_snapshot_content(load_dashboard_snapshot(source,flags[1],'EXAMPLE-D'),lang)
+                note=capture_note(c,'B')
+                self.assertIn(note,' '.join(x.text for x in Document(missing/f'daily_{lang}.docx').paragraphs))
+                self.assertIn(note,' '.join(sh.text for sl in Presentation(missing/f'daily_{lang}.pptx').slides for sh in sl.shapes if sh.has_text_frame))
+            for i,badflags in enumerate([['--dashboard-capture',str(png)],flags+['--dashboard-capture',str(jpeg)],flags+['--dashboard-capture',str(root/'absent.png')]]):
+                out=root/f'bad{i}';self.assertNotEqual(run(out,*badflags).returncode,0);self.assertFalse(out.exists())
 
     def test_all_six_periods_exact_tables_and_chart(self):
         with tempfile.TemporaryDirectory() as td:
