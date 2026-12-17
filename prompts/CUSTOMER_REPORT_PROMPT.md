@@ -21,3 +21,6 @@ Present material, actually obtained IOC context only, including source/time and 
 
 ## Reporting-first B / owner or manager
 Apply templates/REPORT_FIRST_ROLE_AND_EVIDENCE_STANDARD.md and sample 18 editorial structure. Customer owner needs event meaning/impact/actions; manager needs actual state, assigned or proposed roles, dependencies, checkpoints and completion evidence. IT owner needs concrete target, verification, approval and disruption/rollback as relevant. Distinguish roles from A/B/C style selection; no repeated raw trace IDs in body.
+
+## Actual versus proposed ownership
+Where an authorized current Case observation supports it, state actual displayed status and assignee (or explicitly unassigned/unknown) separately from recommended investigation roles, with an observation instant. Give the authorized owner a concrete handover/assignment verification action and closure proof, not a claimed assignment. Keep later operational observations separately dated when the incident assessment is frozen; never imply unchanged status or complete activity from matching counts. Disclose running timers as display observations only; do not infer SLA breach or response completion. Apply the Case investigation and QA requirements.
