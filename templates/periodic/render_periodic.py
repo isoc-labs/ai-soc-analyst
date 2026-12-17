@@ -177,7 +177,9 @@ def queue_snapshot_content(d,lang):
       decision=tr(f'Screen all {n} visible IDs; prioritize {urgent} Critical/High labels and suspected material harm.',f'조회 ID {n}건 전수 검토. Critical·High {urgent}건 및 중대한 피해 의심 건 우선.'),
       owner=tr('SOC manager (proposed)','SOC 매니저 (제안)'),
       due=({'daily':tr('Next SOC shift (proposed)','다음 SOC 교대 (제안)'),'weekly':tr('Next weekly SOC review (proposed)','다음 주간 SOC 검토 (제안)'),'monthly':tr('Next service review (proposed)','차기 서비스 검토 (제안)')})[cadence],
-      action=tr('Check all visible IDs, including lower severity; confirm owners, filter, retention and original effects.','낮은 심각도를 포함한 전체 조회 ID를 검토하고 담당자·필터·보존 범위·원본 결과를 확인합니다.'),
+      action=({'daily':tr('Check all visible IDs, including lower severity; assign next-shift owners and verify creation-time scope and actual effects.','낮은 심각도를 포함한 전체 ID 검토. 다음 교대 담당 배정, 생성 시각 범위 및 실제 효과 확인.'),
+               'weekly':tr('Check all visible IDs, including lower severity; verify age, ownership, status history and effects before staffing changes.','낮은 심각도를 포함한 전체 ID 검토. 인력 조정 전 체류 기간·담당·상태 이력·효과 확인.'),
+               'monthly':tr('Check all visible IDs, including lower severity; reconcile queue range, creation/closure clocks, activity history and effects.','낮은 심각도를 포함한 전체 ID 검토. 큐 기간·생성/종결 시각·활동 이력·효과 대조.')})[cadence],
       closure=tr('Record verified membership, effects and gaps; escalate suspected material harm without waiting for confirmation. No response executed.','기간 소속·효과·공백을 기록하고 중대한 피해 의심 시 확증을 기다리지 않고 상향 보고합니다. 대응 미실행.'),
       labels=[tr('Critical','Critical'),tr('High','High'),tr('Medium','Medium'),tr('Low','Low')],values=[counts[k] for k in QUEUE_SEVERITIES],sla_rows=[],review_rows=review_rows,
       reasoning=tr('Severity labels partition the observed queue only; not independent verdicts.','심각도 표시는 조회 목록의 분류이며 독립 판정이 아닙니다.'),
@@ -195,7 +197,7 @@ def queue_snapshot_content(d,lang):
         result['status']=tr('PoC retained queue / PARTIAL / INTERNAL REVIEW','PoC 보존 조회 / 부분 검증 / 내부 검토')
         if n!=k:
             result['decision']=tr('Resolve source discrepancy; retain prior IDs for review. Do not infer a trend.','원천 조회 불일치 확인, 기존 ID 검토 유지. 추세 판단 금지.')
-            result['action']=tr('Reconcile applied filter, clock, retention and complete IDs; review prior priority cases.','적용 필터·시각·보존 범위·전체 ID 대조, 기존 우선 Case 검토.')
+            result['action']=tr('Reconcile queue and Created At ranges, browser zone, retention and complete IDs; review prior priority cases.','큐 및 Created At 범위·브라우저 시간대·보존 범위·전체 ID 대조, 기존 우선 Case 검토.')
             result['sla']=tr('Source discrepancy; not a change in incidents or closures. Lifecycle, SLA and effects unverified.','원천 조회 불일치이며 사고·종결 건수 변화 아님. 상태 이력·SLA·효과 미확인.')
             result['closure']=tr('Record the reconciled scope or unresolved gap; escalate credible suspected harm. No response executed.','대조한 범위 또는 미해결 공백 기록, 신빙성 있는 피해 의심 시 상향 보고. 대응 미실행.')
         result['reasoning']=tr('Severity and routing describe retained IDs only; the recheck count is not a trend.','심각도·업무 배정은 보존 ID 기준이며 재조회 건수는 추세가 아닙니다.')
@@ -279,7 +281,7 @@ def methodology(c):
     if c.get('dashboard_snapshot'):return c['dashboard_method']
     if c.get('queue_snapshot'):
         return [tr('Population: distinct visible open case IDs, one tenant; not the period incident population.','모집단: 단일 테넌트에서 조회된 고유 미종결 Case ID이며 기간 전체 사고 모집단이 아닙니다.'),
-                (tr('Time: requested local month filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 월 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.') if c['cadence']=='monthly' else tr('Time: requested local date filter only; exact collection instant, source field and boundary meaning unknown.','시각: 요청한 현지 날짜 필터만 확인하며 정확한 조회 시각·원천 필드·경계 의미는 미확인입니다.')),
+                tr('Time: requested local window only. Verify queue range, Created At predicate, browser zone, boundary and acquisition time; not verified here.','시각: 요청 현지 기간만 확인. 큐 범위·Created At 조건·브라우저 시간대·경계·조회 시각 검증 필요. 현재 미검증.'),
                 tr('Severity: reported platform labels; verify original events and effect evidence before incident judgments.','심각도: 플랫폼 표시이며 사고 판단 전 원본 이벤트와 효과 증거를 확인합니다.'),
                 c['source']]
     return [

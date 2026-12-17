@@ -229,6 +229,33 @@ class ReportProjectionTests(unittest.TestCase):
                     source_shapes=[sh for sl in deck.slides for sh in sl.shapes if sh.has_text_frame and sh.text==m['source']]
                     self.assertTrue(any(r.font.size.pt>=12 for sh in source_shapes for p in sh.text_frame.paragraphs for r in p.runs if r.font.size))
 
+    def test_queue_cadence_specific_followup_preserves_counts(self):
+        from render_periodic import methodology
+        groups={g:{k:0 for k in QUEUE_SEVERITIES} for g in QUEUE_REVIEW_FAMILIES}
+        groups['credential']['High']=1
+        base={'kind':'POC_QUEUE_RECEIPT','coverage':'PARTIAL','intake_status':'STRUCTURAL_ONLY',
+              'source_digest':'c'*64,'authorized_tenants':['EXAMPLE-D'],
+              'metrics':{'observed_open_queue':1,'severity':{'Critical':0,'High':1,'Medium':0,'Low':0},
+                         'blank_verdict_count':1,'review_groups':groups}}
+        for cadence,start,end,phrases in (
+                ('daily','2026-01-01','2026-01-02',('next-shift','다음 교대')),
+                ('weekly','2026-01-05','2026-01-12',('before staffing changes','인력 조정 전')),
+                ('monthly','2026-01-01','2026-02-01',('creation/closure clocks','생성/종결 시각'))):
+            d=dict(base,cadence=cadence,start=start,end=end)
+            for lang,phrase in zip(('EN','KO'),phrases):
+                c=queue_snapshot_content(d,lang)
+                self.assertIn(phrase,c['action'])
+                self.assertEqual(c['values'],[0,1,0,0])
+                self.assertIn('Created At',methodology(c)[1])
+                self.assertIn('unverified' if lang=='EN' else '미검증',c['limits'])
+        d=dict(base,cadence='monthly',start='2026-01-01',end='2026-02-01',
+               recheck={'source_digest':'d'*64,'displayed_total':0,'status':'DISPLAY_COUNT_CHANGED'})
+        for lang in ('EN','KO'):
+            c=queue_snapshot_content(d,lang)
+            self.assertIn('Created At',c['action'])
+            self.assertEqual(c['values'],[0,1,0,0])
+            self.assertIn('trend' if lang=='EN' else '추세',c['decision'])
+
     def test_dashboard_capture_original_bytes_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td); png=root/'original.png'
