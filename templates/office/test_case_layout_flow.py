@@ -11,11 +11,28 @@ from docx.oxml.ns import qn
 from build_layout_fixture import build
 from render_evidence import (
     CATALOG_AUDIENCES, bounded_segments, doc, group_layout, prepare, wrapped_rows,
+    decision_word_widths, editorial_table,
 )
 from test_mixed_office import make_assets
 
 
 class CaseLayoutFlowTests(unittest.TestCase):
+    def test_long_alert_id_width_and_lossless_table(self):
+        short=[["ID1","35","—","INCONCLUSIVE / UNKNOWN / LOW"]]
+        long=[["synthetic-"+"0123456789abcdef"*4,"35","—","INCONCLUSIVE / UNKNOWN / LOW"]]
+        self.assertEqual(decision_word_widths({},short),[1.45,.75,1.65,2.82])
+        self.assertEqual(decision_word_widths({},long),[2.45,.65,1.15,2.42])
+        self.assertEqual(decision_word_widths({"event_profile":"O365_FILE_ACTIVITY"},long),[2.8,1.2,1.35,1.32])
+        self.assertEqual(decision_word_widths({"inventory_basis":"LAB_EVENT_EXPORT"},long),[1.15,.65,2.08,2.89])
+        for lang in ("KO","EN"):
+            d=Document()
+            widths=decision_word_widths({},long)
+            self.assertAlmostEqual(sum(widths),6.67)
+            t=editorial_table(d,["ID","Score","Platform","Disposition"],long,lang,widths)
+            self.assertEqual([c.text for c in t.rows[1].cells],long[0])
+            self.assertAlmostEqual(t.rows[1].cells[0].width.inches,2.45,places=2)
+            self.assertAlmostEqual(t.rows[1].cells[3].width.inches,2.42,places=2)
+
     def test_continuations_preserve_text_and_fit_vertical_budget(self):
         for body in (
             "\n".join(f"{i:02d} Source record / original text" for i in range(40)),

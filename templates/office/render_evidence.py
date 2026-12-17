@@ -201,6 +201,19 @@ def linked_evidence_rows(l,v,lang):
             yield [cid,'—',missing,missing]
 
 
+def decision_word_widths(scope, records):
+    """Preserve long Alert identifiers without squeezing the verdict column.
+    All profiles use the same 6.67-inch available table width.
+    """
+    if scope.get('event_profile')=='O365_FILE_ACTIVITY':
+        return [2.8,1.2,1.35,1.32]
+    if scope.get('inventory_basis')=='LAB_EVENT_EXPORT':
+        return [1.15,.65,2.08,2.89]
+    if any(len(str(row[0]))>36 for row in records):
+        return [2.45,.65,1.15,2.42]
+    return [1.45,.75,1.65,2.82]
+
+
 def editorial_table(d,headers,rows,lang,widths,size=10):
     t=d.add_table(rows=1,cols=len(headers));t.autofit=False
     for col,w in zip(t.columns,widths):col.width=Inches(w)
@@ -345,13 +358,13 @@ def doc(l,lang,aud,logo,ev,out,style='B'):
         else:para(d,a[0],lang,10,True,BLUE,3);para(d,a[1],lang,10)
     def decision_register():
         dt,dh=decision_table_labels(l,lang,lab);head(d,dt,lang)
-        widths=([2.8,1.2,1.35,1.32] if s.get('event_profile')=='O365_FILE_ACTIVITY' else
-                [1.15,.65,2.08,2.89] if s.get('inventory_basis')=='LAB_EVENT_EXPORT' else [1.45,.75,1.65,2.82])
+        records=report_rows(l,v,style)
+        widths=decision_word_widths(s,records)
         if s.get('inventory_basis') in ('PARTIAL_INVENTORY','PUBLISHED_EXPORT') and not (s['accessible_alert_ids']+s['unavailable_alert_ids']):
             para(d,'개별 Alert ID 미확보. 실제 전체 수 미확인. 개별 판정 없음.' if lang=='KO' else
                  'No individual Alert IDs acquired. Actual total unknown. No individual dispositions.',lang,10)
         else:
-            editorial_table(d,dh,report_rows(l,v,style),lang,widths)
+            editorial_table(d,dh,records,lang,widths)
     if not reader_first:decision_register()
     others=[i for i in v['claim_ids'] if i not in v['summary_claim_ids']]
     if others:head(d,lab['observed'],lang)
