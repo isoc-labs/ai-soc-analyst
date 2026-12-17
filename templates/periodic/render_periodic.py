@@ -333,9 +333,9 @@ def make_doc(c,lang,logo,path,style='B'):
     label=style_label(style,lang)
     d=Document();sec=d.sections[0];sec.page_width=Inches(8.27);sec.page_height=Inches(11.69);sec.top_margin=Inches(.8);sec.bottom_margin=Inches(.72);sec.left_margin=sec.right_margin=Inches(.85)
     st=d.styles['Normal'];st.font.name='Arial';st.font.size=Pt(12);st.font.color.rgb=DColor.from_string(NAVY);st.element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'NanumGothic');st.paragraph_format.space_after=Pt(6);st.paragraph_format.line_spacing=1.12
-    tr=c['tr']
+    tr=c['tr']; queue=bool(c.get('queue_snapshot'))
     def para(text,size=12,bold=False,color=NAVY,after=6,keep_next=False):
-        p=d.add_paragraph();p.paragraph_format.space_after=Pt(after);p.paragraph_format.keep_with_next=keep_next;r=p.add_run(text);r.font.size=Pt(size);r.bold=bold;r.font.color.rgb=DColor.from_string(color);return p
+        p=d.add_paragraph();p.paragraph_format.space_after=Pt(max(3,after-2) if queue and style in 'BC' else after);p.paragraph_format.keep_with_next=keep_next;r=p.add_run(text);r.font.size=Pt(size);r.bold=bold;r.font.color.rgb=DColor.from_string(color);return p
     def heading(text):
         p=para(text,16,True,BLUE,5);p.paragraph_format.keep_with_next=True
     def table(headers,rows,widths,keep_next=False):
@@ -362,6 +362,9 @@ def make_doc(c,lang,logo,path,style='B'):
     if style=='C':
         para(question,11);para(c['reasoning'],11)
         para(c['limits'],11)
+        if queue:
+            heading(tr('Decision requested','필요한 결정'));para(c['decision'],12,True,keep_next=True)
+            para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
     else:
         if style=='A' and is_snapshot(c):
             para(question,12,True)
@@ -374,7 +377,7 @@ def make_doc(c,lang,logo,path,style='B'):
         para(c['action']);para(c['closure'])
     if is_snapshot(c):
         table([tr('Displayed metric','화면 지표') if c.get('dashboard_snapshot') else (tr('Retained severity','보존 심각도') if c.get('recheck') else tr('Platform severity','플랫폼 심각도')),tr('Observed count','조회 건수')],zip(c['labels'],c['values']),[4.5,2.07])
-        para(c['reasoning'],11)
+        if not (queue and style=='C'):para(c['reasoning'],11)
         if style!='A' and c['review_rows']:
             heading(tr('Proposed review routing','조사 업무 배정안'))
             para(tr('One group per leading title, not confirmed threats. C/H = Critical or High platform labels. Proposed roles and checks.','대표 제목별 1개 그룹, 확정 위협 아님. C/H = 플랫폼 Critical 또는 High. 담당·검증은 제안.'),10,keep_next=True)
@@ -392,8 +395,9 @@ def make_doc(c,lang,logo,path,style='B'):
     if style=='C':
         heading(tr('Metric lineage and verification plan','지표 산출 및 검증 계획'))
         for item in methodology(c):para(item,11)
-        heading(tr('Decision requested','필요한 결정'));para(c['decision'],12,True)
-        para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
+        if not queue:
+            heading(tr('Decision requested','필요한 결정'));para(c['decision'],12,True,keep_next=True)
+            para(tr('Proposed owner / review: ','제안 담당 / 검토: ')+c['owner']+' / '+c['due'],10,True,GRAY)
     if style!='B':
         heading(tr('Follow-up and closure evidence','후속 조치 및 완료 근거'))
         if style=='A' and is_snapshot(c):
@@ -462,8 +466,10 @@ def make_ppt(c,template,path,style='B'):
         textbox(sl,6.48,2.40,6.05,.55,c['owner']+' | '+c['due'],14,True,BLUE)
         textbox(sl,6.48,3.02,6.05,1.1,c['action'],15)
         textbox(sl,6.48,4.25,6.05,1.55,c['closure'],14)
-        textbox(sl,.67,6.13,12,.59,c['limits'],12,color=GRAY)
-        textbox(sl,.67,6.76,12,.38 if c.get('recheck') else .20,c['source'],9,color=GRAY)
+        textbox(sl,.67,6.00 if c.get('queue_snapshot') else 6.13,12,.49 if c.get('queue_snapshot') else .59,c['limits'],12,color=GRAY)
+        if c.get('queue_snapshot'):
+            textbox(sl,.67,6.53,12,.48,c['source'],12,color=GRAY)
+        else:textbox(sl,.67,6.76,12,.20,c['source'],9,color=GRAY)
         if c.get('dashboard_snapshot'):
             textbox(sl,.67,5.67,5.55,.42,capture_note(c,style),11,color=GRAY)
         p.save(path);return
@@ -496,7 +502,7 @@ def make_ppt(c,template,path,style='B'):
     textbox(sl,.67,3.42,12,.35,tr('Closure criteria','완료 조건'),15,True,BLUE)
     textbox(sl,.67,3.9,12,.95,c['closure'],16)
     textbox(sl,.67,5.0,12,.35,tr('Limits','한계'),15,True,BLUE)
-    textbox(sl,.67,5.45,12,.92 if c.get('dashboard_snapshot') else 1.0,c['limits'],16);textbox(sl,.67,6.57,12,.25,c['source'],10,color=GRAY)
+    textbox(sl,.67,5.45,12,.92 if c.get('dashboard_snapshot') else 1.0,c['limits'],16);textbox(sl,.67,6.48 if c.get('queue_snapshot') else 6.57,12,.48 if c.get('queue_snapshot') else .25,c['source'],12 if c.get('queue_snapshot') else 10,color=GRAY)
     if c.get('dashboard_snapshot'):
         if c.get('capture_image'):
             raw,(w,h)=c['capture_image']

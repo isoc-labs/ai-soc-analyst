@@ -201,7 +201,7 @@ class ReportProjectionTests(unittest.TestCase):
                 next(x for x in master.slide_layouts if x.name=='Blank').name='SC Blank'
                 template=root/'master.pptx';master.save(template)
                 logo=io.BytesIO();Image.new('RGB',(400,100),'white').save(logo,format='PNG')
-                for style in 'AB':
+                for style in 'ABC':
                     w=root/f'{style}.docx';p=root/f'{style}.pptx'
                     make_doc(m,lang,logo.getvalue(),w,style)
                     make_ppt(m,template,p,style)
@@ -218,7 +218,16 @@ class ReportProjectionTests(unittest.TestCase):
                         self.assertIn(m['decision'],followup)
                         self.assertLess(word.index(question),word.index(m['summary']))
                         self.assertGreater(word.index(m['decision']),word.index(m['summary']))
-                    else:self.assertIn(m['decision'],first)
+                    elif style=='B':self.assertIn(m['decision'],first)
+                    else:
+                        _,question=reader_focus(m,'C')
+                        self.assertIn(question,first)
+                        self.assertLess(word.index(m['decision']),word.index(m['summary']))
+                        self.assertLess(word.index(m['owner']),word.index(m['summary']))
+                        dp=next(p for p in doc.paragraphs if p.text==m['decision'])
+                        self.assertTrue(dp.paragraph_format.keep_with_next)
+                    source_shapes=[sh for sl in deck.slides for sh in sl.shapes if sh.has_text_frame and sh.text==m['source']]
+                    self.assertTrue(any(r.font.size.pt>=12 for sh in source_shapes for p in sh.text_frame.paragraphs for r in p.runs if r.font.size))
 
     def test_dashboard_capture_original_bytes_and_fail_closed(self):
         with tempfile.TemporaryDirectory() as td:
