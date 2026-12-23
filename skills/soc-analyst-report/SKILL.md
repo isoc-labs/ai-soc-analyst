@@ -101,3 +101,15 @@ Before writing, do these checks on every alert's original JSON:
 6. Use stable alert numbers in the report and say so when the console shows a different position. Leave third-party identities found in demo records out of the report.
 
 Then check each reported number, time and ID against the stored JSON with a script, render every file, and look at the pages.
+
+## Period reports and additional original-record checks (§164)
+Build daily, weekly, monthly, half-year and annual reports with `templates/office/reader_first/build_period.py` from one bilingual content file. Compute every number from the stored case list and put the reconciliation (for example, sum of months = console total) in `checks`; the build stops when one differs. State the measures that cannot be reported instead of showing zero.
+Before interpreting a trend, look at when cases were created. If most cases share one time of day, the data is generated or replayed on a schedule: say so and do not read volume as threat. Compare the set of alerts between cases on the same host; two cases that share most alerts are one event and need one owner.
+More checks on original JSON:
+1. Read the tenant shown in the console after every new session; it can fall back to "All Tenants". Select and verify the authorized tenant before any read.
+2. Link processes by ID, not by name. Security event 4688 stores IDs in hexadecimal and Sysmon in decimal; convert, then match child to parent and compare the logon ID.
+3. A case-folded Base64 command can often be rebuilt: use the UTF-16 zero bytes and keep only readable candidates. Report the parts that stay ambiguous, and defang addresses.
+4. An original can hold two clocks (event and receive time). If they give a different order, do not claim either order as fact.
+5. Search every field for test tools and test files (attack simulators, the EICAR file, demo flags). They support a benign reading, but only an approval record confirms it.
+6. An aggregate such as bytes sent may not match the single record attached to the alert. State which one you use.
+7. A platform false-positive verdict is a claim too. Keep an alert INCONCLUSIVE when the action succeeded and its purpose is unknown.

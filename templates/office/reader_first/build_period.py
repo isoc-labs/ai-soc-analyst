@@ -1,0 +1,130 @@
+"""Build A/B/C x KO/EN x Word/PowerPoint (12 files) for one daily, weekly, monthly, half-year or yearly report.
+usage: python build_period.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx]
+One builder serves every period. The content file decides the message, sections and numbers."""
+import argparse, os, pathlib, sys, tempfile
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor as R
+from pptx.enum.chart import XL_CHART_TYPE as XL, XL_LEGEND_POSITION, XL_LABEL_POSITION
+from pptx.oxml.ns import qn
+from pptx.oxml.xmlchemy import OxmlElement as X
+from pptx.util import Inches as I, Pt
+import build_case, flow, render_deck, render_word
+from labels import LABELS, PERIOD_LABELS
+SEV = {"C": "#B3261E", "H": "#D07A00", "M": "#4F7FC4", "L": "#C3CAD4", "ONE": "#1F5FBF"}  # Low is context grey
+PERIODS = ("daily", "weekly", "monthly", "half", "annual")
+ROWS = 9  # most table rows per slide; longer tables are split evenly
+
+def check(c):
+    """Stop before writing anything when text, numbers or tables do not hold together."""
+    if c.get("period") not in PERIODS: raise ValueError("Unknown period")
+    for path, t in build_case._texts(c):
+        if not all(isinstance(t[k], str) and t[k].strip() for k in ("KO", "EN")): raise ValueError("Missing translation at " + path)
+    if not c.get("checks"): raise ValueError("A period report needs number checks against its source")
+    for name, a, b in c["checks"]:
+        if a != b: raise ValueError(f"Number check failed: {name}: {a} != {b}")
+    if not c.get("unmeasured"): raise ValueError("State which measures are not available")
+    for s in c["sections"]:
+        if set(s["aud"]) - set("ABC"): raise ValueError("Unknown audience")
+        if "table" in s and len({len(r) for r in s["table"]} | {len(s["tw"])}) != 1: raise ValueError("Uneven table: " + s["title"]["EN"])
+        if "chart" in s and any(len(v) != len(s["chart"]["cats"]) for _, _, v in s["chart"]["series"]): raise ValueError("Chart length mismatch: " + s["title"]["EN"])
+
+def chart_png(ch, lang, path):
+    flow.use_font(lang); t = lambda x: x if isinstance(x, str) else x[lang]
+    n = len(ch["cats"]); flat = ch["kind"] == "bar"
+    fig, ax = plt.subplots(figsize=(7.6, .55 + .36 * n if flat else 2.9), dpi=220); cats = [t(x) for x in ch["cats"]]
+    if flat:
+        v = ch["series"][0][2]; ax.barh(range(n), v, height=.58, color=SEV[ch["series"][0][1]]); ax.set_yticks(range(n), cats); ax.invert_yaxis(); ax.set_xticks([]); ax.set_xlim(0, max(v) * 1.12)
+        for i, x in enumerate(v): ax.text(x + max(v) * .012, i, f"{x:,}", va="center", fontsize=9, color="#222B36", weight="bold")
+    else:
+        base = [0] * n
+        for name, k, v in ch["series"]: ax.bar(range(n), v, bottom=base, width=.56, color=SEV[k], label=t(name), edgecolor="white", linewidth=1.2); base = [a + b for a, b in zip(base, v)]
+        first = ch["series"][0][2]; top = max(base) or 1
+        for i in range(n):
+            ax.text(i, base[i] + top * .02, str(base[i]), ha="center", va="bottom", fontsize=9.5, color="#222B36", weight="bold")
+            if first[i] / top > .09: ax.text(i, first[i] / 2, str(first[i]), ha="center", va="center", fontsize=8.5, color="white", weight="bold")
+        ax.set_xticks(range(n), cats); ax.set_yticks([]); ax.set_ylim(0, top * 1.14); ax.legend(loc="upper center", bbox_to_anchor=(.5, -.12), ncol=4, frameon=False, fontsize=8.5, handlelength=1, handleheight=1)
+    ax.tick_params(length=0, labelsize=9, colors="#3A4656")
+    for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
+    ax.spines["bottom"].set_visible(not flat); ax.spines["bottom"].set_color("#C9D0DA"); fig.tight_layout(pad=.4); fig.savefig(path); plt.close(fig)
+
+def chart_native(s, sl, ch, x, y, w, h):
+    d = CategoryChartData(); flat = ch["kind"] == "bar"; tot = [sum(v[i] for _, _, v in ch["series"]) for i in range(len(ch["cats"]))]
+    d.categories = [s.t(c) if flat else f"{s.t(c)}\n({tot[i]})" for i, c in enumerate(ch["cats"])]
+    for name, _, v in ch["series"]: d.add_series(s.t(name), v)
+    c = sl.shapes.add_chart(XL.BAR_CLUSTERED if flat else XL.COLUMN_STACKED, I(x), I(y), I(w), I(h), d).chart; c.font.size = Pt(12); c.font.name = s.f; c.font.color.rgb = R.from_string("3A4656")
+    c.has_title = False; c.has_legend = not flat; c.value_axis.visible = False; c.value_axis.has_major_gridlines = False; c.category_axis.format.line.color.rgb = R.from_string("C9D0DA"); c.category_axis.has_major_gridlines = False
+    if flat: c.category_axis.reverse_order = True
+    else: c.legend.position = XL_LEGEND_POSITION.BOTTOM; c.legend.include_in_layout = False
+    p = c.plots[0]; p.gap_width = 60
+    if not flat: p.overlap = 100
+    for (name, k, v), sr in zip(ch["series"], p.series):
+        sr.format.fill.solid(); sr.format.fill.fore_color.rgb = R.from_string(SEV[k][1:])
+        if not flat: sr.format.line.color.rgb = R(255, 255, 255)
+        dl = sr.data_labels; dl.show_value = True; dl.number_format = "#,##0;;"; dl.number_format_is_linked = False; dl.font.size = Pt(12 if flat else 11); dl.font.bold = True
+        dl.font.color.rgb = R.from_string("222B36" if flat or k == "L" else "FFFFFF")
+        if flat: dl.position = XL_LABEL_POSITION.OUTSIDE_END
+    return c
+
+def act_rows(s): return [("",) + tuple(s.lab(k) for k in ("when", "who", "what", "done"))] + [(str(i),) + tuple(a[:4]) for i, a in enumerate(s.C["actions"], 1)]
+def un_rows(s): return [tuple(s.lab(k) for k in ("metric", "why_not", "needed"))] + s.C["unmeasured"]
+
+def word(C, aud, lang, out):
+    s = render_word.Doc(C, lang); s.head_()
+    def section(x, new=False):
+        h = s.d.add_heading(x["title"][lang], 1); h.paragraph_format.page_break_before = new or len(x.get("table", ())) > 9  # keep a long table with its heading
+        s.p(x["text"], keep="chart" in x or "table" in x)
+        if "chart" in x:
+            with tempfile.TemporaryDirectory() as t: f = os.path.join(t, "c.png"); chart_png(x["chart"], lang, f); s.figure(f, x["chart"]["note"], width=15.5)
+        if "table" in x: s.table(x["tw"], x["table"], size=9.5 if len(x["tw"]) < 6 else 9, boldcol=x.get("boldcol"))
+        if "limit" in x: s.lead(s.lab("limit"), x["limit"])
+    if aud == "A":
+        s.p(C["exec_summary"]); s.h("dec"); s.table([5.2, 11.8], C["decisions"], head=False, boldcol=0, size=10)
+        for x in C["sections"]:
+            if "A" in x["aud"]: section(x)
+        s.h("risk"); s.bullets(C["risk"]); s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s)[:4], size=9.5, boldcol=0)
+    else:
+        s.p(C["summary"]); s.table([3.9, 13.1], C["qa"], head=False, boldcol=0, size=10)
+        s.d.add_heading(C["act_heading"][lang], 1); s.p(C["labels"]["actnote"], keep=True); s.table([.8, 2.3, 3.0, 6.2, 4.7], act_rows(s), size=9, boldcol=1)
+        for i, x in enumerate(x for x in C["sections"] if aud in x["aud"]): section(x, i == 0)  # page 1 stays a one-page brief
+        s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s), size=9.5, boldcol=0)
+        s.h("scope"); s.table([5.5, 11.5], C["coverage"], head=False, boldcol=0, size=9.5)
+    s.lead(s.lab("next"), C["next_update"]); s.d.save(out)
+
+def deck(C, aud, lang, out, template=None):
+    s = render_deck.Deck(C, lang, template)
+    def section(x):
+        sl = s.slide(x["title"]); body = [(x["text"], 15)] + ([[(s.lab("limit") + "  ", 13, render_deck.AMB, True), (x["limit"], 13)]] if "limit" in x else [])
+        if "chart" in x:
+            s.text(sl, .6, 1.5, 4.3, 4.9, body, gap=12); chart_native(s, sl, x["chart"], 5.2, 1.5, 7.53, 4.7); s.text(sl, 5.2, 6.25, 7.53, .6, [(x["chart"]["note"], 11, render_deck.MUTE)])
+        elif "table" in x:
+            head, rest = x["table"][:1], x["table"][1:]; k = -(-len(rest) // ROWS); per = -(-len(rest) // k); parts = [rest[i:i + per] for i in range(0, len(rest), per)]
+            for n, part in enumerate(parts):
+                if n: sl = s.slide({k: f"{v} ({n + 1}/{len(parts)})" for k, v in x["title"].items()}); y = 1.45
+                else: s.text(sl, .6, 1.45, 12.13, 1.1, body, gap=5); y = 2.75 if "limit" in x else 2.4
+                tall = len(part) <= 6; s.table(sl, .6, y, [w * 12.13 / sum(x["tw"]) for w in x["tw"]], head + part, sz=13 if tall else 11, rowh=min(.62, 3.9 / (len(part) + 1)) if tall else .34, boldcol=x.get("boldcol"))
+    sl = s.s_open("exec_summary" if aud == "A" else "summary")
+    if aud == "A":
+        s.text(sl, .6, 4.55, 12.13, .35, [(s.lab("risk"), 16, render_deck.NAVY, True)]); s.text(sl, .6, 4.95, 12.13, 1.9, s.bul(C["risk"], 15), gap=6)
+        for x in C["sections"]:
+            if "A" in x["aud"]: section(x)
+        sl = s.slide(C["dec_title"]); s.table(sl, .6, 1.6, [4.3, 7.83], C["decisions"], sz=16, rowh=1.15, head=False, boldcol=0); s.text(sl, .6, 5.6, 12.13, 1.2, [(s.lab("next"), 16, render_deck.NAVY, True), (C["next_update"], 14)])
+    else:
+        s.table(sl, .6, 4.4, [2.6, 9.53], C["qa"], sz=13, rowh=.58, head=False, boldcol=0)
+        sl = s.slide(C["act_heading"]); n = len(C["actions"]); s.table(sl, .6, 1.5, [.4, 1.5, 2.1, 4.9, 3.23], act_rows(s), sz=13, rowh=4.6 / n, boldcol=1); s.text(sl, .6, 6.62, 12.13, .35, [(C["labels"]["actnote"], 12, render_deck.MUTE)])
+        for x in C["sections"]:
+            if aud in x["aud"]: section(x)
+        sl = s.slide(C["un_title"]); s.table(sl, .6, 1.5, [3.0, 4.6, 4.53], un_rows(s), sz=13, rowh=.72, boldcol=0)
+        sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], C["coverage"], sz=13, rowh=.72, head=False, boldcol=0); s.text(sl, .6, 5.9, 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
+    s.p.core_properties.title = C["headline"][lang]; s.p.core_properties.author = "AI-SOC Analyst"; s.p.save(out)
+
+def build(c, out, template=None):
+    c = {**c, "labels": {**LABELS, **PERIOD_LABELS, **c.get("labels", {})}}; check(c); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
+    for a in "ABC":
+        for l in ("KO", "EN"): word(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); deck(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); a = p.parse_args()
+    build(build_case.load(a.content), a.output, a.ppt_template)

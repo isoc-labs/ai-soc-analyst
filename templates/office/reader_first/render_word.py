@@ -10,6 +10,8 @@ import flow
 NAVY,BLUE,INK,MUTE=RGBColor(0x1B,0x2A,0x41),RGBColor(0x1F,0x5F,0xBF),RGBColor(0x22,0x2B,0x36),RGBColor(0x5B,0x66,0x75)
 RED,AMB=RGBColor(0xB3,0x26,0x1E),RGBColor(0x9A,0x62,0x00)
 W=17.0
+def verdict_color(v): return {"TP":RED,"INC":AMB}.get(v,MUTE)
+def strip_color(c): return {"red":RED,"amber":AMB}.get(c,NAVY)
 class Doc:
     def __init__(s,C,lang):
         s.C,s.l,s.fig=C,lang,0; s.d=d=Document()
@@ -24,6 +26,7 @@ class Doc:
             x.paragraph_format.space_before=Pt(before); x.paragraph_format.space_after=Pt(after)
             if ls: x.paragraph_format.line_spacing=ls
         sty("Normal",10.5,INK,False,0,6,1.25); sty("Title",20,NAVY,True,2,8,1.15); sty("Heading 1",14,NAVY,True,16,6); sty("Heading 2",11.5,NAVY,True,10,3); sty("Caption",9,MUTE,False,3,10); sty("List Bullet",10.5,INK,False,0,3,1.2)
+        for n in ("Heading 1","Heading 2"): d.styles[n].paragraph_format.keep_with_next=True
         ppr=d.styles["Normal"].element.get_or_add_pPr()
         for tag in ("w:autoSpaceDE","w:autoSpaceDN"):
             x=E(tag); x.set(qn("w:val"),"0"); ppr.append(x)
@@ -32,7 +35,7 @@ class Doc:
         sec=d.sections[0]; sec.page_width,sec.page_height=Cm(21),Cm(29.7)
         sec.left_margin=sec.right_margin=Cm(2); sec.top_margin=Cm(2); sec.bottom_margin=Cm(1.8)
         d.core_properties.title=C["headline"][lang]; d.core_properties.author="AI-SOC Analyst"; d.core_properties.comments=""
-        p=sec.footer.paragraphs[0]; r=p.add_run(C["scope"][lang].split(" · ")[0]+"  ·  Case 996  ·  "); r.font.size=Pt(8.5); r.font.color.rgb=MUTE
+        p=sec.footer.paragraphs[0]; r=p.add_run(C["footer"][lang]+"  ·  "); r.font.size=Pt(8.5); r.font.color.rgb=MUTE
         for t in ("begin","PAGE","end"):
             r=p.add_run(); r.font.size=Pt(8.5); r.font.color.rgb=MUTE
             if t=="PAGE": x=E("w:instrText"); x.text="PAGE"
@@ -71,14 +74,14 @@ class Doc:
                 elif j==boldcol: r.bold=True; r.font.color.rgb=NAVY
                 if colors and i and colors(i,j): r.font.color.rgb=colors(i,j); r.bold=True
                 if fill0 and j==0 and not (head and i==0): s.shade(c,fill0)
-                if len(rows)<=6 and i<len(rows)-1: q.paragraph_format.keep_with_next=True
+                if i<(len(rows)-1 if len(rows)<=6 else 2): q.paragraph_format.keep_with_next=True
         g=s.d.add_paragraph(); g.paragraph_format.space_after=Pt(4); g.paragraph_format.line_spacing=0.6; return tb
     def strip(s):
         it=s.C["strip"]; tb=s.d.add_table(rows=1,cols=len(it)); tb.alignment=WD_TABLE_ALIGNMENT.CENTER
         for c,(a,b,n,col) in zip(tb.rows[0].cells,it):
             c.width=Cm(W/len(it)); s.shade(c,"F5F7FA")
             q=c.paragraphs[0]; q.paragraph_format.space_after=Pt(1); q.paragraph_format.space_before=Pt(4); r=q.add_run(a[s.l]); r.font.size=Pt(9); r.font.color.rgb=MUTE
-            q=c.add_paragraph(); q.paragraph_format.space_after=Pt(1); q.paragraph_format.line_spacing=1.05; r=q.add_run(b[s.l]); r.bold=True; r.font.size=Pt(11.5); r.font.color.rgb=RED if col=="red" else AMB
+            q=c.add_paragraph(); q.paragraph_format.space_after=Pt(1); q.paragraph_format.line_spacing=1.05; r=q.add_run(b[s.l]); r.bold=True; r.font.size=Pt(11.5); r.font.color.rgb=strip_color(col)
             q=c.add_paragraph(); q.paragraph_format.space_after=Pt(5); q.paragraph_format.line_spacing=1.05; r=q.add_run(n[s.l]); r.font.size=Pt(9); r.font.color.rgb=INK
         g=s.d.add_paragraph(); g.paragraph_format.space_after=Pt(4); g.paragraph_format.line_spacing=0.6
     def figure(s,path,cap,crop=None,width=W):
@@ -93,14 +96,14 @@ class Doc:
     def head_(s):
         s.p(s.C["kicker"],bold=True,color=BLUE,size=10,after=0); s.d.add_paragraph(s.C["headline"][s.l],style="Title"); s.p(s.C["scope"],color=MUTE,size=9,after=8); s.strip()
     def flowfig(s):
-        
+
         with tempfile.TemporaryDirectory() as t:
             f=os.path.join(t,"flow.png"); flow.png(s.C,s.l,f); s.figure(f,s.C["flow_note"])
     def quick(s,n=3):
         s.table([2.6,3.6,10.8],[(s.lab("when"),s.lab("who"),s.lab("what"))]+[(a[0],a[1],a[2]) for a in s.C["actions"][:n]],boldcol=0)
     def alerts(s):
-        s.table([1.1,1.4,4.6,1.2,1.7,1.7,6.2],[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in s.C["alerts"]],size=9,
-            colors=lambda i,j:(RED if s.C["alerts"][i-1][5]=="TP" else AMB) if j==5 else None); s.p(s.C["verdict_note"]); s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
+        s.table([1.1,1.9,4.4,1.2,1.6,1.6,6.1],[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in s.C["alerts"]],size=9,
+            colors=lambda i,j:verdict_color(s.C["alerts"][i-1][5]) if j==5 else None); s.p(s.C["verdict_note"]); s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
     def finding(s,f):
         s.d.add_heading(f["title"][s.l],2); s.p(f["text"])
         if "table" in f: s.table(f.get("tw",[1.3,1.6,7,5]),f["table"],size=9.5)

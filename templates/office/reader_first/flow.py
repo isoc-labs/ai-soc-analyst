@@ -13,8 +13,9 @@ COL={"red":("#FBECEA","#B3261E"),"amber":("#FDF3E1","#9A6200"),"grey":("#F1F3F6"
 def anchors(a,b):
     """edge endpoints between box a and b (x,y,w,h), top-left coords"""
     ax,ay,aw,ah=a; bx,by,bw,bh=b
-    if bx>=ax+aw: 
+    if bx>=ax+aw:
         return (ax+aw,ay+ah/2),(bx,by+bh/2)
+    if bx+bw<=ax: return (ax,ay+ah/2),(bx+bw,by+bh/2)
     if by>=ay+ah: return (ax+aw/2,ay+ah),(bx+bw/2,by)
     return (ax+aw/2,ay),(bx+bw/2,by+bh)
 def png(C,lang,path):

@@ -1,0 +1,51 @@
+import copy, pathlib, tempfile, unittest
+from unittest import mock
+from docx import Document
+from pptx import Presentation
+import build_period, flow, synthetic_period
+from test_build_case import text
+FONT = lambda: mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",))  # structure test only
+
+class BuildPeriod(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.t = tempfile.TemporaryDirectory(); cls.o = pathlib.Path(cls.t.name) / "o"
+        with FONT(): build_period.build(synthetic_period.C, cls.o)
+        cls.f = {p.name: text(p) for p in cls.o.iterdir()}
+    @classmethod
+    def tearDownClass(cls): cls.t.cleanup()
+    def bad(self, change):
+        c = copy.deepcopy(synthetic_period.C); change(c)
+        with tempfile.TemporaryDirectory() as t:
+            o = pathlib.Path(t) / "x"
+            with self.assertRaises(ValueError): build_period.build(c, o)
+            self.assertFalse(o.exists())
+    def test_twelve_files_with_headline_and_missing_measures(self):
+        self.assertEqual(len(self.f), 12)
+        for n, t in self.f.items():
+            l = "KO" if "_KO" in n else "EN"; self.assertIn(synthetic_period.C["headline"][l], t, n)
+            if n.endswith("docx"): self.assertIn(synthetic_period.C["unmeasured"][0][1][l], t, n)
+    def test_analyst_list_only_in_c(self):
+        for n, t in self.f.items(): (self.assertIn if "_C_" in n else self.assertNotIn)(synthetic_period.C["sections"][1]["title"]["KO" if "_KO" in n else "EN"], t, n)
+    def test_deck_chart_is_native_and_matches_source(self):
+        ch = [h.chart for s in Presentation(self.o / "SYNW01_B_EN.pptx").slides for h in s.shapes if h.has_chart]
+        self.assertEqual([tuple(int(v) for v in s.values) for s in ch[0].plots[0].series], [(0, 1), (1, 0), (1, 2)])
+        self.assertIn("(3)", list(ch[0].plots[0].categories)[1])
+    def test_long_table_is_split_without_losing_rows(self):
+        c = copy.deepcopy(synthetic_period.C); s = c["sections"][1]; s["table"] = s["table"][:1] + [(f"R{i}", "M") for i in range(20)]
+        with tempfile.TemporaryDirectory() as t, FONT():
+            o = pathlib.Path(t) / "x"; build_period.build(c, o); got = []
+            for sl in Presentation(o / "SYNW01_C_EN.pptx").slides:
+                for h in sl.shapes:
+                    if h.has_table: self.assertLessEqual(h.top + sum(r.height for r in h.table.rows), 7.0 * 914400); got += [r.cells[0].text for r in h.table.rows if r.cells[0].text.startswith("R")]
+        self.assertEqual(got, [f"R{i}" for i in range(20)])
+    def test_word_footer(self): self.assertIn("Weekly", Document(self.o / "SYNW01_B_EN.docx").sections[0].footer.paragraphs[0].text)
+    def test_stops_on_number_mismatch(self): self.bad(lambda c: c["checks"].append(("total", 7, 8)))
+    def test_stops_without_number_checks(self): self.bad(lambda c: c["checks"].clear())
+    def test_stops_when_missing_measures_are_not_stated(self): self.bad(lambda c: c["unmeasured"].clear())
+    def test_stops_on_uneven_table(self): self.bad(lambda c: c["sections"][1]["table"].append(("only one",)))
+    def test_stops_on_chart_length(self): self.bad(lambda c: c["sections"][0]["chart"]["cats"].pop())
+    def test_stops_on_missing_translation(self): self.bad(lambda c: c["headline"].update(EN=""))
+    def test_stops_on_unknown_period(self): self.bad(lambda c: c.update(period="fortnight"))
+
+if __name__ == "__main__": unittest.main()

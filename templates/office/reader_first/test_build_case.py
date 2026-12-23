@@ -35,6 +35,15 @@ class BuildCase(unittest.TestCase):
     def test_completion_evidence_present(self):
         for n, t in self.f.items():
             if "_A_" not in n: self.assertIn(synthetic_case.C["actions"][0][3]["KO" if "_KO" in n else "EN"], t, n)
+    def test_footer_names_this_case(self):
+        for p in self.o.glob("*.docx"):
+            l = "KO" if "_KO" in p.name else "EN"; self.assertIn(synthetic_case.C["footer"][l], Document(p).sections[0].footer.paragraphs[0].text)
+    def test_false_positive_is_not_shown_as_alarm_colour(self):
+        import render_word; self.assertEqual(render_word.verdict_color("TP"), render_word.RED); self.assertNotIn(render_word.verdict_color("FP"), (render_word.RED, render_word.AMB))
+    def test_label_can_be_overridden(self):
+        c = copy.deepcopy(synthetic_case.C); c["labels"] = {"first": {"KO": "먼저 할 일", "EN": "Do first"}}
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",)):
+            o = pathlib.Path(t) / "x"; build_case.build(c, o); self.assertIn("Do first", text(o / "SYN01_B_EN.docx"))
     def bad(self, change):
         c = copy.deepcopy(synthetic_case.C); change(c)
         with tempfile.TemporaryDirectory() as t:
@@ -46,7 +55,21 @@ class BuildCase(unittest.TestCase):
             with self.assertRaises(RuntimeError): flow.use_font("KO")
     def test_rejects_missing_translation(self): self.bad(lambda c: c["headline"].update(EN=" "))
     def test_rejects_alert_without_original_record(self): self.bad(lambda c: c["ledger"].pop())
+    def test_platform_verdict_may_be_absent_but_not_ours(self):
+        c = copy.deepcopy(synthetic_case.C); a = c["alerts"][0]; c["alerts"][0] = a[:4] + ("NONE",) + a[5:]; build_case.check(c); self.bad(lambda c: c["alerts"].__setitem__(0, c["alerts"][0][:5] + ("NONE",) + c["alerts"][0][6:]))
+    def test_long_alert_list_stays_on_the_slide(self):
+        c = copy.deepcopy(synthetic_case.C); a, r = c["alerts"][0], c["ledger"][0]; n = [str(i) for i in range(1, 15)]
+        c["alerts"] = [(i,) + a[1:] for i in n]; c["ledger"] = [(i,) + r[1:] for i in n]
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",)):
+            o = pathlib.Path(t) / "x"; build_case.build(c, o); p = Presentation(o / "SYN01_C_EN.pptx"); seen = 0
+            for sl in p.slides:
+                for h in sl.shapes:
+                    if h.has_table: self.assertLessEqual(h.top + sum(x.height for x in h.table.rows), 7.0 * 914400); seen += sum(a[2] == x.cells[2].text for x in h.table.rows if len(x.cells) > 6)
+            self.assertEqual(seen, 14)
+    def test_arrow_to_the_left_starts_and_ends_on_the_boxes(self):
+        self.assertEqual(flow.anchors((50, 5, 20, 10), (2, 5, 20, 10)), ((50, 10), (22, 10)))
     def test_rejects_unknown_verdict(self): self.bad(lambda c: c["alerts"].__setitem__(0, c["alerts"][0][:5] + ("MAYBE",) + c["alerts"][0][6:]))
+    def test_rejects_diagram_outside_area(self): self.bad(lambda c: c["nodes"].__setitem__(0, c["nodes"][0][:2] + (30, 20, 11) + c["nodes"][0][5:]))
     def test_rejects_missing_capture(self): self.bad(lambda c: c["findings"][0].update(cap=("none.png", (0, 0, 0, 0), c["headline"])))
 
 if __name__ == "__main__": unittest.main()

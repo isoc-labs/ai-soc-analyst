@@ -3,6 +3,7 @@ usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx
 import argparse, importlib.util, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import render_deck, render_word
+from labels import LABELS
 
 VERDICTS = {"TP", "BP", "FP", "INC"}
 
@@ -21,7 +22,8 @@ def check(c):
     nums = [a[0] for a in c["alerts"]]
     if len(set(nums)) != len(nums): raise ValueError("Duplicate alert number")
     if [r[0] for r in c["ledger"]] != nums: raise ValueError("Every alert needs one original-record row, in order")
-    if any(a[4] not in VERDICTS or a[5] not in VERDICTS for a in c["alerts"]): raise ValueError("Unknown verdict")
+    if any(a[4] not in VERDICTS | {"NONE"} or a[5] not in VERDICTS for a in c["alerts"]): raise ValueError("Unknown verdict")
+    if any(y + h > 38 or x + w > 100 for _, x, y, w, h, *_r in c["nodes"]): raise ValueError("Diagram box leaves the drawing area (x<=100, y<=38)")
     root = pathlib.Path(c["capture_dir"])
     for f in [x["cap"][0] for x in c["findings"] if "cap" in x] + [x[0] for x in c["cap_context"]]:
         if not (root / f).is_file(): raise ValueError("Capture not found: " + f)
@@ -30,7 +32,7 @@ def load(path):
     spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m.C
 
 def build(c, out, template=None):
-    check(c); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
+    c = {**c, "labels": {**LABELS, **c.get("labels", {})}}; check(c); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
     for a in "ABC":
         for l in ("KO", "EN"):
             render_word.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); render_deck.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)

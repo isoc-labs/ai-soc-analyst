@@ -9,6 +9,8 @@ from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement as X
 import flow
 NAVY,BLUE,INK,MUTE,RED,AMB,LINE=[R.from_string(x) for x in ("1B2A41","1F5FBF","222B36","5B6675","B3261E","9A6200","C9D0DA")]
+def verdict_color(v): return {"TP":RED,"INC":AMB}.get(v,MUTE)
+def strip_color(c): return {"red":RED,"amber":AMB}.get(c,NAVY)
 class Deck:
     def __init__(s,C,lang,template=None):
         s.C,s.l=C,lang; s.p=Presentation(template) if template else Presentation()
@@ -52,7 +54,7 @@ class Deck:
         return g
     def strip(s,sl,y):
         it=s.C["strip"]; w=12.13/len(it)
-        for i,(a,b,n,c) in enumerate(it): s.text(sl,.6+i*w,y,w-.12,1.12,[(a,12,MUTE),(b,17,RED if c=="red" else AMB,True),(n,12,INK)],gap=1,fill="F5F7FA",m=.13)
+        for i,(a,b,n,c) in enumerate(it): s.text(sl,.6+i*w,y,w-.12,1.12,[(a,12,MUTE),(b,17,strip_color(c),True),(n,12,INK)],gap=1,fill="F5F7FA",m=.13)
     def pic(s,sl,f,crop,x,y,w,cap):
         p=sl.shapes.add_picture(os.path.join(s.C["capture_dir"],f),I(x),I(y)); bw,bh=p.width,p.height; l,t,r,b=crop
         p.crop_left,p.crop_top,p.crop_right,p.crop_bottom=crop; ar=(bh*(1-t-b))/(bw*(1-l-r)); w=min(w,4.75/ar); x=12.73-w; p.left=I(x); p.width=I(w); p.height=int(I(w)*ar); p._element.nvPicPr.cNvPr.set("descr",s.t(cap))
@@ -79,7 +81,7 @@ class Deck:
     def s_actions(s,A,full=True,title="act_title"):
         sl=s.slide(s.C[title]); hd=("",)+tuple(s.lab(k) for k in ("when","who","what","done"))
         rows=[hd]+[(str(i),a[0],a[1],a[2],a[3]) for i,a in A]
-        s.table(sl,.6,1.5,[.4,1.35,2.0,5.0,3.38],rows,sz=13,rowh=1.35,boldcol=1); s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["actnote"],12,MUTE)]); return sl
+        s.table(sl,.6,1.5,[.4,1.35,2.0,5.0,3.38],rows,sz=13,rowh=1.35 if len(A)<4 else 1.1,boldcol=1); s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["actnote"],12,MUTE)]); return sl
     def s_find(s,f):
         sl=s.slide(f["title"]); body=[(f["text"],15),[(s.lab("limit")+"  ",14,AMB,True),(f["limit"],14)]]
         if "cap" in f: s.text(sl,.6,1.6,6.1,4.6,[(f["text"],16),body[1]],gap=12); s.pic(sl,f["cap"][0],f["cap"][1],6.6,1.6,6.13,f["cap"][2])
@@ -87,9 +89,13 @@ class Deck:
         else: s.text(sl,.6,1.6,12.13,3,body,gap=12)
         return sl
     def s_alerts(s,sz=11.5):
-        sl=s.slide(s.C["alert_title"]); A=s.C["alerts"]
-        rows=[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in A]
-        s.table(sl,.6,1.4,[.5,.65,3.1,.6,.8,.8,5.68],rows,sz=sz,rowh=.445,color=lambda i,j:(RED if A[i-1][5]=="TP" else AMB) if j==5 else None)
+        for t,A in s.pages(s.C["alert_title"],s.C["alerts"]):
+            rows=[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t_,a,str(sc),s.lab(p),s.lab(o),w) for n,t_,a,sc,p,o,w in A]
+            s.table(s.slide(t),.6,1.4,[.5,.95,3.1,.6,.8,.8,5.38],rows,sz=sz,rowh=.445,color=lambda i,j,A=A:verdict_color(A[i-1][5]) if j==5 else None)
+    def pages(s,title,items,most=11):
+        """Split a long list evenly over slides so no table runs off the page."""
+        k=-(-len(items)//most) or 1; per=-(-len(items)//k)
+        return [({l:v+(f" ({n+1}/{k})" if k>1 else "") for l,v in title.items()},items[n*per:(n+1)*per]) for n in range(k)]
 def build(C,aud,lang,out,template=None):
     s=Deck(C,lang,template); acts=list(enumerate(C["actions"],1))
     if aud=="A":
@@ -99,13 +105,13 @@ def build(C,aud,lang,out,template=None):
         sl=s.slide(C["unk_title"]); s.text(sl,.6,1.6,5.8,4.8,[(s.lab("confirmed"),16,NAVY,True)]+s.bul(C["confirmed"],14),gap=9); s.text(sl,6.93,1.6,5.8,4.8,[(s.lab("unknown"),16,AMB,True)]+s.bul(C["unknown"],14),gap=9)
     else:
         sl=s.s_open(); s.table(sl,.6,4.4,[2.6,9.53],C["qa"],sz=13,rowh=.58,head=False,boldcol=0)
-        s.s_flow(); s.s_actions(acts[:3])
-        if acts[3:]: s.s_actions(acts[3:],title="act_title2")
+        few=len(acts)<=4; s.s_flow(); s.s_actions(acts if few else acts[:3])
+        if acts[3:] and not few: s.s_actions(acts[3:],title="act_title2")
         for f in C["findings"]: s.s_find(f)
         s.s_alerts()
         if aud=="C":
             sl=s.slide(C["hyp_title"]); s.table(sl,.6,1.5,[2.7,4.2,3.7,1.53],[tuple(s.lab(k) for k in ("h","pro","con","res"))]+C["hypotheses"],sz=14,rowh=1.05,boldcol=0)
             sl=s.slide(C["conf_title"]); s.table(sl,.6,1.5,[1.7,6.2,4.23],[tuple(s.lab(k) for k in ("item","obs","treat"))]+C["conflicts"],sz=13,rowh=.9,boldcol=0)
-            sl=s.slide(C["led_title"]); s.table(sl,.6,1.45,[.8,8.4,2.93],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+C["ledger"],sz=13,rowh=.43)
-        sl=s.slide(C["scope_title"]); s.table(sl,.6,1.5,[6.5,5.63],C["coverage"],sz=15,rowh=.55,head=False,boldcol=0); s.text(sl,.6,4.1,12.13,2.4,[(s.lab("conf"),16,NAVY,True),(C["conflicts"][0][1],14),(C["conflicts"][0][2],14),(s.lab("next"),16,NAVY,True),(C["next_update"],14)],gap=7)
+            for t,led in s.pages(C["led_title"],C["ledger"]): s.table(s.slide(t),.6,1.45,[.8,8.4,2.93],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+led,sz=13,rowh=.43)
+        sl=s.slide(C["scope_title"]); s.table(sl,.6,1.5,[6.5,5.63],C["coverage"],sz=15,rowh=.55,head=False,boldcol=0); s.text(sl,.6,max(4.1,1.75+.55*len(C["coverage"])),12.13,2.3,[(s.lab("conf"),16,NAVY,True),(C["conflicts"][0][1],14),(C["conflicts"][0][2],14),(s.lab("next"),16,NAVY,True),(C["next_update"],14)],gap=7)
     s.p.core_properties.title=C["headline"][lang]; s.p.core_properties.author="AI-SOC Analyst"; s.p.save(out)

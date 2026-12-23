@@ -1,0 +1,75 @@
+# 보고서 생성 가이드
+
+Stellar Cyber Case와 기간 보고서를 경영진(A), 관리자(B, 기본), 분석가(C)용으로 한글·영문 Word와 PowerPoint로 만드는 방법입니다.
+
+## 1. 설치
+
+필요한 것은 Python 3.10 이상과 한글 폰트입니다. Docker는 쓰지 않습니다.
+
+```sh
+python3 -m venv ~/ai-soc-venv
+~/ai-soc-venv/bin/pip install python-docx python-pptx matplotlib
+fc-list :lang=ko | head -1        # 한글 폰트가 있는지 확인
+```
+
+폰트가 없으면 Noto Sans CJK KR, 나눔고딕, 맑은 고딕 중 하나를 설치합니다. 폰트 없이 실행하면 깨진 그림을 만들지 않고 멈춥니다.
+
+설치 확인:
+
+```sh
+cd templates/office/reader_first
+~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period
+```
+
+## 2. Claude에서 쓰기
+
+1. `soc-analyst-report.skill`을 Claude의 사용자 지정 Skill로 추가합니다. 조직 설정에 따라 추가가 막혀 있을 수 있습니다.
+2. ISOC DP MCP를 연결하고, 허용된 사이트와 테넌트를 말해 줍니다.
+3. 이렇게 요청합니다.
+   - "허용된 테넌트의 Case 000을 조사해서 관리자용 한글 Word로 만들어 줘."
+   - "지난주 주간 보고서를 경영진용 PowerPoint로 만들어 줘."
+
+언어, 독자, 형식을 말하지 않으면 한글, 관리자(B)용으로 만듭니다.
+
+## 3. 직접 실행하기
+
+Case 보고서:
+
+```sh
+cp synthetic_case.py ~/private/case_000.py      # 저장소 밖에서 작성
+python build_case.py ~/private/case_000.py ~/private/out_000
+```
+
+기간 보고서(일간·주간·월간·반기·연간 공통):
+
+```sh
+cp synthetic_period.py ~/private/weekly.py
+python build_period.py ~/private/weekly.py ~/private/out_weekly
+```
+
+출력 폴더는 새 폴더여야 합니다. 이전 결과를 덮어쓰지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`를 붙입니다.
+
+## 4. 보내기 전 확인
+
+| 확인 | 방법 |
+|---|---|
+| 테넌트 | 화면 오른쪽 위 테넌트가 대상 테넌트인지 봅니다. 세션이 다시 열리면 "All Tenants"로 바뀔 수 있습니다 |
+| 수치 | 콘솔 합계와 목록 합계를 `checks`에 넣습니다. 다르면 생성이 멈춥니다 |
+| 원본 | 플랫폼 AI 요약의 문장을 원본 JSON과 대조합니다 |
+| 화면 | 완성된 파일을 열어 모든 쪽을 눈으로 봅니다 |
+| 판정 | 독립 분석가의 검토 전이면 보고서에 그렇게 적습니다 |
+
+## 5. 자주 생기는 문제
+
+| 증상 | 원인과 해결 |
+|---|---|
+| `Missing translation at …` | 한글이나 영문 한쪽이 비었습니다. 표시된 위치를 채웁니다 |
+| `Number check failed` | 보고서 숫자와 원본 합계가 다릅니다. 원본을 다시 셉니다 |
+| `Capture not found` | 캡처 파일 이름이나 `capture_dir`을 확인합니다 |
+| `Diagram box leaves the drawing area` | 도식 상자를 가로 100, 세로 38 안에 둡니다 |
+| `No Korean font found` | 1번의 한글 폰트를 설치합니다 |
+| API가 `FORBIDDEN` | 테넌트 선택과 `tenantid`를 확인합니다. `org_id`는 다른 값입니다 |
+
+## 6. 하지 않는 일
+
+Case 상태 변경, 담당자 지정, 차단·격리, 외부 발송은 하지 않습니다. 보고서의 조치는 모두 권고입니다. 실제 고객 자료, 캡처, 보고서는 Git에 올리지 않습니다.
