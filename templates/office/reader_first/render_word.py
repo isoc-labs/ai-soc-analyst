@@ -74,7 +74,7 @@ class Doc:
                 elif j==boldcol: r.bold=True; r.font.color.rgb=NAVY
                 if colors and i and colors(i,j): r.font.color.rgb=colors(i,j); r.bold=True
                 if fill0 and j==0 and not (head and i==0): s.shade(c,fill0)
-                if i<(len(rows)-1 if len(rows)<=6 else 2): q.paragraph_format.keep_with_next=True
+                if i<(len(rows)-1 if len(rows)<=10 else 2): q.paragraph_format.keep_with_next=True
         g=s.d.add_paragraph(); g.paragraph_format.space_after=Pt(4); g.paragraph_format.line_spacing=0.6; return tb
     def strip(s):
         it=s.C["strip"]; tb=s.d.add_table(rows=1,cols=len(it)); tb.alignment=WD_TABLE_ALIGNMENT.CENTER
