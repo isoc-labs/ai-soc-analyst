@@ -46,6 +46,8 @@ FILES = (
     "templates/office/build_mixed_fixture.py", "templates/office/build_layout_fixture.py",
     "templates/office/test_mixed_office.py", "templates/office/test_reader_catalog.py",
     "templates/office/synthetic_bundle.json",
+    *("templates/office/reader_first/" + n for n in ("README.md", "build_case.py", "flow.py", "render_deck.py",
+        "render_word.py", "synthetic_case.py", "test_build_case.py")),
     "templates/periodic/period_receipt.mjs", "templates/periodic/period_intake.py",
     "templates/periodic/periodic_rollup.py", "templates/periodic/render_periodic.py",
     "templates/periodic/industry_overlay.py", "templates/periodic/industry_profiles.py",

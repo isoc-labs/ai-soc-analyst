@@ -88,3 +88,16 @@ For DLP, forwarding and phishing, route through the §154 cloud/email discrimina
 
 ## Operational ownership and frozen follow-up (§161)
 When authorized source evidence includes Case status, assignee, Activity or metrics, apply the operational ownership sections of Case, Customer and QA prompts. The reader must distinguish actual displayed assignment from proposed investigation roles, current status from timestamped history, and running timer displays from completed response durations or contractual SLA. Preserve a later observation separately with its own source instant and exact candidate binding until a revised canonical ledger/report is admitted. Matching score/count is not stable identity proof; no actual assignment, response or new verdict follows from a display alone.
+
+
+## Reader-first case report and source-over-summary check (§163)
+For a case report, write one bilingual content file and build all A/B/C, KO/EN, Word/PowerPoint outputs with `templates/office/reader_first/build_case.py`. Do not ship a customer page that needs internal codes to be understood: page 1 must state in plain words what happened, whether compromise is confirmed, what is affected, how urgent it is, and who does what by when with evidence of completion.
+Before writing, do these checks on every alert's original JSON:
+1. Take the tenant ID from the alert's `tenantid` field. `org_id` is a different value; do not use it for tenant-scoped reads.
+2. Test every statement of the platform's AI summary against the original fields. Search all alerts for each external IP, including secondary fields such as `srcip2`. A summary that says an address or link is missing is a claim, not evidence.
+3. Compare actor object IDs, not display names. Same name with a different ID stays INCONCLUSIVE until identity is resolved.
+4. Read the result field (`login_result`, `errorCode`, event status) before calling an attempt successful. A download count is not proof that data left the organisation.
+5. Compare console time with `timestamp_utc`. If replayed demo events change order, state that the sequence follows console time and does not prove causation.
+6. Use stable alert numbers in the report and say so when the console shows a different position. Leave third-party identities found in demo records out of the report.
+
+Then check each reported number, time and ID against the stored JSON with a script, render every file, and look at the pages.

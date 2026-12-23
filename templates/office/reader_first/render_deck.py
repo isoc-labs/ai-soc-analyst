@@ -1,0 +1,111 @@
+"""Reader-first PowerPoint report from the same content file. Diagram, tables and text stay editable."""
+import os
+from pptx import Presentation
+from pptx.util import Inches as I, Pt, Emu
+from pptx.dml.color import RGBColor as R
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.oxml.ns import qn
+from pptx.oxml.xmlchemy import OxmlElement as X
+import flow
+NAVY,BLUE,INK,MUTE,RED,AMB,LINE=[R.from_string(x) for x in ("1B2A41","1F5FBF","222B36","5B6675","B3261E","9A6200","C9D0DA")]
+class Deck:
+    def __init__(s,C,lang,template=None):
+        s.C,s.l=C,lang; s.p=Presentation(template) if template else Presentation()
+        if not template: s.p.slide_width,s.p.slide_height=I(13.333),I(7.5)
+        s.lay=next(x for x in s.p.slide_layouts if x.name=="Title Only"); s.f="Malgun Gothic" if lang=="KO" else "Calibri"
+    def t(s,x): return x if isinstance(x,str) else x[s.l]
+    def lab(s,k): return s.C["labels"][k][s.l]
+    def run(s,p,x,sz,col=INK,b=False):
+        r=p.add_run(); r.text=s.t(x); r.font.size=Pt(sz); r.font.bold=b; r.font.color.rgb=col; r.font.name=s.f
+        e=X("a:ea"); e.set("typeface","Malgun Gothic"); r._r.get_or_add_rPr().append(e); return r
+    def slide(s,title):
+        sl=s.p.slides.add_slide(s.lay); t=sl.shapes.title; t.left,t.top,t.width,t.height=I(.6),I(.42),I(12.13),I(.95)
+        tf=t.text_frame; tf.word_wrap=True; tf.vertical_anchor=MSO_ANCHOR.MIDDLE; tf.margin_left=0; p=tf.paragraphs[0]; p.alignment=PP_ALIGN.LEFT; s.run(p,title,26 if len(s.t(title))<48 else 23,NAVY,True)
+        s.text(sl,.6,7.02,11,.3,[(s.C["footer"][s.l],10,MUTE,False)]); s.text(sl,12.0,7.02,.73,.3,[(str(len(s.p.slides)),10,MUTE,False)],align=PP_ALIGN.RIGHT); return sl
+    def text(s,sl,x,y,w,h,paras,align=None,gap=4,fill=None,m=0,anchor=None):
+        b=sl.shapes.add_textbox(I(x),I(y),I(w),I(h)); tf=b.text_frame; tf.word_wrap=True
+        tf.margin_left=tf.margin_right=I(m); tf.margin_top=tf.margin_bottom=I(m*.6)
+        if anchor: tf.vertical_anchor=anchor
+        if fill: b.fill.solid(); b.fill.fore_color.rgb=R.from_string(fill)
+        for i,a in enumerate(paras):
+            p=tf.paragraphs[0] if i==0 else tf.add_paragraph(); p.space_after=Pt(gap); p.line_spacing=1.12
+            if align: p.alignment=align
+            if isinstance(a,list):
+                for q in a: s.run(p,*q)
+            else: s.run(p,*a)
+        return b
+    def bul(s,xs,sz=15): return [[("•  ",sz,BLUE,True),(x,sz)] for x in xs]
+    def table(s,sl,x,y,widths,rows,sz=12,rowh=.4,color=None,boldcol=None,head=True):
+        g=sl.shapes.add_table(len(rows),len(widths),I(x),I(y),I(sum(widths)),I(rowh*len(rows))); tb=g.table
+        tp=tb._tbl.tblPr; tp.set("firstRow","0"); tp.set("bandRow","0"); st=tp.find(qn("a:tableStyleId")); st.text="{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
+        for j,w in enumerate(widths): tb.columns[j].width=I(w)
+        for i,row in enumerate(rows):
+            tb.rows[i].height=I(rowh if i or not head else .36)
+            for j,v in enumerate(row):
+                c=tb.cell(i,j); c.margin_left=c.margin_right=I(.08); c.margin_top=c.margin_bottom=I(.045); c.vertical_anchor=MSO_ANCHOR.MIDDLE if len(rows)>8 else MSO_ANCHOR.TOP
+                hd=head and i==0; col=NAVY if hd or j==boldcol else INK
+                if color and i and color(i,j) is not None: col=color(i,j)
+                s.run(c.text_frame.paragraphs[0],v,sz,col,hd or j==boldcol or (color and i>0 and color(i,j) is not None))
+                if hd: c.fill.solid(); c.fill.fore_color.rgb=R.from_string("EAF0F8")
+                pr=c._tc.get_or_add_tcPr(); ln=X("a:lnB"); ln.set("w","6350"); sf=X("a:solidFill"); cl=X("a:srgbClr"); cl.set("val","C9D0DA"); sf.append(cl); ln.append(sf); pr.insert(0,ln)
+        return g
+    def strip(s,sl,y):
+        it=s.C["strip"]; w=12.13/len(it)
+        for i,(a,b,n,c) in enumerate(it): s.text(sl,.6+i*w,y,w-.12,1.12,[(a,12,MUTE),(b,17,RED if c=="red" else AMB,True),(n,12,INK)],gap=1,fill="F5F7FA",m=.13)
+    def pic(s,sl,f,crop,x,y,w,cap):
+        p=sl.shapes.add_picture(os.path.join(s.C["capture_dir"],f),I(x),I(y)); bw,bh=p.width,p.height; l,t,r,b=crop
+        p.crop_left,p.crop_top,p.crop_right,p.crop_bottom=crop; ar=(bh*(1-t-b))/(bw*(1-l-r)); w=min(w,4.75/ar); x=12.73-w; p.left=I(x); p.width=I(w); p.height=int(I(w)*ar); p._element.nvPicPr.cNvPr.set("descr",s.t(cap))
+        s.text(sl,x,y+p.height/914400+.05,w,.5,[(cap,11,MUTE)])
+    def flow(s,sl,x0,y0,w):
+        u=w/100; pos={n[0]:n[1:5] for n in s.C["nodes"]}
+        for a,b,lab,ok in s.C["edges"]:
+            p,q=flow.anchors(pos[a],pos[b]); c=sl.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,I(x0+p[0]*u),I(y0+p[1]*u),I(x0+q[0]*u),I(y0+q[1]*u))
+            c.line.width=Pt(2); c.line.color.rgb=NAVY if ok else R.from_string("7A8594"); ln=c.line._get_or_add_ln()
+            if not ok: d=X("a:prstDash"); d.set("val","dash"); ln.append(d)
+            e=X("a:tailEnd"); e.set("type","triangle"); ln.append(e)
+            mx,my=x0+(p[0]+q[0])/2*u,y0+(p[1]+q[1])/2*u; bw=.62 if len(lab)>1 else .34
+            z=sl.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,I(mx-bw/2),I(my-.16),I(bw),I(.32)); z.fill.solid(); z.fill.fore_color.rgb=R(255,255,255); z.line.color.rgb=LINE; z.shadow.inherit=False
+            tf=z.text_frame; tf.margin_left=tf.margin_right=tf.margin_top=tf.margin_bottom=0; tf.word_wrap=False; tf.paragraphs[0].alignment=PP_ALIGN.CENTER; s.run(tf.paragraphs[0],lab,12,NAVY,True)
+        for k,x,y,ww,h,t,sb,c in s.C["nodes"]:
+            f,e=flow.COL[c]; z=sl.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,I(x0+x*u),I(y0+y*u),I(ww*u),I(h*u)); z.adjustments[0]=.08; z.fill.solid(); z.fill.fore_color.rgb=R.from_string(f[1:]); z.line.color.rgb=R.from_string(e[1:]); z.line.width=Pt(1.4); z.shadow.inherit=False
+            tf=z.text_frame; tf.word_wrap=True; tf.margin_left=tf.margin_right=I(.05); tf.vertical_anchor=MSO_ANCHOR.MIDDLE; p=tf.paragraphs[0]; p.alignment=PP_ALIGN.CENTER; s.run(p,t,14,NAVY,True); p=tf.add_paragraph(); p.alignment=PP_ALIGN.CENTER; s.run(p,sb,12,INK)
+    # slides
+    def s_open(s,summary="summary"):
+        sl=s.slide(s.C["headline"]); s.text(sl,.6,.2,9,.3,[(s.C["kicker"],12,BLUE,True)]); s.strip(sl,1.5)
+        s.text(sl,.6,2.9,12.13,1.7,[(s.C[summary],16)]); return sl
+    def s_flow(s):
+        sl=s.slide(s.C["flow_title"]); s.flow(sl,.6,1.65,12.13); s.text(sl,.6,6.4,12.13,.55,[(s.C["flow_note"],12,MUTE)])
+    def s_actions(s,A,full=True,title="act_title"):
+        sl=s.slide(s.C[title]); hd=("",)+tuple(s.lab(k) for k in ("when","who","what","done"))
+        rows=[hd]+[(str(i),a[0],a[1],a[2],a[3]) for i,a in A]
+        s.table(sl,.6,1.5,[.4,1.35,2.0,5.0,3.38],rows,sz=13,rowh=1.35,boldcol=1); s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["actnote"],12,MUTE)]); return sl
+    def s_find(s,f):
+        sl=s.slide(f["title"]); body=[(f["text"],15),[(s.lab("limit")+"  ",14,AMB,True),(f["limit"],14)]]
+        if "cap" in f: s.text(sl,.6,1.6,6.1,4.6,[(f["text"],16),body[1]],gap=12); s.pic(sl,f["cap"][0],f["cap"][1],6.6,1.6,6.13,f["cap"][2])
+        elif "table" in f: s.text(sl,.6,1.6,12.13,2.1,body,gap=10); tw=f.get("tw",[1.3,1.5,5.4,3.93]); s.table(sl,.6,3.6,[v*12.13/sum(tw) for v in tw],f["table"],sz=14,rowh=.5)
+        else: s.text(sl,.6,1.6,12.13,3,body,gap=12)
+        return sl
+    def s_alerts(s,sz=11.5):
+        sl=s.slide(s.C["alert_title"]); A=s.C["alerts"]
+        rows=[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in A]
+        s.table(sl,.6,1.4,[.5,.65,3.1,.6,.8,.8,5.68],rows,sz=sz,rowh=.445,color=lambda i,j:(RED if A[i-1][5]=="TP" else AMB) if j==5 else None)
+def build(C,aud,lang,out,template=None):
+    s=Deck(C,lang,template); acts=list(enumerate(C["actions"],1))
+    if aud=="A":
+        sl=s.s_open("exec_summary"); s.text(sl,.6,4.55,12.13,.35,[(s.lab("risk"),16,NAVY,True)]); s.text(sl,.6,4.95,12.13,1.9,s.bul(C["risk"],15),gap=6)
+        sl=s.slide(C["dec_title"]); s.table(sl,.6,1.6,[4.3,7.83],C["decisions"],sz=16,rowh=1.15,head=False,boldcol=0)
+        s.text(sl,.6,5.35,12.13,1.4,[(s.lab("next"),16,NAVY,True),(C["next_update"],15)])
+        sl=s.slide(C["unk_title"]); s.text(sl,.6,1.6,5.8,4.8,[(s.lab("confirmed"),16,NAVY,True)]+s.bul(C["confirmed"],14),gap=9); s.text(sl,6.93,1.6,5.8,4.8,[(s.lab("unknown"),16,AMB,True)]+s.bul(C["unknown"],14),gap=9)
+    else:
+        sl=s.s_open(); s.table(sl,.6,4.4,[2.6,9.53],C["qa"],sz=13,rowh=.58,head=False,boldcol=0)
+        s.s_flow(); s.s_actions(acts[:3])
+        if acts[3:]: s.s_actions(acts[3:],title="act_title2")
+        for f in C["findings"]: s.s_find(f)
+        s.s_alerts()
+        if aud=="C":
+            sl=s.slide(C["hyp_title"]); s.table(sl,.6,1.5,[2.7,4.2,3.7,1.53],[tuple(s.lab(k) for k in ("h","pro","con","res"))]+C["hypotheses"],sz=14,rowh=1.05,boldcol=0)
+            sl=s.slide(C["conf_title"]); s.table(sl,.6,1.5,[1.7,6.2,4.23],[tuple(s.lab(k) for k in ("item","obs","treat"))]+C["conflicts"],sz=13,rowh=.9,boldcol=0)
+            sl=s.slide(C["led_title"]); s.table(sl,.6,1.45,[.8,8.4,2.93],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+C["ledger"],sz=13,rowh=.43)
+        sl=s.slide(C["scope_title"]); s.table(sl,.6,1.5,[6.5,5.63],C["coverage"],sz=15,rowh=.55,head=False,boldcol=0); s.text(sl,.6,4.1,12.13,2.4,[(s.lab("conf"),16,NAVY,True),(C["conflicts"][0][1],14),(C["conflicts"][0][2],14),(s.lab("next"),16,NAVY,True),(C["next_update"],14)],gap=7)
+    s.p.core_properties.title=C["headline"][lang]; s.p.core_properties.author="AI-SOC Analyst"; s.p.save(out)

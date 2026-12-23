@@ -1,0 +1,40 @@
+"""Build A/B/C x KO/EN x Word/PowerPoint (12 files) from one private content module.
+usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx]"""
+import argparse, importlib.util, pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import render_deck, render_word
+
+VERDICTS = {"TP", "BP", "FP", "INC"}
+
+def _texts(o, path=""):
+    if isinstance(o, dict):
+        if set(o) == {"KO", "EN"}: yield path, o
+        else:
+            for k, v in o.items(): yield from _texts(v, f"{path}.{k}")
+    elif isinstance(o, (list, tuple)):
+        for i, v in enumerate(o): yield from _texts(v, f"{path}[{i}]")
+
+def check(c):
+    """Fail before writing anything if a language is missing or alert numbering is inconsistent."""
+    for path, t in _texts(c):
+        if not all(isinstance(t[k], str) and t[k].strip() for k in ("KO", "EN")): raise ValueError("Missing translation at " + path)
+    nums = [a[0] for a in c["alerts"]]
+    if len(set(nums)) != len(nums): raise ValueError("Duplicate alert number")
+    if [r[0] for r in c["ledger"]] != nums: raise ValueError("Every alert needs one original-record row, in order")
+    if any(a[4] not in VERDICTS or a[5] not in VERDICTS for a in c["alerts"]): raise ValueError("Unknown verdict")
+    root = pathlib.Path(c["capture_dir"])
+    for f in [x["cap"][0] for x in c["findings"] if "cap" in x] + [x[0] for x in c["cap_context"]]:
+        if not (root / f).is_file(): raise ValueError("Capture not found: " + f)
+
+def load(path):
+    spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m.C
+
+def build(c, out, template=None):
+    check(c); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
+    for a in "ABC":
+        for l in ("KO", "EN"):
+            render_word.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); render_deck.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); a = p.parse_args()
+    build(load(a.content), a.output, a.ppt_template)
