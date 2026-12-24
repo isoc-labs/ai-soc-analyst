@@ -102,14 +102,14 @@ class Deck:
         else: s.text(sl,.6,1.7,12.13,3.4,[(f["text"],20),[(s.lab("limit")+"  ",17,AMB,True),(f["limit"],17)]],gap=16)
         return sl
     def s_alerts(s,sz=11.5):
-        for t,A in s.pages(s.C["alert_title"],s.C["alerts"]):
+        for t,A in s.pages(s.C["alert_title"],s.C["alerts"],9):
             rows=[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t_,a,str(sc),s.lab(p),s.lab(o),w) for n,t_,a,sc,p,o,w in A]
-            s.table(s.slide(t),.6,1.4,[.5,.95,3.1,.6,.8,.8,5.38],rows,sz=sz,rowh=max(.445,min(.56,5.1/(len(A)+1))),color=lambda i,j,A=A:verdict_color(A[i-1][5]) if j==5 else None)
+            sl=s.slide(t); s.text(sl,.6,6.5,12.13,.45,[(s.C["verdict_note"],11,MUTE)]); s.table(sl,.6,1.4,[.5,.95,3.1,.6,.8,.8,5.38],rows,sz=sz,rowh=max(.445,min(.56,4.9/(len(A)+1))),color=lambda i,j,A=A:verdict_color(A[i-1][5]) if j==5 else None)
     def s_groups(s):
         G=s.C["groups"]; plat={a[0]:a[4] for a in s.C["alerts"]}; mix=lambda g:", ".join(f"{s.lab(v)} {k}" for v in ("TP","BP","FP","INC","NONE") for k in [sum(plat[str(n)]==v for n in g["n"])] if k)
         for t,A in s.pages(s.C["alert_title"],G,6):
-            sl=s.slide(t); s.table(sl,.6,1.45,[1.5,2.7,1.35,.85,.95,4.78],[tuple(s.lab(k) for k in ("nums","group","plat","ours","conf_","why"))]+[(case_export.span(g["n"]),g["name"],mix(g),s.lab(g["v"]),s.lab(g["conf"]),g["why"]) for g in A],sz=12,rowh=.9 if len(A)<6 else .78,color=lambda i,j,A=A:verdict_color(A[i-1]["v"]) if j==3 else None)
-            s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["wordlist"],12,MUTE)])
+            sl=s.slide(t); s.table(sl,.6,1.45,[1.5,2.7,1.35,.85,.95,4.78],[tuple(s.lab(k) for k in ("nums","group","plat","ours","conf_","why"))]+[(case_export.span(g["n"]),g["name"],mix(g),s.lab(g["v"]),s.lab(g["conf"]),g["why"]) for g in A],sz=12,rowh=.9 if len(A)<5 else .74,color=lambda i,j,A=A:verdict_color(A[i-1]["v"]) if j==3 else None)
+            s.text(sl,.6,6.32,12.13,.65,[(s.C["verdict_note"],12,INK),(s.C["labels"]["wordlist"],11,MUTE)],gap=2)
     def pages(s,title,items,most=11):
         """Split a long list evenly over slides so no table runs off the page."""
         k=-(-len(items)//most) or 1; per=-(-len(items)//k)
@@ -119,7 +119,7 @@ def build(C,aud,lang,out,template=None):
     if aud=="A":
         sl=s.s_open("exec_summary"); s.text(sl,.6,4.55,12.13,.35,[(s.lab("risk"),16,NAVY,True)]); s.text(sl,.6,4.95,12.13,1.9,s.bul(C["risk"],15),gap=6)
         sl=s.slide(C["dec_title"]); s.table(sl,.6,1.6,[4.3,7.83],C["decisions"],sz=16,rowh=1.15,head=False,boldcol=0)
-        s.text(sl,.6,5.35,12.13,1.4,[(s.lab("next"),16,NAVY,True),(C["next_update"],15)])
+        s.text(sl,.6,5.35,12.13,1.4,[(s.lab("next"),16,NAVY,True),(C["next_update"],15)]+([] if C.get("reviewed") else [(s.C["labels"]["unreviewed"],12,MUTE)]))
         sl=s.slide(C["unk_title"]); s.text(sl,.6,1.6,5.8,4.8,[(s.lab("confirmed"),16,NAVY,True)]+s.bul(C["confirmed"],14),gap=9); s.text(sl,6.93,1.6,5.8,4.8,[(s.lab("unknown"),16,AMB,True)]+s.bul(C["unknown"],14),gap=9)
     else:
         sl=s.s_open(); s.table(sl,.6,4.4,[2.6,9.53],C["qa"],sz=13,rowh=.58,head=False,boldcol=0)

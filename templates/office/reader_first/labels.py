@@ -14,6 +14,7 @@ LABELS = dict(
   group=L("묶음","Group"), conf_=L("확신도","Confidence"), H=L("높음","High"), M=L("중간","Medium"), L=L("낮음","Low"), nums=L("Alert 번호","Alerts"), byalert=L("Alert별 목록","Every alert"),
   attack=L("관찰된 공격 기법 (MITRE ATT&CK)","Techniques seen (MITRE ATT&CK)"), tid=L("기법","Technique"), state=L("관찰 결과","What was seen"), searched=L("조회한 자료와 결과","What we searched and found"), src=L("자료","Source"), found=L("결과","Result"),
   more=L("각 조치의 완료 기준과 확대 대응 조건은 뒤의 '조치 계획'에 있습니다.","The action plan below gives the completion criteria and escalation condition for each action."),
+  unreviewed=L("작성자의 분석이며, 독립 분석가의 검토는 아직 거치지 않았습니다.","This is the author's analysis. An independent analyst has not reviewed it yet."),
   wordlist=L("Alert별 목록과 원본 기록은 분석가용 Word 보고서에 있습니다.","The analyst Word report lists every alert and its original record."),
   cov=L("조사 범위","Coverage"), cap=L("그림","Figure"), dec=L("결정이 필요한 사항","Decisions needed"), next=L("다음 보고","Next update"), risk=L("업무에 미치는 의미","What this means for the business"), context=L("Case 화면","Case screens"))
 PERIOD_LABELS = dict(compare=L("기간 비교의 한계","Limits of the comparison"),

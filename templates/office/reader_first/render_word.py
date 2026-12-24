@@ -115,9 +115,10 @@ class Doc:
         s.table([1.1,1.8,5.0,1.2,1.6,1.6,5.6],[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in s.C["alerts"]],size=9,
             colors=lambda i,j:verdict_color(s.C["alerts"][i-1][5]) if j==5 else None)
         if "groups" not in s.C: s.p(s.C["verdict_note"])
+        for x in s.C.get("record_notes", []): s.p(x, size=9.5)
         s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
     def finding(s,f):
-        s.d.add_heading(f["title"][s.l],2); s.p(f["text"])
+        s.d.add_heading(f["title"][s.l],2); s.p(f["text"],keep="table" in f)
         if "table" in f: s.table(f.get("tw",[1.3,1.6,7,5]),f["table"],size=9.5)
         if "cap" in f: s.figure(os.path.join(s.C["capture_dir"],f["cap"][0]),f["cap"][2],crop=f["cap"][1],width=12.5)
         s.lead(s.lab("limit"),f["limit"])
@@ -131,7 +132,7 @@ def build(C,aud,lang,out):
     if aud=="A":
         s.p(C["exec_summary"]); s.h("risk"); s.bullets(C["risk"]); s.h("dec")
         s.table([5.2,11.8],C["decisions"],head=False,boldcol=0,size=10)
-        s.h("unknown"); s.bullets(C["unknown"]); s.lead(s.lab("next"),C["next_update"]).paragraph_format.space_before=Pt(8)
+        s.h("unknown"); s.bullets(C["unknown"]); s.lead(s.lab("next"),C["next_update"]).paragraph_format.space_before=Pt(8); C.get("reviewed") or s.p(s.C["labels"]["unreviewed"],color=MUTE,size=9.5)
     else:
         s.p(C["summary"])
         s.table([3.2,13.8],C["qa"],head=False,boldcol=0,size=10)

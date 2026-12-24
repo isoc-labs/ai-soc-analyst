@@ -5,6 +5,7 @@ A clean result is not an analyst review, a reader test or a quality score."""
 import argparse, hashlib, html, json, pathlib, re, subprocess, sys, zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from docx import Document
+from labels import LABELS
 from pptx import Presentation
 HANGUL = re.compile(r"[\uac00-\ud7a3]")
 FACT = re.compile(r"\b(?:\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|\d{1,2}:\d{2}(?::\d{2})?|0x[0-9a-fA-F]+|[\w$-]+\.(?:exe|ps1|bat|zip|dll|txt|vbs|js|docm?))\b", re.I | re.A)
@@ -108,6 +109,7 @@ def audit(root, content=None, pdf=None):
             add(f, "data source named in the footer", tr(c["footer"], lang) in t)
             if aud == "A": add(f, "decisions present", all(has(x[0]) and has(x[1]) for x in c["decisions"]))
             else: add(f, "every action has time, owner, task, proof and escalation", all(has(x) for a in c["actions"] for x in a))
+            if "verdict_note" in c: add(f, "review status stated", has(c["verdict_note"]) if aud != "A" else c.get("reviewed") or has(LABELS["unreviewed"]))
             if "groups" in c and aud != "A": add(f, "every alert group has a verdict and reason", all(has(g["name"]) and has(g["why"]) for g in c["groups"]))
             if "alerts" in c and aud == "C" and not ("groups" in c and ext == "pptx"): miss = [a[0] for a in c["alerts"] if not (a[1] in t and has(a[2]))]; add(f, "every alert listed", not miss, str(miss) if miss else f"{len(c['alerts'])} alerts")
             if "alerts" in c and aud == "C" and not ("groups" in c and ext == "pptx"): miss = [a[0] for a in c["alerts"] if not has(a[6])]; add(f, "every alert has a reason", not miss, str(miss) if miss else "")

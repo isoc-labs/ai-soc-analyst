@@ -8,7 +8,7 @@ Stellar Cyber Case와 기간 보고서를 경영진(A), 관리자(B, 기본), �
 
 ```sh
 python3 -m venv ~/ai-soc-venv
-~/ai-soc-venv/bin/pip install python-docx python-pptx matplotlib
+~/ai-soc-venv/bin/pip install -r requirements-test.txt
 fc-list :lang=ko | head -1        # 한글 폰트가 있는지 확인
 ```
 
@@ -57,7 +57,7 @@ python case_list.py ~/private/cases.csv --from 2030-01-07 --to 2030-01-14
 python build_period.py ~/private/weekly.py ~/private/out_weekly
 ```
 
-출력 폴더는 새 폴더여야 합니다. 같은 폴더에 다시 만들려면 `--replace`를 붙입니다. 다른 파일이 섞인 폴더는 바꾸지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`, Word 머리말에 넣을 로고가 있으면 `--logo 파일.png`를 붙입니다. 마스터는 16:9(13.333 x 7.5인치)여야 하고, 그 안의 예시 슬라이드는 자동으로 빠집니다.
+출력 폴더는 새 폴더이거나 비어 있어야 합니다. 같은 폴더에 다시 만들려면 `--replace`를 붙입니다. 다른 파일이 섞인 폴더는 바꾸지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`, Word 머리말에 넣을 로고가 있으면 `--logo 파일.png`를 붙입니다. 마스터는 16:9(13.333 x 7.5인치)여야 하고, 그 안의 예시 슬라이드는 자동으로 빠집니다.
 
 완성본 자동 점검(LibreOffice와 `pdftotext` 필요):
 

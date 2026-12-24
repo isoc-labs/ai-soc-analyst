@@ -9,7 +9,7 @@ class Export(unittest.TestCase):
         a = X.expand(self.c)["alerts"]; self.assertEqual([r[:6] for r in a], [("1", "02:25:10", "Mass File Copy", 80, "TP", "TP"), ("2", "02:10:00", "Off-hours Login", 60, "NONE", "INC")])
     def test_original_time_is_utc_although_columns_use_the_browser_zone(self):
         self.assertEqual([r[2] for r in X.expand(self.c)["ledger"]], ["2030-01-02 17:25:09", "2030-01-02 17:09:58"])
-        self.assertEqual(X.original_utc({"Receive Time": "2030-01-03 02:00:00"}, 0), "2030-01-03 02:00:00"); self.assertEqual(X.original_utc({}), "-")
+        self.assertEqual(X.original_utc({"Receive Time": "2030-01-03 02:00:00"}, 0), "2030-01-03 02:00:00"); self.assertEqual(X.original_utc({}), "not recorded")
     def test_every_alert_in_exactly_one_group(self):
         for n in ([], [1, 2], [2, 3]):
             c = copy.deepcopy(self.c); c["groups"][1]["n"] = n
@@ -26,6 +26,15 @@ class Export(unittest.TestCase):
                 self.assertFalse(o.exists())
     def test_calculated_value_needs_a_reason(self):
         self.c["confirmed"].append(S.L("합계 1,234건", "1,234 in total")); self.assertTrue(X.verify(self.c)[1]); self.c["derived"] = {"1,234": "sum"}; self.assertEqual(X.verify(self.c)[1], [])
+    def test_office_time_is_already_utc(self): self.assertEqual(X.original_utc({"Office365 Creationtime": "2030-04-26 01:02:12", "Receive Time": "2030-04-26 10:05:00"}), "2030-04-26 01:02:12")
+    def test_account_id_is_not_masked(self): self.assertEqual(X.mask("S-1-5-21-1000000001-2000000002-3000000003-500"), "S-1-5-21-1000000001-2000000002-3000000003-500")
+    def test_failed_logon_is_shown_as_failed(self):
+        t = X.key_fields({"Event ID": "4625", "Event Data Status": "0xc000006d", "Event Data Targetusername": "kim", "Event Data Logontype": "3", "Event Data Ipaddress": "192.0.2.9", "Record Number": "7", "Description": "has had a successful login"}); self.assertIn("logon FAILED 0xc000006d", t); self.assertNotIn("successful", t)
+    def test_replaced_address_and_shared_record_are_found(self):
+        r = {"Source IP": "10.0.0.5", "Src Tuples": "null.0.192.0.2.7", "Destination IP": "10.0.0.6", "Dst Tuples": "null.0.10.0.0.6", "Record Number": "9", "Event ID": "4624"}
+        self.assertEqual(X.original_ips(r), [("10.0.0.5", "192.0.2.7")]); self.assertEqual(X.same_record([r, {"Record Number": "0"}, r]), [[1, 3]])
+    def test_clock_time_must_be_in_an_original(self):
+        bad = X.grounded({"summary": {"KO": "23:59에 시작", "EN": "Started at 08:15"}}, "2030-01-01 08:15:10")[1]; self.assertEqual(len(bad), 1); self.assertIn("23:59", bad[0])
     def test_secrets_are_masked(self):
         s = X.mask("net user bob Pa55word! /add; mimikatz /user:bob /ntlm:abcdef0123; $password = 'x y'; card 4111 1111 1111 1111; 2030-01-02 17:25:09"); [self.assertNotIn(x, s) for x in ("Pa55word!", "abcdef0123", "x y", "4111")]; self.assertIn("17:25:09", s); self.assertIn("bob", s)
     def test_shared_originals(self):

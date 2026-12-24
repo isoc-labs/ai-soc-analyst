@@ -15,12 +15,12 @@ A format is one reader x cadence x language x file type. Files are the reports a
 ## 2. What was checked, and by what
 | Check | Result | What it does not show |
 |---|---|---|
-| Mechanical audit of 18 sets | 216 files, 1,300 pages and slides, no open failure | that the analysis is right |
+| Mechanical audit of 18 sets | 216 files, 1,310 pages and slides, no open failure | that the analysis is right |
 | Every page viewed as a contact sheet | done by the author | reader understanding |
-| Text against console exports, 8 new cases | 186 statements, no difference | cause and intent |
+| Text against console exports, 8 new cases | 219 statements, no difference | cause and intent |
 | Text against stored originals, 5 earlier sets | 291 of 291 values | event store agreement |
 | Case list used for period reports against a second, separate export | 262 of 262 cases agree on time and severity | cases deleted before the first export |
-| Analyst verdicts, 277 distinct alerts | TP 171, FP 58, inconclusive 39, BP 9; the platform's verdict agrees on 158 of the 243 it judged | which side is right: no second analyst yet |
+| Analyst verdicts, 277 distinct alerts | TP 168, FP 58, inconclusive 42, BP 9; the platform's verdict agrees on 155 of the 243 it judged | which side is right: no second analyst yet |
 
 ## 3. Defects found in the reports, and fixed
 - **Alert counts in the case lists of the weekly and monthly reports were too low.** They were taken from the case name ("and 57 others"), which is not the total. The Size column of the export showed 921 for that case; 158 of 262 cases differ. All period reports now use Size, and state "1,000+" where the console stops counting.
@@ -37,8 +37,13 @@ Each agent received only the packaged Skill and the task, not this project's his
 | Monthly, package at 635da51 | supplied list | 12 files, completed |
 | Weekly, package at b77f677 | case list collected live from the console by the agent | 12 files, 72 pages, audit clean, 15 defects in the Skill reported. The first agent stopped after collecting; a second one wrote the report from its files |
 | Case, package at b77f677 | live console | **not completed.** The original alerts of the case did not open, then the console sign-in ended |
+| Case, package at 5b6100c | supplied export of 24 alerts and one capture | 12 files, 89 pages, audit clean, 86 statements matched. 14 defects reported |
 
-Changes made from the 15 defects: `case_list.py` for the numbers a period report needs; period text checked against the case list; first-page length limits for periods; tables placed below long text and an overlap check in the audit; sections without a table keep their text in PowerPoint; long silent gaps inside a period reported; output written to a temporary folder first; what to do when originals cannot be read; which document wins when two disagree.
+**The last run was also a second reading of a case the author had already judged.** It agreed on 18 of 24 verdicts (75%); the agent had not seen the author's verdicts. Going back to the originals, the author changed five of the six: one "successful logon" was a failure, two alerts were one record with contradictory source addresses, one exploit signature did not fit the traffic, and a PsExec trace followed the written rule. One difference remains. That case report was corrected. This is agreement between two runs of one kind of model, not an analyst's review.
+
+Changes made from the 14 case defects: Office 365 times are no longer shifted by nine hours (2 alerts were wrong); Windows account IDs are no longer masked as card numbers; the register shows the logon result and failure code instead of the platform's sentence; alerts from one original record and addresses replaced during replay are found and stated (33 alerts with replaced addresses in three cases); verdict totals and "not independently reviewed" reach every file; clock times are checked; the first-slide text limit is lower; the verdict rules cover the disputed kinds.
+
+Changes made from the 15 weekly defects: `case_list.py` for the numbers a period report needs; period text checked against the case list; first-page length limits for periods; tables placed below long text and an overlap check in the audit; sections without a table keep their text in PowerPoint; long silent gaps inside a period reported; output written to a temporary folder first; what to do when originals cannot be read; which document wins when two disagree.
 
 **These reader-first tests were not part of CI before this change:** the project runner did not enter the folder. It does now, so earlier CI results say nothing about these builders.
 

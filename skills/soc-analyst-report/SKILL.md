@@ -27,12 +27,12 @@ Default reader is B. One content file produces all 12 files, so ask only when th
 | C analyst | every alert, original fields, other explanations, what was searched | as long as the evidence |
 
 ## 2. Case report
-1. **Collect.** Open the case, record score, status and assignee, then use Associated Alerts > Export CSV > All Columns. That one file holds every original field of every alert. If export is not available, read each alert's JSON tab. Save one capture for each key finding. If the alerts do not open (empty list, error, or older than the retention period), try the other way once, then use the fallback below.
-2. **List.** `python templates/office/reader_first/case_export.py list EXPORT.csv` gives one line per alert with the original time in UTC. Exported time columns, even "Timestamp Utc", use the browser's time zone; the script corrects this (`offset`, default 9 hours).
-3. **Compare cases.** `case_export.py shared A.csv B.csv ...` finds original records that appear in several cases. The same record with other IP addresses means replayed or demo data. Two cases that share most alerts are one event.
+1. **Collect.** Open the case, record score, status and assignee, then use Associated Alerts > Export CSV > All Columns. That one file holds every original field of every alert. If export is not available, read each alert's JSON tab. Save one capture for each key finding; when there is none, a table of original fields serves instead. If the alerts do not open (empty list, error, or older than the retention period), try the other way once, then use the fallback below.
+2. **List.** `python templates/office/reader_first/case_export.py list EXPORT.csv` gives one line per alert with the original time in UTC, any address inside the record that differs from the one on screen, and alerts raised from one original record. Exported time columns, even "Timestamp Utc", use the browser's time zone; the script corrects this (`offset`, default 9 hours).
+3. **Compare cases.** `case_export.py shared A.csv B.csv ...` finds original records that appear in several cases. The same record with other IP addresses means replayed or demo data. Two cases that share most alerts are one event. Within a case, alerts with the same record number are one event too: read what each copy says, and do not add them up.
 4. **Investigate** with section 3 and group alerts that describe one action. Every alert belongs to exactly one group.
-5. **Write** one bilingual content file. Start from `synthetic_case.py`; `templates/office/reader_first/CONTENT_FIELDS.md` explains every field and length limit. Set `export` and `groups` so alert names, times, scores and platform verdicts come from the export. List the original field behind each key statement in `checks`.
-6. **Build** `python templates/office/reader_first/build_case.py CONTENT.py OUT_DIR`. It stops when a check differs, or when an address, file name, time or large number in the text is in no original. Correct the text; use `derived` only for a value you calculated, with the reason.
+5. **Write** one bilingual content file. Start from `synthetic_export_case.py`; `templates/office/reader_first/CONTENT_FIELDS.md` explains every field and length limit. Set `export` and `groups` so alert names, times, scores and platform verdicts come from the export. List the original field behind each key statement in `checks`.
+6. **Build** `python templates/office/reader_first/build_case.py CONTENT.py OUT_DIR`. OUT_DIR must be new or empty. The build stops when a check differs, or when an address, file name, clock time or number of 1,000 or more in the text is in no original. It does not check dates, small numbers or meaning; compare those yourself. Correct the text; use `derived` only for a value you calculated, with the reason.
 7. **Render and audit** every file to PDF, run `audit_reports.py OUT_DIR --content CONTENT.py --pdf PDF_DIR`, fix all failures, then look at every page.
 
    Keep the two kinds apart, because their names differ only in the ending: `for e in docx pptx; do soffice --headless --convert-to pdf --outdir PDF_DIR/$e OUT_DIR/*.$e; done`. Page images: `pdftoppm -r 80 -png PDF_DIR/docx/FILE.pdf PAGE`. `--replace` rebuilds an existing folder.
@@ -47,9 +47,12 @@ Decide what the detection claims, then ask whether the originals show it.
 | TP | the claimed action is in the originals and nothing shows it was approved or harmless. A failed or blocked attempt is still TP; state the result separately | database export command, every reply an error |
 | BP | the action is real and the record itself or an approval shows it is harmless | EICAR test file; a tunnel to the product maker's own test domain |
 | FP | the claim is wrong, or a normal program was flagged only for being rare | Linux flaw reported on Windows; browser updater |
-| Inconclusive | the originals fit both a harmful and a normal reading | repeated wrong passwords from one PC that may be a saved password |
+| Inconclusive | the record contradicts the title without settling the matter, or the originals fit both a harmful and a normal reading | repeated wrong passwords from one PC that may be a saved password |
 
 - Failed logons are TP when speed, number of accounts or linked attack tools show guessing. Otherwise Inconclusive.
+- Title says "successful logon" but the event is 4625: the success is false. Judge the attempt that is left: TP if guessing is shown, otherwise Inconclusive. Never report a successful logon from it.
+- A real logon from an unusual place or hour, owner unknown: TP for "unusual logon", Medium at most, and "who it was" goes under unknown. If copies of the same record disagree on the source address, Inconclusive.
+- A trace of a dual-use tool such as PsExec, without approval on record: TP for the use, not for an attack.
 - Give each group a confidence. High: original fields show the action directly and agree with another record. Medium: one record, or a gap that does not change the action. Low: the platform's word or reputation only.
 - A likely exercise does not make an alert BP. Say "probably a test", keep TP, and make checking the approval the first action.
 - The platform verdict and AI summary are claims. Note where you differ and why.

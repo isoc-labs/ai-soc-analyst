@@ -6,7 +6,7 @@ import case_export, render_deck, render_word
 from labels import LABELS
 
 VERDICTS = {"TP", "BP", "FP", "INC"}
-LIMITS = {"headline": (80, 150), "summary": (430, 900), "exec_summary": (330, 700)}  # longest text (KO, EN) that keeps the first page and slide readable
+LIMITS = {"headline": (80, 150), "summary": (300, 520), "exec_summary": (260, 450)}  # longest text (KO, EN) that keeps the first page and slide readable
 
 def _texts(o, path=""):
     if isinstance(o, dict):
@@ -38,7 +38,7 @@ def load(path):
 def write(out, make, replace=False):
     """Write into a new folder; a failed run leaves nothing half done. `replace` swaps out an earlier result of this builder only."""
     out = pathlib.Path(out); part = out.with_name(out.name + ".part")
-    if out.exists() and not replace: raise FileExistsError(f"{out} exists; use --replace to build it again")
+    if out.exists() and any(out.iterdir()) and not replace: raise FileExistsError(f"{out} exists; use --replace to build it again")
     if out.exists() and any(p.name != "pdf" and not re.search(r"_[ABC]_(KO|EN)\.(docx|pptx)$", p.name) for p in out.iterdir()): raise FileExistsError(f"{out} holds other files; choose another folder")
     shutil.rmtree(part, ignore_errors=True); part.mkdir(parents=True)
     try: make(part)

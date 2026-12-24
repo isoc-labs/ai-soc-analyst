@@ -6,7 +6,7 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 |---|---|---|
 | `file`, `footer`, `kicker`, `scope` | output name; data source on every page; report type and case; tenant, as-of time, alerts reviewed | one line |
 | `headline` | conclusion and what to do | 80 KO / 150 EN |
-| `summary` (B, C), `exec_summary` (A) | the case in 4-6 sentences; the same for executives, no codes | 430 / 900 and 330 / 700 |
+| `summary` (B, C), `exec_summary` (A) | the case in 4-6 sentences; the same for executives, no codes | 300 / 520 and 260 / 450 (5 and 4 lines on the first slide) |
 | `strip` | 4 of (label, value, note, colour); colour is `red`, `amber` or `navy` | value 12 KO / 25 EN |
 | `qa` | 4 of (question, answer): what happened, real compromise, what is affected, how urgent | one sentence |
 | `confirmed`, `unknown` | 3 each; confirmed items end with the alert numbers | two lines |
@@ -17,7 +17,7 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 | `groups` | dict(`n` alert numbers, `name`, `v` TP/BP/FP/INC, `conf` H/M/L, `why`). Every alert in exactly one group | `why` 2 sentences |
 | `checks` | (alert number, export column, expected value): the original field behind each key statement | 8 or more |
 | `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
-| `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed" | |
+| `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed". Shown in every B and C file; A shows a fixed "not reviewed" line until `reviewed` is True | |
 | `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) crop share, caption)) | 2-3, one table or capture each |
 | `capture_dir`, `cap_context` | folder of original captures; (file, crop, caption) shown in C only | |
 | `hypotheses`, `conflicts` | (explanation, for, against, rating); (item, observed, how we treated it). The first conflict is the time or data note shown to B | 2-3 items |
