@@ -424,3 +424,14 @@ Case reports now cover 15 cases (277 distinct alerts) and are checked against th
 | R3 reports | 72 formats, 216 files | script audit | official brand |
 | R4 application | 15 cases, 5 periods | event store 239 of 277 | 38 alerts not in the store |
 | R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 172 — R1/R2/R3/R4 missing originals searched by content, time and order checked in every report, continued cases tested
+247 of 277 alerts now match an original by field, 11 only a traffic record of the same connection, 19 were not found; none is matched by ID alone any more. All 113 statements about order, delay or machine were compared with the original times: two reports corrected. The originals changed one conclusion (a file written to a domain server), one number (three sensors added up) and one verdict. The continued-case rule holds against a control group; new cases that repeat the day before are now counted beside it. The audit finds long table cells that run into the next row. See evaluation/READER_FIRST_QUALITY_172.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | 277 alerts against originals | independent analyst |
+| R2 Skill | search by content, recount, time check | tests; new-session runs in the pull request | run from an installed copy |
+| R3 reports | 72 formats, 216 files | script audit, pages viewed | official brand |
+| R4 application | 15 cases, 5 periods | 247 by field, 11 by connection | 19 alerts not in the store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |

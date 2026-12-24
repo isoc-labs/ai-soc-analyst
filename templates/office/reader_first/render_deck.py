@@ -10,10 +10,11 @@ from pptx.oxml.xmlchemy import OxmlElement as X
 import case_export, flow
 NAVY,BLUE,INK,MUTE,RED,AMB,LINE=[R.from_string(x) for x in ("1B2A41","1F5FBF","222B36","5B6675","B3261E","9A6200","C9D0DA")]
 def verdict_color(v): return {"TP":RED,"INC":AMB}.get(v,MUTE)
-def em(t): return sum(1.0 if ord(c)>0x1100 else .27 if c in " .,:;'|il" else .6 if c.isupper() else .49 for c in t)
+def em(t): return sum(1.0 if ord(c)>0x1100 else .27 if c in " .,:;'|il" else .6 if c.isupper() else .56 if c.isdigit() else .49 for c in t)
 def lines(t,size,width):
     """Lines the text needs in a box `width` inches wide (estimate; the audit uses the same one)."""
-    return sum(max(1,-(-em(x)*size/72//max(width,.1))) for x in str(t).split("\n"))
+    n=lambda e: max(1,-(-e*size/72//max(width,.1)))
+    return sum(n(em(x)) if n(em(x))<3 else n(em(x)*1.05) for x in str(t).split("\n"))  # long cells lose part of a word at each line end
 def height(paras,width,gap=4): return sum(lines(t,z,width)*z*1.35/72+gap/72 for t,z in paras)
 def row_height(r,widths,size,least): return max(least,max(lines(v,size,w-.16) for v,w in zip(r,widths))*size*(1.36 if any(ord(c)>0x1100 for v in r for c in str(v)) else 1.2)/72+.09)  # Korean type is taller
 def table_height(rows,widths,size,rowh,head=True): return sum(row_height(r,widths,size,rowh if i or not head else .36) for i,r in enumerate(rows))

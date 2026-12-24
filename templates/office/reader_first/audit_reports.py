@@ -78,7 +78,7 @@ def layout(pdf, source="", heads=()):
                 if b[1] >= a[3]: break
                 iw, ih = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
                 small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
-                if iw > 0 and ih > 0 and small > 0 and iw * ih / small > .35: hit.append(a[4] + "|" + b[4])
+                if iw > 0 and ih > 0 and small > 0 and iw * ih / small > .2: hit.append(a[4] + "|" + b[4])
         if hit: bad.append(f"p{n}: text over text: {', '.join(hit[:4])}")
     return n, bad
 
