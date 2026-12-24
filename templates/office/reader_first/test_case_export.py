@@ -53,6 +53,10 @@ class Export(unittest.TestCase):
         r = X.load(self.c["export"])[0]; word = next(v for v in r.values() if "robocopy" in v.lower()).split()[0]; self.c["mask"] = [word]; self.c["checks"] = [(1, "Alert Type", "Mass File Copy")]
         self.assertNotIn(word, str(X.expand(self.c)["ledger"])); self.assertIn("[name masked]", str(X.expand(self.c)["ledger"]))
         with self.assertRaises(ValueError): X.hide([r], ["ab"])
+    def test_event_store_record_replaces_a_time_the_replay_changed(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = pathlib.Path(t) / "s.csv"; p.write_text("Event Data Utctime,Host IP\n2030-01-02 03:04:05,198.51.100.77\n"); self.c["original"] = {1: ("2030-01-02 03:04:05", "host 198.51.100.77")}; self.assertTrue(any("original[1]" in b for b in X.verify(self.c)[1]))
+            self.c["confirmed"].append(S.L("원본은 198.51.100.77", "The original is 198.51.100.77")); self.c["store"] = [str(p)]; self.assertEqual(X.verify(self.c)[1], []); self.assertEqual(X.expand(self.c)["ledger"][0], ("1", "host 198.51.100.77", "2030-01-02 03:04:05"))
     def test_shared_originals(self):
         with tempfile.TemporaryDirectory() as t:
             p = pathlib.Path(t) / "b.csv"; p.write_text(pathlib.Path(self.c["export"]).read_text().replace("192.0.2.10", "198.51.100.7").split("\n2030-01-03 02:10")[0]); self.assertEqual([[x[1] for x in v] for v, _ in X.shared([self.c["export"], str(p)])], [[1, 1]])

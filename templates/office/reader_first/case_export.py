@@ -125,6 +125,15 @@ def hide(rows, words):
         p = re.compile(re.escape(w), re.I); rows = [{k: p.sub("[name masked]", v) for k, v in r.items()} for r in rows]
     return rows
 
+def store_text(c):
+    """All values of the event-store files in `store` (console CSV exports or saved JSON), so statements taken from the store are checked too."""
+    out = []; csv.field_size_limit(10 ** 8)
+    for p in c.get("store", []):
+        t = pathlib.Path(p).read_text(encoding="utf-8-sig"); out.append(t)
+        if str(p).lower().endswith(".csv"): out += [original_utc(r, c.get("offset", 9)) for r in csv.DictReader(io.StringIO(t, newline="")) if r]
+    for w in c.get("mask") or (): out = [re.sub(re.escape(str(w)), "[name masked]", t, flags=re.I) for t in out]
+    return "\n".join(out)
+
 def expand(c):
     """Fill `alerts` and `ledger` from the export so names, times, scores and platform verdicts cannot be mistyped."""
     if "export" not in c or "groups" not in c: return c  # period reports use case-list exports instead
@@ -142,7 +151,7 @@ def expand(c):
     foreign = [n for n, r in enumerate(rows, 1) if other_domains(r)]
     if foreign: notes.append({"KO": f"원본 기록에 다른 조직의 계정이나 저장소가 남아 있는 Alert: {span(foreign)}. 화면의 사용자 이름은 재생 과정에서 바뀐 것일 수 있습니다.", "EN": f"Alerts whose record still names an account or storage of another organization: {span(foreign)}. The user on screen may have been put in during replay."})
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
-    return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), {"KO": "기록 없음", "EN": "Not recorded"} if original_utc(r) == "not recorded" else original_utc(r, c.get("offset", 9))) for n, r in enumerate(rows, 1)]}
+    return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), {"KO": "기록 없음", "EN": "Not recorded"} if original_utc(r) == "not recorded" else original_utc(r, c.get("offset", 9))) if n not in c.get("original", {}) else (str(n), c["original"][n][1] or key_fields(r), c["original"][n][0]) for n, r in enumerate(rows, 1)]}
 
 TOKEN = re.compile(r"(?<![\w.:])(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|0x[0-9a-fA-F]{4,}|\d{1,3}(?:,\d{3})+|\d{4,}|[\w$-]+\.(?:exe|ps1|bat|zip|dll|vbs|js|docm?|msi|dmp|sys|key|jar|com|net|org|local))(?![\w])", re.I | re.A)
 CLOCK = re.compile(r"(?<![\d:.])(?:[01]?\d|2[0-3]):[0-5]\d(?![\d:])")
@@ -155,13 +164,16 @@ def verify(c, rows=None):
         got = rows[num - 1].get(field)
         if got is not None and (got == str(want) or (len(str(want)) > (7 if str(want).isdigit() else 3) and str(want).lower() in got.lower())): n_ok += 1
         else: bad.append(f"Alert {num} {field}: expected {want!r}, original has {(got or 'nothing')[:80]!r}")
-    n, more = grounded(c, "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more
+    extra = store_text(c)
+    for k, (when, _) in c.get("original", {}).items():
+        if not extra or when not in extra: bad.append(f"original[{k}]: {when} is in no event-store file; name the file in `store`")
+    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more
 
 def grounded(c, pool):
     """Tokens in the reader's text that `pool` (all original values, lower case) does not hold."""
     import build_case
     bad = []; n_ok = 0; known = {"00:00", "24:00"} | {str(k).lower() for k in c.get("derived", {})}; seen = set()
-    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask")}
+    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original")}
     for path, t in build_case._texts(text):
         for l in ("KO", "EN"):
             for tok in TOKEN.findall(t[l]) + CLOCK.findall(t[l]):

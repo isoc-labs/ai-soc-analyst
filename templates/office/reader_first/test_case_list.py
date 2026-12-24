@@ -26,6 +26,9 @@ class CaseList(unittest.TestCase):
     def test_reports_replay_and_a_detection_that_stops(self):
         write(self.a, [row(2000 + i, i) for i in range(1, 11)] + [row(2100, 28, what="Malware")]); w = " ".join(case_list.summary(case_list.load(self.a), d(1), D.datetime(2030, 2, 1), D.datetime(2029, 12, 1))["warnings"])
         self.assertIn("stopped inside the period: Phishing / pc1 last on 2030-01-10", w); self.assertIn("11 of 11 cases were created between 11:00 and 11:09", w)
+    def test_case_that_continues_a_full_one_is_not_counted_as_a_new_incident(self):
+        t = lambda h: D.datetime(2030, 1, 5, h); c = lambda n, at, last, size, who="pc1": dict(id=n, what="Phishing", who=who, created=at, modified=last, alerts=size)
+        self.assertEqual(case_list.continued([c(1, t(1), t(11), 1000), c(2, t(11), t(12), 5), c(3, t(11), t(12), 5, "pc2"), c(4, D.datetime(2030, 1, 9), None, 5)]), {2: 1})
     def test_refuses_another_kind_of_file(self):
         p = pathlib.Path(self.t.name) / "x.csv"; p.write_text("a,b\n1,2\n")
         with self.assertRaises(ValueError): case_list.load(p)

@@ -6,13 +6,14 @@ Scope: the same thirteen case reports (15 cases, 277 distinct alerts) and five p
 |---|---|---|
 | Original record named by every alert | 277 of 277 | that the record exists in the store |
 | Different original events | 252. Some alerts share one event, also across cases, after the replay changed document ID, host, address or time | |
-| Found in the event store | **238 of 277.** 202 agree in every compared field that carries evidence (command, process ID, bytes, result code, signature); 36 alerts of one endpoint product were matched by unique ID only | the store holds the replay of the following day, so this shows the same event, not the same copy |
-| Not found in the store | 39, looked up by document ID as well. These rest on the fields attached to the alert, and their reports say so per case | |
+| Found in the event store | **239 of 277.** 203 agree in every compared field that carries evidence (command, process ID, bytes, result code, signature); 36 alerts of one endpoint product were matched by unique ID only | the store holds the replay of the following day, so this shows the same event, not the same copy |
+| Not found in the store | 38, looked up by document ID as well. These rest on the fields attached to the alert, and their reports say so per case | |
 | Console alert count against report count | equal, and not counted as a check of the originals | |
 
 What the store changed or settled:
 - One case read as a single stolen account. The store holds six sign-in and directory records for it in two weeks, each from a different organization's connection. The report now says the link is not supported.
 - "25 failed sign-ins": one raw record. "1.77 GB sent": one raw connection of 354 bytes. Both are now reported as platform figures without support.
+- In one case the replay had changed times, addresses and PC names inside the alerts too. The report had told of remote access "seconds after" a scan; the originals are 14 hours apart and on other machines. The passage is rewritten. Every other matched alert that carries an original time agrees with the store.
 - Alerts in three cases carry other PC names and addresses than the raw event they came from. They are handled once and have one verdict everywhere.
 
 ## 2. Verdicts
@@ -32,19 +33,18 @@ All 18 sets were rebuilt: 216 files, mechanical audit without an open failure. R
 `pull_request_target` runs ended in `startup_failure` because GitHub restricts that trigger on public repositories by default since 2 December 2026. The same gate now also runs on `pull_request` with read-only rights and the same pinned commit (`governance-floor-pr.yml`). The old workflow is kept because the shared policy checker requires it, and stays red until the owner allows the trigger in an Actions policy or changes the shared policy. Limit: a pull request could edit the new workflow file.
 
 ## 5. Skill run in new sessions
-Two new sessions got only the package (commit 53290cd) and the task: no verdicts, no earlier report, no help.
+Each run was a new session that got only the package and the task: no verdicts, no earlier report, no help.
 
-| | Case report | Period report |
-|---|---|---|
-| Start | live console, one named case, no files | three case-list exports |
-| Done by the session | exported the 11 alerts, read all fields, searched the event store (10 of 11 found), wrote and built the report | counted, wrote and built the report |
-| Result | 12 files, 83 pages, 145 checks, 0 failed | 12 files, 96 pages, 129 checks, 0 failed |
-| Against the author's report | same verdict on 11 of 11 alerts; both say theft and a stolen account are not shown | every count the same |
-| Faults reported | 14 | 14 |
+| Package | Task | Result | Against the author's own work |
+|---|---|---|---|
+| 53290cd | one named case from the live console (11 alerts) | 12 files, 145 checks, 0 failed; 10 of 11 originals found | same verdict on 11 of 11 |
+| 53290cd | monthly report from case-list exports | 12 files, 129 checks, 0 failed | every count the same |
+| 1301b20 | another named case from the live console (3 alerts) | 12 files, 145 checks, 0 failed; 3 of 3 originals found | same verdict on 3 of 3; it also found the changed times the author had missed |
+| 1301b20 | a month the author had not reported | 12 files, 129 checks, 0 failed | new cases, severity, backlog and types equal a separate count |
 
-Limits: the reader is the same kind of model using the same rules, so agreement shows that the Skill repeats its result, **not that the verdicts are right**. The case was one of the thirteen used in development, under a new number; it is not a held-out case.
+Limits: the reader is the same kind of model using the same rules, so agreement shows that the Skill repeats its result, **not that the verdicts are right**. Both cases belong to the thirteen used in development, under new numbers; neither is a held-out case.
 
-Corrected afterwards: cloud sign-in, directory, Kerberos and LDAP records showed platform text instead of original fields; names of outside people could reach the register (now `mask`); leftovers of another organization and one name with several account IDs are now reported; failure rates count as platform totals; the event-store step gives field names, a full address and the search by document ID; whole months are compared with whole months; a detection that stops inside the period, a scheduled replay and values taken on the export day are reported. The corrections are covered by tests. The two runs were not repeated in full on the corrected package.
+The runs reported 52 faults or gaps in all. Those that could change a conclusion are corrected: original fields for cloud, directory and Kerberos records; `mask` for outside names; leftovers of another organization; search by document ID and by the records behind a correlation; `store` and `original` for values the replay changed; following the parent process; whole-month comparison; detections that stop; and **cases that only continue one that had reached 1,000 alerts** (22 of 82 Critical cases in the half-year), which the period reports now state. After these corrections the content of the last two runs was rebuilt with the changed code without a failure; no new session has used the corrected package from start to finish.
 
 ## 6. Not done
 - Independent analyst verdicts, reader tests with the three roles, model comparison: NOT_RUN. The author's own assessment stays below 85 and is not a score. **No pass is claimed.**

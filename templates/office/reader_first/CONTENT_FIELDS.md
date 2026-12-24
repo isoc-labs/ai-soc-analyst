@@ -17,6 +17,8 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 | `groups` | dict(`n` alert numbers, `name`, `v` TP/BP/FP/INC, `conf` H/M/L, `why`). Every alert in exactly one group | `why` 2 sentences |
 | `checks` | (alert number, export column, expected value): the original field behind each key statement. Part of a text is enough; a number of up to 7 digits must match in full | 8 or more |
 | `mask` | names, addresses or paths of people outside the case, for example `["lee@other.example"]`. Replaced by "[name masked]" everywhere; the export is not changed | |
+| `store` | files exported from the event store (CSV or saved JSON). Their values count as originals in the number check | |
+| `original` | {alert number: ("YYYY-MM-DD HH:MM:SS" UTC, original fields or "")} where the store shows another time or host than the alert. It replaces that row of the register and must be in a `store` file | |
 | `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
 | `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed". Shown in every B and C file; A shows a fixed "not reviewed" line until `reviewed` is True | |
 | `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) crop share, caption)) | 2-3, one table or capture each |
@@ -44,6 +46,15 @@ Same first-page fields and length limits (`file` to `qa`, `decisions` and `risk`
 | `compare` | dict(`previous`=(start, end), `current`=(start, end), `records`=[creation times], `note`). Ends are exclusive. `note` is required when the periods are not like for like |
 | `checks` | (name, computed, source); a difference stops the build. Compute with `case_list.py` instead of typing both sides |
 | `un_title`, `dec_title`, `scope_title` | slide titles |
+
+The number check looks for the digits anywhere in the exports, so it catches a mistyped address or case number, not a wrong count: put every count in `checks`. `unmeasured` holds 3-5 rows; A shows the first 3. A start with real exports:
+
+```python
+import sys; sys.path.insert(0, "templates/office/reader_first"); import case_list as cl, datetime as D
+FILES = ["a.csv", "b.csv"]; A, B = D.datetime(2030, 1, 1), D.datetime(2030, 2, 1); P = cl.before(A, B); cases = cl.load(FILES); r = cl.summary(cases, A, B, P)
+C = dict(..., export=FILES, derived={"1,234": "sum of ..."}, checks=[("new", r["new"], 57)],  # 57 read by eye from the console list
+         compare=dict(previous=(P, A), current=(A, B), records=[c["created"] for c in cases], note=L("...", "...")))
+```
 
 ## Record where each statement comes from
 Keep a private note next to the content file: statement, source file or screen, field, and whether it was read, calculated or judged. The build catches a wrong number or address, not a wrong cause or conclusion, so read every sentence that explains *why* against that note before you hand over.

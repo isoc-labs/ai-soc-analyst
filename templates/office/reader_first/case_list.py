@@ -24,6 +24,14 @@ def before(a, b):
 def window(cases, a, b): return [c for c in cases if a <= c["created"] < b]
 def severity(cases): return {s: sum(c["severity"] == s for c in cases) for s in SEV}
 
+def continued(cases):
+    """{case: earlier case} where a case stopped at the alert limit and the same activity went on under a new number within about a day. Such a case is new to the list, not a new incident. Cautious: a continuation under another name is not counted."""
+    out = {}; full = [c for c in cases if c["alerts"] >= CAP and c["modified"]]; day = D.timedelta(hours=26); eps = D.timedelta(seconds=5)
+    for c in cases:
+        f = [f for f in full if f["id"] != c["id"] and (f["what"], f["who"]) == (c["what"], c["who"]) and -eps <= c["created"] - f["modified"] <= day]
+        if f: out[c["id"]] = max(f, key=lambda x: x["modified"])["id"]
+    return out
+
 def warnings(cases, a, b, p):
     """What makes these numbers easy to misread."""
     out = []; ids = sorted(c["id"] for c in cases); cur, prev = window(cases, a, b), window(cases, p, a)
@@ -34,8 +42,10 @@ def warnings(cases, a, b, p):
     if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new; they count from the new creation time, so they are missing from the backlog of earlier periods.")
     full = [c["id"] for c in cur + prev if c["alerts"] >= CAP]
     if full: out.append(f"alert count stops at {CAP}: {full}. The real number may be higher.")
-    gone = {(c["what"], c["who"]) for c in prev} - {(c["what"], c["who"]) for c in cur}
-    if gone: out.append("seen in the previous period only: " + "; ".join(f"{x} / {y}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs.")
+    on = continued(cases); n = lambda w, s=None: sum(c["id"] in on and s in (None, c["severity"]) for c in w)
+    if n(cur) or n(prev): out.append(f"cases that only continue one that reached {CAP} alerts: {n(cur)} of {len(cur)} new ({n(cur, 'Critical')} Critical) in this period, {n(prev)} of {len(prev)} ({n(prev, 'Critical')} Critical) in the previous one; at least, because a continuation under another name is not counted: {[c['id'] for c in cur if c['id'] in on]}. They are not new incidents; say so beside the count of new cases.")
+    still = {(c["what"], c["who"]) for c in cases if c["created"] < a and c["modified"] and c["modified"] >= a}; gone = {(c["what"], c["who"]) for c in prev} - {(c["what"], c["who"]) for c in cur} - still
+    if gone: out.append("seen in the previous period only, and no older case of the kind still changed: " + "; ".join(f"{x} / {y}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs.")
     last = {}
     for c in cur: last.setdefault((c["what"], c["who"]), []).append(max(c["created"], c["modified"] or c["created"]))
     quiet = [(k, max(v)) for k, v in last.items() if len(v) >= 3 and (b - max(v)).days > 7 and (b - max(v)) > 2 * (max(v) - min(v)) / (len(v) - 1)]

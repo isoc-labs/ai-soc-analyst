@@ -415,12 +415,12 @@ Case reports now cover 15 cases (277 distinct alerts) and are checked against th
 | R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
 
 ## 167 — R1/R2/R4/R5 event-store check, second reading of every verdict, CI floor on pull_request
-238 of 277 alerts were found in the event store and compared; 39 rest on the fields attached to the alert, and each report says which. A second blind reading agreed on 83.4%, and the 46 differences were settled from the originals; the rules behind the errors are now in SKILL.md and `case_export.py`. Reports corrected where a story, a count or a volume had no original behind it. The governance floor runs on `pull_request`. See evaluation/READER_FIRST_QUALITY_167.md. No acceptance is claimed.
+239 of 277 alerts were found in the event store and compared; 38 rest on the fields attached to the alert, and each report says which. A second blind reading agreed on 83.4%, and the 46 differences were settled from the originals; the rules behind the errors are now in SKILL.md and `case_export.py`. Reports corrected where a story, a count or a volume had no original behind it. The governance floor runs on `pull_request`. See evaluation/READER_FIRST_QUALITY_167.md. No acceptance is claimed.
 
 | Roadmap | Implemented | Verified | Open |
 |---|---|---|---|
 | R1 method | verdict rules rewritten | 277 alerts read twice | independent analyst |
-| R2 Skill | event-store step, shared-event tool | tests; two runs in new sessions | run from an installed copy |
+| R2 Skill | event-store step, shared-event tool | tests; four runs in new sessions | run from an installed copy |
 | R3 reports | 72 formats, 216 files | script audit | official brand |
-| R4 application | 15 cases, 5 periods | event store 238 of 277 | 39 alerts not in the store |
+| R4 application | 15 cases, 5 periods | event store 239 of 277 | 38 alerts not in the store |
 | R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
