@@ -29,15 +29,20 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 Without an export, give `alerts` = (number, time, name, score, platform verdict, analyst verdict, reason) and `ledger` = (number, original fields, original UTC time), one row per alert. The build cannot compare these with the originals, so check them yourself.
 
 ## Period
-Same first-page fields, plus:
+Same first-page fields and length limits (`file` to `qa`, `decisions` and `risk` for A, `next_update`, `coverage`), plus:
 
 | Field | What it holds |
 |---|---|
 | `period` | `daily`, `weekly`, `monthly`, `half` or `annual` |
 | `act_heading`, `actions` | plan for the next period; five values as above |
-| `sections` | dict(`aud` such as `"ABC"`, `title`, `text`, optional `chart`, `table` with `tw`, `limit`, `boldcol`) |
+| `sections` | dict(`aud` such as `"ABC"`, `title`, `text`, optional `chart` or `table` with `tw`, `limit`, `boldcol`, `only` = `docx` or `pptx` to leave it out of the other format). A gets the sections whose `aud` holds A; keep that to 2 |
+| `export` | case-list CSV files, one path or a list. The build then stops when a case number, address, time, file name or large number in the text is in none of them |
+| `derived` | {value: reason} for calculated or outside values, as for a case |
 | `chart` | dict(`kind` `stack` or `bar`, `cats`, `series`=(name, colour key C/H/M/L/ONE, values), `note`) |
 | `unmeasured` | (measure, why it is missing, what is needed) |
 | `compare` | dict(`previous`=(start, end), `current`=(start, end), `records`=[creation times], `note`). Ends are exclusive. `note` is required when the periods are not like for like |
-| `checks` | (name, computed, source); a difference stops the build |
+| `checks` | (name, computed, source); a difference stops the build. Compute with `case_list.py` instead of typing both sides |
 | `un_title`, `dec_title`, `scope_title` | slide titles |
+
+## Record where each statement comes from
+Keep a private note next to the content file: statement, source file or screen, field, and whether it was read, calculated or judged. The build catches a wrong number or address, not a wrong cause or conclusion, so read every sentence that explains *why* against that note before you hand over.

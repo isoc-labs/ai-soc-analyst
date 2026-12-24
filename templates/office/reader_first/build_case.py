@@ -1,6 +1,6 @@
 """Build A/B/C x KO/EN x Word/PowerPoint (12 files) from one private content module.
-usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png]"""
-import argparse, importlib.util, pathlib, sys
+usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png] [--replace]"""
+import argparse, importlib.util, pathlib, re, shutil, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import case_export, render_deck, render_word
 from labels import LABELS
@@ -35,18 +35,30 @@ def check(c):
 def load(path):
     spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return case_export.expand(m.C)
 
-def build(c, out, template=None, logo=None):
+def write(out, make, replace=False):
+    """Write into a new folder; a failed run leaves nothing half done. `replace` swaps out an earlier result of this builder only."""
+    out = pathlib.Path(out); part = out.with_name(out.name + ".part")
+    if out.exists() and not replace: raise FileExistsError(f"{out} exists; use --replace to build it again")
+    if out.exists() and any(p.name != "pdf" and not re.search(r"_[ABC]_(KO|EN)\.(docx|pptx)$", p.name) for p in out.iterdir()): raise FileExistsError(f"{out} holds other files; choose another folder")
+    shutil.rmtree(part, ignore_errors=True); part.mkdir(parents=True)
+    try: make(part)
+    except BaseException: shutil.rmtree(part, ignore_errors=True); raise
+    if out.exists(): shutil.rmtree(out)
+    part.rename(out)
+
+def build(c, out, template=None, logo=None, replace=False):
     if logo and not pathlib.Path(logo).is_file(): raise ValueError("Logo not found: " + str(logo))
     c = {**c, "logo": logo, "labels": {**LABELS, **({"order": LABELS["order_console"]} if "export" in c else {}), **c.get("labels", {})}}; check(c)
     if "export" in c:
         _, bad = case_export.verify(c)
         if bad: raise ValueError("Report and originals disagree:\n  " + "\n  ".join(bad))
     if template: render_deck.Deck(c, "EN", template)  # stop on an unusable template before writing
-    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
-    for a in "ABC":
+    def make(out):
+      for a in "ABC":
         for l in ("KO", "EN"):
             render_word.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); render_deck.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)
+    write(out, make, replace)
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); p.add_argument("--logo"); a = p.parse_args()
-    build(load(a.content), a.output, a.ppt_template, a.logo)
+    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); p.add_argument("--logo"); p.add_argument("--replace", action="store_true"); a = p.parse_args()
+    build(load(a.content), a.output, a.ppt_template, a.logo, a.replace)

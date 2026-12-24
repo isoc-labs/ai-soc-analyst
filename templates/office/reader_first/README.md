@@ -5,9 +5,9 @@ One bilingual content file produces 12 outputs: A executive, B manager (default)
     python build_period.py PRIVATE_CONTENT.py NEW_OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png]
     python case_export.py list|shared|verify ...
     python audit_reports.py OUTPUT_DIR --content PRIVATE_CONTENT.py --pdf PDF_DIR
-    python -m unittest -v test_build_case test_build_period test_audit_reports test_case_export
+    python -m unittest -v test_build_case test_build_period test_audit_reports test_case_export test_case_list
 
-Start from `synthetic_export_case.py` (alerts read from the console's "All Columns" case export) or `synthetic_period.py`. `CONTENT_FIELDS.md` explains every field. Keep real content files, captures and outputs outside Git. Shared wording is in `labels.py`; a content file may override single entries.
+Start from `synthetic_export_case.py` (alerts read from the console's "All Columns" case export) or `synthetic_period.py`. `case_list.py` turns the console's case-list exports into the numbers a period report needs. `CONTENT_FIELDS.md` explains every field. Keep real content files, captures and outputs outside Git. Shared wording is in `labels.py`; a content file may override single entries.
 
 Case page 1 answers: what happened, is it a real compromise, what is affected, how urgent, who does what by when. Period page 1 answers: what changed, what matters most, what to do next, and what cannot be measured yet.
 

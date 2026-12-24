@@ -18,7 +18,7 @@ fc-list :lang=ko | head -1        # 한글 폰트가 있는지 확인
 
 ```sh
 cd templates/office/reader_first
-~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period test_audit_reports test_case_export
+~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period test_audit_reports test_case_export test_case_list
 ```
 
 ## 2. Claude에서 쓰기
@@ -53,10 +53,11 @@ python build_case.py ~/private/case_000.py ~/private/out_000
 
 ```sh
 cp synthetic_period.py ~/private/weekly.py
+python case_list.py ~/private/cases.csv --from 2030-01-07 --to 2030-01-14
 python build_period.py ~/private/weekly.py ~/private/out_weekly
 ```
 
-출력 폴더는 새 폴더여야 합니다. 이전 결과를 덮어쓰지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`, Word 머리말에 넣을 로고가 있으면 `--logo 파일.png`를 붙입니다. 마스터는 16:9(13.333 x 7.5인치)여야 하고, 그 안의 예시 슬라이드는 자동으로 빠집니다.
+출력 폴더는 새 폴더여야 합니다. 같은 폴더에 다시 만들려면 `--replace`를 붙입니다. 다른 파일이 섞인 폴더는 바꾸지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`, Word 머리말에 넣을 로고가 있으면 `--logo 파일.png`를 붙입니다. 마스터는 16:9(13.333 x 7.5인치)여야 하고, 그 안의 예시 슬라이드는 자동으로 빠집니다.
 
 완성본 자동 점검(LibreOffice와 `pdftotext` 필요):
 
@@ -73,7 +74,9 @@ cd - && python audit_reports.py ~/private/out_000 --content ~/private/case_000.p
 | 확인 | 방법 |
 |---|---|
 | 테넌트 | 화면 오른쪽 위 테넌트가 대상 테넌트인지 봅니다. 세션이 다시 열리면 "All Tenants"로 바뀔 수 있습니다 |
-| 수치 | 콘솔 합계와 목록 합계를 `checks`에 넣습니다. 다르면 생성이 멈춥니다 |
+| 수치 | 콘솔 Case 목록에서 Export CSV로 받은 파일을 `case_list.py`로 읽습니다. 신규, 등급, 유형, 미해결, 경과 시간과 주의할 점이 나옵니다. 콘솔 합계와 목록 합계를 `checks`에 넣고, 다르면 생성이 멈춥니다 |
+| Alert 수 | 목록의 Size 열을 씁니다. Case 이름의 "and 57 others"는 전체 수가 아닙니다. Size는 1,000에서 멈춥니다 |
+| 종결 수 | "열린 Case" 목록에는 종결된 Case가 없습니다. 종결 목록도 확인하고, 못 했으면 0이 아니라 미확인으로 적습니다 |
 | 원본 | 플랫폼 AI 요약의 문장을 원본 JSON과 대조합니다 |
 | 화면 | 완성된 파일을 열어 모든 쪽을 눈으로 봅니다 |
 | 판정 | 독립 분석가의 검토 전이면 보고서에 그렇게 적습니다 |

@@ -2,7 +2,7 @@ import copy, datetime as D, pathlib, tempfile, unittest
 from unittest import mock
 from docx import Document
 from pptx import Presentation
-import build_period, flow, synthetic_period
+import audit_reports, build_period, flow, synthetic_period
 from test_build_case import text
 FONT = lambda: mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",))  # structure test only
 
@@ -51,12 +51,31 @@ class BuildPeriod(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); body = text(o / "SYNW01_C_EN.pptx")
         for n in (1, 2, 3): self.assertIn(f"New case list ({n}/3)", body)
     def test_unequal_periods_need_an_explanation(self):
-        d = lambda m, x: D.datetime(2030, m, x); rec = [d(7, 16), d(8, 2), d(8, 31)]; cmp = dict(previous=(d(7, 1), d(8, 1)), current=(d(8, 1), d(9, 1)), records=rec)
+        d = lambda m, x: D.datetime(2030, m, x); rec = [D.datetime(2030, 7, 16) + D.timedelta(n) for n in range(47)]; cmp = dict(previous=(d(7, 1), d(8, 1)), current=(d(8, 1), d(9, 1)), records=rec)
         self.assertEqual(build_period.compare_gaps(**cmp), ["previous period starts before the first record (2030-07-16)"])
         self.assertEqual(build_period.compare_gaps((d(7, 16), d(8, 1)), (d(8, 16), d(9, 1)), rec), [])
+        self.assertIn("days in a row without a record", build_period.compare_gaps((d(8, 1), d(8, 8)), (d(8, 8), d(8, 15)), [x for x in rec if x.day not in (9, 10, 11, 12, 13)])[0])
         self.assertIn("lengths differ", build_period.compare_gaps((d(7, 16), d(8, 1)), (d(8, 1), d(9, 1)), rec)[0])
         self.bad(lambda c: c.update(compare=cmp)); c = copy.deepcopy(synthetic_period.C); c["compare"] = {**cmp, "note": synthetic_period.L("기간이 다릅니다.", "The periods differ.")}
         with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); self.assertIn("The periods differ.", text(o / "SYNW01_B_EN.docx"))
+    def test_section_for_one_format_only(self):
+        c = copy.deepcopy(synthetic_period.C); c["sections"][1]["only"] = "docx"; title = c["sections"][1]["title"]["EN"]
+        with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); self.assertIn(title, text(o / "SYNW01_C_EN.docx")); self.assertNotIn(title, text(o / "SYNW01_C_EN.pptx"))
+        self.bad(lambda c: c["sections"][1].update(only="pdf"))
+    def test_section_without_table_or_chart_keeps_its_text(self):
+        c = copy.deepcopy(synthetic_period.C); c["sections"].append(dict(aud="C", title=synthetic_period.L("본문만", "Text only"), text=synthetic_period.L("이 문장은 보여야 합니다.", "This sentence must be visible.")))
+        with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); self.assertIn("This sentence must be visible.", text(o / "SYNW01_C_EN.pptx"))
+    def test_long_text_pushes_the_table_down(self):
+        c = copy.deepcopy(synthetic_period.C); c["sections"][1]["text"] = synthetic_period.L("가나다라마바사 " * 45, "A long explanation of the list. " * 22)
+        with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); self.assertEqual(audit_reports.overlaps(o / "SYNW01_C_EN.pptx") + audit_reports.overlaps(o / "SYNW01_C_KO.pptx"), [])
+    def test_stops_on_a_first_page_that_is_too_long(self): self.bad(lambda c: c["headline"].update(EN="word " * 60))
+    def test_replace_keeps_other_files_safe(self):
+        with tempfile.TemporaryDirectory() as t, FONT():
+            o = pathlib.Path(t) / "x"; build_period.build(synthetic_period.C, o)
+            with self.assertRaises(FileExistsError): build_period.build(synthetic_period.C, o)
+            build_period.build(synthetic_period.C, o, replace=True); (o / "notes.txt").write_text("keep")
+            with self.assertRaises(FileExistsError): build_period.build(synthetic_period.C, o, replace=True)
+            self.assertEqual((o / "notes.txt").read_text(), "keep"); self.assertEqual([p.name for p in o.parent.iterdir()], ["x"])
     def test_stops_on_unknown_period(self): self.bad(lambda c: c.update(period="fortnight"))
 
 if __name__ == "__main__": unittest.main()

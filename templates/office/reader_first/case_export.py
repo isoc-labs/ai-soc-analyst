@@ -56,7 +56,7 @@ def span(nums):
 
 def expand(c):
     """Fill `alerts` and `ledger` from the export so names, times, scores and platform verdicts cannot be mistyped."""
-    if "export" not in c: return c
+    if "export" not in c or "groups" not in c: return c  # period reports use case-list exports instead
     rows = load(c["export"]); used = [n for g in c["groups"] for n in g["n"]]; want = list(range(1, len(rows) + 1))
     if sorted(used) != want: raise ValueError(f"Every alert belongs to exactly one group; missing {sorted(set(want) - set(used))}, repeated {sorted({n for n in used if used.count(n) > 1})}, unknown {sorted(set(used) - set(want))}")
     if any(g.get("conf") not in CONF for g in c["groups"]): raise ValueError("Each group needs conf H, M or L")
@@ -74,8 +74,13 @@ def verify(c, rows=None):
         got = rows[num - 1].get(field)
         if got is not None and (got == str(want) or (len(str(want)) > 3 and not str(want).isdigit() and str(want).lower() in got.lower())): n_ok += 1
         else: bad.append(f"Alert {num} {field}: expected {want!r}, original has {(got or 'nothing')[:80]!r}")
-    pool = "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows); known = {str(k).lower() for k in c.get("derived", {})}; seen = set()
-    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack")}
+    n, more = grounded(c, "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more
+
+def grounded(c, pool):
+    """Tokens in the reader's text that `pool` (all original values, lower case) does not hold."""
+    import build_case
+    bad = []; n_ok = 0; known = {str(k).lower() for k in c.get("derived", {})}; seen = set()
+    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period")}
     for path, t in build_case._texts(text):
         for l in ("KO", "EN"):
             for tok in TOKEN.findall(t[l]):

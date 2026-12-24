@@ -1,0 +1,50 @@
+"""Read the console's Cases > Export CSV files and give the numbers a period report needs.
+usage: python case_list.py FILE.csv [FILE.csv ...] --from 2030-01-07 --to 2030-01-14 [--previous 2029-12-31]
+Dates are [from, to) in the export's own time zone (the browser's). --previous defaults to a period of the same length just before.
+The open queue never contains closed cases: read the closed queue too, or say that closures are unknown."""
+import argparse, collections, csv, datetime as D, io, pathlib, sys
+SEV = ("Critical", "High", "Medium", "Low"); CAP = 1000
+
+def load(paths):
+    """Cases from one or more exports, once each. A range that needs several files is joined by case ID; the file read last wins."""
+    out = {}; num = lambda v: int(float((v or "0").replace(",", ""))); at = lambda v: D.datetime.fromisoformat(v[:19]) if v else None
+    for p in [paths] if isinstance(paths, (str, pathlib.Path)) else paths:
+        rows = list(csv.DictReader(io.StringIO(pathlib.Path(p).read_text(encoding="utf-8-sig"), newline="")))
+        if not rows or not {"Case ID", "Created At", "Severity"} <= set(rows[0]): raise ValueError("Not a case-list export: " + str(p))
+        for r in rows: out[num(r["Case ID"])] = dict(id=num(r["Case ID"]), name=r["Case Name"], created=at(r["Created At"]), modified=at(r.get("Last Modified")), closed=at(r.get("Closed At")), severity=r["Severity"], score=float(r.get("Score") or 0),
+            status=r.get("Status", ""), owner="" if r.get("Assignee") in (None, "", "Unassigned") else r["Assignee"], verdict=r.get("Verdict") or "", alerts=num(r.get("Size")), what=r.get("What", ""), who=r.get("Who", ""), tenant=r.get("Tenant", ""), raw=r)
+    return sorted(out.values(), key=lambda c: (c["created"], c["id"]))
+
+def window(cases, a, b): return [c for c in cases if a <= c["created"] < b]
+def severity(cases): return {s: sum(c["severity"] == s for c in cases) for s in SEV}
+
+def warnings(cases, a, b, p):
+    """What makes these numbers easy to misread."""
+    out = []; ids = sorted(c["id"] for c in cases); cur, prev = window(cases, a, b), window(cases, p, a)
+    top = 0; reset = []
+    for c in cases:  # numbers grow with time; a much older number with a new creation time was not first opened then
+        if c["id"] < top - max(100, len(cases)): reset.append(c["id"])
+        top = max(top, c["id"])
+    if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new.")
+    full = [c["id"] for c in cur + prev if c["alerts"] >= CAP]
+    if full: out.append(f"alert count stops at {CAP}: {full}. The real number may be higher.")
+    gone = {(c["what"], c["who"]) for c in prev} - {(c["what"], c["who"]) for c in cur}
+    if gone: out.append("seen in the previous period only: " + "; ".join(f"{x} / {y}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs.")
+    if not any(c["closed"] for c in cases): out.append("no closed case in these files. The open queue cannot show closures; check the closed queue before writing 'none closed'.")
+    if len({c["tenant"] for c in cases}) > 1: out.append("more than one tenant: " + ", ".join(sorted({c["tenant"] for c in cases})))
+    return out
+
+def summary(cases, a, b, p):
+    cur, prev = window(cases, a, b), window(cases, p, a); days = lambda w: (w[1] - w[0]).days
+    opened = lambda t: [c for c in cases if c["created"] < t and not (c["closed"] and c["closed"] < t)]
+    kinds = lambda w: {k: (n, sum(c["alerts"] for c in w if c["what"] == k)) for k, n in collections.Counter(c["what"] for c in w).most_common()}
+    end = opened(b); age = lambda c: (b - c["created"]).days
+    return dict(new=len(cur), new_severity=severity(cur), previous=len(prev), previous_severity=severity(prev), kinds=kinds(cur), previous_kinds=kinds(prev), days=(days((a, b)), days((p, a))),
+        open_start=len(opened(a)), open_end=len(end), open_end_severity=severity(end), open_over_30_days=sum(age(c) > 30 for c in end), owned=sum(bool(c["owner"]) for c in cases), judged=sum(bool(c["verdict"]) for c in cases), closed=sum(bool(c["closed"]) for c in cases), warnings=warnings(cases, a, b, p))
+
+if __name__ == "__main__":
+    q = argparse.ArgumentParser(); q.add_argument("files", nargs="+"); q.add_argument("--from", dest="a", required=True); q.add_argument("--to", dest="b", required=True); q.add_argument("--previous"); z = q.parse_args()
+    a, b = D.datetime.fromisoformat(z.a), D.datetime.fromisoformat(z.b); p = D.datetime.fromisoformat(z.previous) if z.previous else a - (b - a); cs = load(z.files); raw = sum(len(load(f)) for f in z.files)
+    print(f"{raw} rows in {len(z.files)} file(s), {raw - len(cs)} duplicates, {len(cs)} cases, created {cs[0]['created']} to {cs[-1]['created']}")
+    r = summary(cs, a, b, p); warn = r.pop("warnings"); [print(f"{k}: {v}") for k, v in r.items()]; [print("NOTE", w) for w in warn]
+    print("kinds show (cases, alerts). One activity can be split into a different number of cases, so compare alerts as well.")

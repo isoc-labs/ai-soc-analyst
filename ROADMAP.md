@@ -402,3 +402,14 @@ All 683 pages and slides of the 120 files audited by script and viewed; defects 
 | R3 reports | 72 formats, 120 files | script audit, all pages viewed | official brand |
 | R4 application | 6 of at least 10 cases | 291 values against originals | 4 or more cases, event store |
 | R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 166 — R1/R2/R3/R4/R5 fifteen applied cases, export-checked builders and separate-agent runs
+Case reports now cover 15 cases (277 distinct alerts) and are checked against the console export while building; period reports are checked against the exported case list. Reports corrected: alert counts taken from case names were too low, and 15 cases with reset creation times are now marked. SKILL.md rewritten as one short entry point. A separate agent collected a week of cases live and a second one finished the report; its 15 findings are fixed. The live case run is not complete. The reader-first tests now run in CI; before this they did not. See evaluation/READER_FIRST_QUALITY_166.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | applied to 15 cases, 277 alerts | second analyst |
+| R2 Skill | yes | package, tests, one live weekly run by separate agents | live case run, run from an installed copy |
+| R3 reports | 72 formats, 216 files | script audit, all pages viewed | official brand |
+| R4 application | 15 cases, 5 periods | 477 statements against originals | event store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |

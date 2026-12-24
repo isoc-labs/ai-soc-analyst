@@ -50,7 +50,7 @@ FILES = (
     *("templates/office/reader_first/" + n for n in ("README.md", "build_case.py", "flow.py", "render_deck.py",
         "render_word.py", "synthetic_case.py", "test_build_case.py", "labels.py", "build_period.py",
         "synthetic_period.py", "test_build_period.py", "audit_reports.py", "test_audit_reports.py",
-        "case_export.py", "test_case_export.py", "synthetic_export.csv", "synthetic_export_case.py", "CONTENT_FIELDS.md")),
+        "case_export.py", "test_case_export.py", "case_list.py", "test_case_list.py", "synthetic_export.csv", "synthetic_export_case.py", "CONTENT_FIELDS.md")),
     "docs/READER_FIRST_GUIDE_KO.md",
     "templates/periodic/period_receipt.mjs", "templates/periodic/period_intake.py",
     "templates/periodic/periodic_rollup.py", "templates/periodic/render_periodic.py",

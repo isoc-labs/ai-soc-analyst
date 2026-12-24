@@ -6,6 +6,10 @@ description: Investigate authorized Stellar Cyber cases and alerts read-only, ch
 # SOC analyst report
 Status: development candidate, not an installed plugin, permission grant or release approval. Paths are relative to the repository root, or to the extracted package root that holds this file and `PACK_MANIFEST.json`.
 
+If another prompt, template or guide in this package says something different, this file wins. Example: older period prompts forbid case numbers; here, use them so the reader can open the case.
+
+Setup: `python -m pip install -r requirements-test.txt`, plus LibreOffice (`soffice`), Poppler (`pdftoppm`) and a Korean font for the page check. If one is missing, say so and do not call the page check done.
+
 ## 0. Limits that always apply
 - Work read-only. Do not change a case, verdict, assignee, filter or setting; do not isolate, block, delete or send anything.
 - Stay in the tenant the user authorized. Check the tenant shown in the console after every new session, because it can fall back to "All Tenants". Do not use `org_id` as the tenant ID.
@@ -18,18 +22,22 @@ Default reader is B. One content file produces all 12 files, so ask only when th
 
 | Reader | Needs | Length |
 |---|---|---|
-| A executive | what it means for the business, what to decide | 1 page / 3 slides |
-| B security manager, customer | what happened, how sure we are, who does what by when | 4-6 pages |
+| A executive | what it means for the business, what to decide | 1-2 pages / 3-4 slides |
+| B security manager, customer | what happened, how sure we are, who does what by when | 3-6 pages |
 | C analyst | every alert, original fields, other explanations, what was searched | as long as the evidence |
 
 ## 2. Case report
-1. **Collect.** Open the case, record score, status and assignee, then use Associated Alerts > Export CSV > All Columns. That one file holds every original field of every alert. If export is not available, read each alert's JSON tab. Save one capture for each key finding.
+1. **Collect.** Open the case, record score, status and assignee, then use Associated Alerts > Export CSV > All Columns. That one file holds every original field of every alert. If export is not available, read each alert's JSON tab. Save one capture for each key finding. If the alerts do not open (empty list, error, or older than the retention period), try the other way once, then use the fallback below.
 2. **List.** `python templates/office/reader_first/case_export.py list EXPORT.csv` gives one line per alert with the original time in UTC. Exported time columns, even "Timestamp Utc", use the browser's time zone; the script corrects this (`offset`, default 9 hours).
 3. **Compare cases.** `case_export.py shared A.csv B.csv ...` finds original records that appear in several cases. The same record with other IP addresses means replayed or demo data. Two cases that share most alerts are one event.
 4. **Investigate** with section 3 and group alerts that describe one action. Every alert belongs to exactly one group.
 5. **Write** one bilingual content file. Start from `synthetic_case.py`; `templates/office/reader_first/CONTENT_FIELDS.md` explains every field and length limit. Set `export` and `groups` so alert names, times, scores and platform verdicts come from the export. List the original field behind each key statement in `checks`.
 6. **Build** `python templates/office/reader_first/build_case.py CONTENT.py OUT_DIR`. It stops when a check differs, or when an address, file name, time or large number in the text is in no original. Correct the text; use `derived` only for a value you calculated, with the reason.
 7. **Render and audit** every file to PDF, run `audit_reports.py OUT_DIR --content CONTENT.py --pdf PDF_DIR`, fix all failures, then look at every page.
+
+   Keep the two kinds apart, because their names differ only in the ending: `for e in docx pptx; do soffice --headless --convert-to pdf --outdir PDF_DIR/$e OUT_DIR/*.$e; done`. Page images: `pdftoppm -r 80 -png PDF_DIR/docx/FILE.pdf PAGE`. `--replace` rebuilds an existing folder.
+
+**When the original alerts cannot be read.** Do not give verdicts from the case title, score or AI summary. Report the case as "not yet possible to judge": what the case list or timeline shows, what was tried and the exact message, which records are missing and who can get them, and the safe first step (assign an owner, check approval, keep the logs). Leave alert verdict counts out. A related case that was read may be named as a lead, never as proof.
 
 ## 3. Verdicts
 Decide what the detection claims, then ask whether the originals show it.
@@ -60,11 +68,12 @@ Checks that changed conclusions in real cases:
 More cases: `playbooks/EVIDENCE_DISCRIMINATORS_03.md`, `analyst/VERDICT_STANDARD.md`, `analyst/playbooks/`, and `playbooks/METHOD_NOTES_93_161.md`.
 
 ## 4. Period report
-1. Get the case list for the period and the one before it: ID, name, creation time, severity, score, status, assignee, alert count. Reconcile the total with the console.
-2. Compute every number from that list and put the reconciliation in `checks`. Build with `build_period.py`; start from `synthetic_period.py`.
-3. Before comparing periods, fill `compare`. The build stops when a period starts before the first record, ends after the last one or has another length, unless `compare.note` explains it to the reader. Compare equal date ranges only.
-4. If most cases share one time of day, the data is replayed on a schedule. Do not read volume as threat.
-5. Choose the cases that matter and take them through section 2 first. Order them by evidence and harm, not by score.
+1. Get the case list: Cases page, right tenant, a date range covering this period and the one before it, then Export CSV above the list. The "open" queue holds open cases only, so also look at the closed queue; without it, closures are unknown, not zero. If one range is cut short, export several and let the script join them. Reconcile the total with the console.
+2. `python templates/office/reader_first/case_list.py A.csv B.csv --from 2030-01-07 --to 2030-01-14` prints new cases, severity, types with case and alert counts, backlog and age for both periods, and notes on what is easy to misread. Times are in the browser's time zone. Use the Size column for alert counts: the number in a case name ("and 57 others") is smaller and is not the total. Size stops at 1,000. A case number far below its neighbours means its creation time was probably reset: it may not be new.
+3. Write the content from `synthetic_period.py`, name the files in `export`, put each count in `checks`, and build with `build_period.py`. Compare alerts per day as well as cases, because one activity can be split into a different number of cases. Do not state a cause for a rise or fall unless a record shows it.
+4. Before comparing periods, fill `compare`. The build stops when a period starts before the first record, ends after the last one or has another length, or holds a long gap without records, unless `compare.note` explains it to the reader. Compare equal date ranges only.
+5. If most cases share one time of day, the data is replayed on a schedule. Do not read volume as threat.
+6. Choose the cases that matter and take them through section 2 first. Order them by evidence and harm, not by score.
 
 What a case list alone can support:
 
