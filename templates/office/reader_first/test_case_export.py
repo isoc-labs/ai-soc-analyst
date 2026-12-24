@@ -31,15 +31,21 @@ class Export(unittest.TestCase):
     def test_failed_logon_is_shown_as_failed(self):
         t = X.key_fields({"Event ID": "4625", "Event Data Status": "0xc000006d", "Event Data Targetusername": "kim", "Event Data Logontype": "3", "Event Data Ipaddress": "192.0.2.9", "Record Number": "7", "Description": "has had a successful login"}); self.assertIn("logon FAILED 0xc000006d", t); self.assertNotIn("successful", t)
     def test_replaced_address_and_shared_record_are_found(self):
-        r = {"Source IP": "10.0.0.5", "Src Tuples": "null.0.192.0.2.7", "Destination IP": "10.0.0.6", "Dst Tuples": "null.0.10.0.0.6", "Record Number": "9", "Event ID": "4624"}
-        self.assertEqual(X.original_ips(r), [("10.0.0.5", "192.0.2.7")]); self.assertEqual(X.same_record([r, {"Record Number": "0"}, r]), [[1, 3]])
+        r = {"Source IP": "10.0.0.5", "Src Tuples": "null.0.192.0.2.7", "Destination IP": "10.0.0.6", "Dst Tuples": "null.0.10.0.0.6", "Record Number": "9", "Event ID": "4624", "Process Id": "4", "Thread Id": "8"}
+        self.assertEqual(X.original_ips(r), [("10.0.0.5", "192.0.2.7")]); self.assertEqual(X.same_event([r, {"Record Number": "0"}, r]), [([1, 3], ["log record number"])])
     def test_clock_time_must_be_in_an_original(self):
         bad = X.grounded({"summary": {"KO": "23:59에 시작", "EN": "Started at 08:15"}}, "2030-01-01 08:15:10")[1]; self.assertEqual(len(bad), 1); self.assertIn("23:59", bad[0])
     def test_secrets_are_masked(self):
         s = X.mask("net user bob Pa55word! /add; mimikatz /user:bob /ntlm:abcdef0123; $password = 'x y'; card 4111 1111 1111 1111; 2030-01-02 17:25:09"); [self.assertNotIn(x, s) for x in ("Pa55word!", "abcdef0123", "x y", "4111")]; self.assertIn("17:25:09", s); self.assertIn("bob", s)
+    def test_replay_with_new_id_host_and_address_is_still_one_event(self):
+        a = {"Original ID": "A" * 20, "Event ID": "1", "Event Data Processguid": "{AB-1}", "Computer Name": "simulator", "Source IP": "192.0.2.1"}; b = {**a, "Original ID": "B" * 20, "Event Data Processguid": "{ab-1}", "Computer Name": "server1", "Source IP": "192.0.2.9"}
+        self.assertEqual(X.same_event([a, b, {**a, "Original ID": "C" * 20, "Event Data Processguid": "{AB-2}"}]), [([1, 2], ["process GUID"])])
+    def test_platform_totals_and_inferred_logons_are_marked(self):
+        self.assertTrue(X.counted({"Number Failed": "1852"})); self.assertFalse(X.counted({"Actual": "1"}))
+        r = {"Alert Type": "External Brute-Forced Successful User Login", "Login Result": "success_brute_forced"}; self.assertTrue(X.inferred_logon(r)); self.assertTrue(X.inferred_logon({**r, "Event ID": "4625"})); self.assertFalse(X.inferred_logon({**r, "Event ID": "4624"}))
     def test_shared_originals(self):
         with tempfile.TemporaryDirectory() as t:
-            p = pathlib.Path(t) / "b.csv"; p.write_text(pathlib.Path(self.c["export"]).read_text().replace("192.0.2.10", "198.51.100.7").split("\n2030-01-03 02:10")[0]); self.assertEqual([[x[1] for x in v] for v in X.shared([self.c["export"], str(p)])], [[1, 1]])
+            p = pathlib.Path(t) / "b.csv"; p.write_text(pathlib.Path(self.c["export"]).read_text().replace("192.0.2.10", "198.51.100.7").split("\n2030-01-03 02:10")[0]); self.assertEqual([[x[1] for x in v] for v, _ in X.shared([self.c["export"], str(p)])], [[1, 1]])
     def test_span(self): self.assertEqual(X.span([5, 1, 2, 3, 9, 10]), "1\u20133, 5, 9, 10")
     def test_report_shows_groups_confidence_and_full_list(self):
         with tempfile.TemporaryDirectory() as t, FONT():

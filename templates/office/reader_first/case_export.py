@@ -40,7 +40,7 @@ def key_fields(r, width=120):
     o.append(src + (f" > {dst}" + (":" + g("Destination Port") if g("Destination Port") not in ("", "0") else "") if dst and dst != src else ""))
     if g("Office365 Data Obj An"): r = {**r, "Office365 Operation": ""}; o.append(" \u00b7 ".join(x for x in (g("Office365 Data Obj An"), g("Office365 Severity"), g("Office365 Data Obj Dprm"), "object " + g("Office365 Objectid")[-12:]) if x))
     body = next((g(k) for k in ("Command Line", "Command", "Eset Command Line", "Script", "IDS Signature", "Malicious Activity", "Eset Object Uri", "Eset Trigger Event", "Office365 Operation", "URL", "Dns Query", "Dns Domain", "File Name", "Event Data Sourceimage", "Process Name") if g(k)), "") or ("" if g("Event ID") in ("4624", "4625") else "platform text: " + g("Description") if g("Description") else "")
-    if g("Event Data Originalfilename"): o.append("original name " + g("Event Data Originalfilename") + (f" ({g('Event Data Company')})" if g("Event Data Company") else ""))
+    if g("Event Data Original File Name"): o.append("original name " + g("Event Data Original File Name") + (f" ({g('Event Data Company')})" if g("Event Data Company") else ""))
     if body: o.append(cut(mask(body)))
     if g("Eset Action Taken"): o.append(g("Eset Action Taken"))
     if g("Ids Action"): o.append("IDS action " + g("Ids Action"))
@@ -57,12 +57,40 @@ def original_ips(r):
         if shown and got and got != shown: out.append((shown, got))
     return out
 
-def same_record(rows):
-    """Alerts of one case that were raised from one original event: same record number, event ID and process or logon."""
-    seen = {}
-    for n, r in enumerate(rows, 1):
-        if r.get("Record Number", "0") not in ("", "0"): seen.setdefault((r["Record Number"], r.get("Event ID"), r.get("Process Id"), r.get("Event Data Targetlogonid")), []).append(n)
-    return [v for v in seen.values() if len(v) > 1]
+def event_keys(r):
+    """Values that stay the same when a demo replay gives one original event a new document ID, host, address or time."""
+    g = lambda k: "" if r.get(k) in (None, "", "0", "-", '"-"', "null") else r[k]; k = []
+    if g("Original ID"): k.append(("document ID", g("Original ID")[:20]))
+    if g("Record Number"): k.append(("log record number", g("Record Number"), g("Event ID"), g("Process Id"), g("Thread Id")))
+    if g("Event ID") == "1" and g("Event Data Processguid"): k.append(("process GUID", g("Event Data Processguid").lower()))
+    a, b = g("Ids Payload Details Flow Bytes Toclient"), g("Ids Payload Details Flow Bytes Toserver")
+    if a.isdigit() and b and int(a) > 1000: k.append(("flow byte counts", a, b, g("IDS Signature ID")))
+    if g("Metadata Request Transaction Id") and g("Request Query"): k.append(("DNS transaction", g("Metadata Request Transaction Id"), g("Request Query")))
+    if g("Office365 Id"): k.append(("Office 365 record", g("Office365 Id")))
+    return k
+
+def same_event(rows):
+    """[(positions, reasons)] for alerts raised from one original event. Positions count from 1."""
+    top = list(range(len(rows))); by, why = {}, {}
+    def root(x):
+        while top[x] != x: x = top[x]
+        return x
+    for i, r in enumerate(rows):
+        for k in event_keys(r):
+            if k in by: why.setdefault(i, set()).add(k[0]); why.setdefault(by[k], set()).add(k[0]); top[root(i)] = root(by[k])
+            else: by[k] = i
+    out = {}
+    for i in range(len(rows)): out.setdefault(root(i), []).append(i)
+    return sorted((([i + 1 for i in v], sorted(set().union(*(why.get(i, set()) for i in v)))) for v in out.values() if len(v) > 1), key=lambda x: x[0])
+
+def counted(r):
+    """True when the claim is a number the platform worked out (failures, volume, ports). The alert holds one sample; the single events are not in the export."""
+    num = lambda k: float(r[k]) if re.fullmatch(r"[\d.]+", r.get(k, "")) else 0
+    return max(num("Actual"), num("Number Failed"), num("Total Number Failed")) > 1
+
+def inferred_logon(r):
+    """The platform calls the logon successful, but no Windows success event (4624) is in the record."""
+    return "Log" in r.get("Alert Type", "") and r.get("Login Result", "").lower().startswith("success") and r.get("Event ID") != "4624"
 
 def span(nums):
     """[1,2,3,7] -> '1\u20133, 7'"""
@@ -80,9 +108,12 @@ def expand(c):
     if any(g.get("conf") not in CONF for g in c["groups"]): raise ValueError("Each group needs conf H, M or L")
     own = {n: g for g in c["groups"] for n in g["n"]}; one = len({r["Time"][:10] for r in rows}) == 1
     alerts = [(str(n), r["Time"][11:19] if one else r["Time"][5:16], r["Alert Type"], round(float(r["Alert Score"])), VERDICT.get(r.get("Verdict"), "NONE"), own[n]["v"], own[n]["name"]) for n, r in enumerate(rows, 1)]
-    same = same_record(rows); moved = [n for n, r in enumerate(rows, 1) if original_ips(r)]; notes = []
-    if same: s = "; ".join(span(v) for v in same); notes.append({"KO": f"같은 원본 기록에서 나온 Alert: {s}. 별개의 사건으로 세지 않습니다.", "EN": f"Alerts raised from the same original record: {s}. They are not separate events."})
+    same = [v for v, _ in same_event(rows)]; moved = [n for n, r in enumerate(rows, 1) if original_ips(r)]; notes = []
+    if same: s = "; ".join(span(v) for v in same); notes.append({"KO": f"Alert {len(rows)}건은 서로 다른 원본 이벤트 {len(rows) - sum(len(v) - 1 for v in same)}건에서 나왔습니다. 같은 이벤트에서 나온 Alert: {s}.", "EN": f"The {len(rows)} alerts come from {len(rows) - sum(len(v) - 1 for v in same)} different original events. Raised from one event: {s}."})
     if moved: notes.append({"KO": f"화면의 주소와 원본 기록 안의 주소가 다른 Alert: {span(moved)}. 재생 과정에서 주소가 바뀐 것으로 보입니다.", "EN": f"Alerts whose address on screen differs from the one inside the original record: {span(moved)}. The addresses were probably replaced during replay."})
+    count = [n for n, r in enumerate(rows, 1) if counted(r)]; logon = [n for n, r in enumerate(rows, 1) if inferred_logon(r)]
+    if count: notes.append({"KO": f"횟수나 전송량은 플랫폼이 계산한 값입니다. 이벤트 하나하나는 확보하지 못했습니다: Alert {span(count)}.", "EN": f"The counts or volumes are the platform's own totals; we do not hold the single events: alerts {span(count)}."})
+    if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
     return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), {"KO": "기록 없음", "EN": "Not recorded"} if original_utc(r) == "not recorded" else original_utc(r, c.get("offset", 9))) for n, r in enumerate(rows, 1)]}
 
 TOKEN = re.compile(r"(?<![\w.:])(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|0x[0-9a-fA-F]{4,}|\d{1,3}(?:,\d{3})+|\d{4,}|[\w$-]+\.(?:exe|ps1|bat|zip|dll|vbs|js|docm?|msi|dmp|sys|key|jar|com|net|org|local))(?![\w])", re.I | re.A)
@@ -114,20 +145,18 @@ def grounded(c, pool):
     return n_ok, bad
 
 def shared(paths):
-    """Same original record in several cases: replayed or test data, or one event counted more than once. The first 20 characters are the document ID; the rest marks the replay."""
-    seen = {}
-    for p in paths:
-        for n, r in enumerate(load(p), 1):
-            if r.get("Original ID"): seen.setdefault(r["Original ID"][:20], []).append((str(p), n, r["Alert Type"]))
-    return [v for v in seen.values() if len({x[0] for x in v}) > 1]
+    """[(alerts, reasons)]: one original event in several cases, also when the replay changed its ID, host or address. Give such alerts one verdict."""
+    rows = [(str(p), n, r) for p in paths for n, r in enumerate(load(p), 1)]
+    return [([(rows[i - 1][0], rows[i - 1][1], rows[i - 1][2]["Alert Type"]) for i in v], w) for v, w in same_event([r for _, _, r in rows]) if len({rows[i - 1][0] for i in v}) > 1]
 
 if __name__ == "__main__":
     cmd, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 2 else ("", [])
     if cmd == "list":
         for n, r in enumerate(load(args[0]), 1): print(f"[{n}] {r['Time']} score {r['Alert Score']} {VERDICT.get(r.get('Verdict'), 'NONE')} | {r['Alert Type']} | {original_utc(r)} UTC | {key_fields(r, 200)}" + "".join(f" | shown {a}, original {b}" for a, b in original_ips(r)))
-        for v in same_record(load(args[0])): print("NOTE one original record behind alerts", span(v))
+        for v, w in same_event(load(args[0])): print("NOTE one original event behind alerts", span(v), "-", ", ".join(w))
+        for name, f in (("a platform total; single events not in the export", counted), ("logon success inferred by the platform, no event 4624", inferred_logon)): print("NOTE", name + ":", span([n for n, r in enumerate(load(args[0]), 1) if f(r)]) or "none")
     elif cmd == "shared":
-        for v in shared(args): print(" = ".join(f"{pathlib.Path(p).parent.name}/{pathlib.Path(p).name}[{n}]" for p, n, _ in v), "|", v[0][2])
+        for v, w in shared(args): print(" = ".join(f"{pathlib.Path(p).parent.name}/{pathlib.Path(p).name}[{n}]" for p, n, _ in v), "|", v[0][2], "|", ", ".join(w))
     elif cmd == "verify":
         sys.path.insert(0, str(pathlib.Path(__file__).parent)); import build_case
         ok, bad = verify(build_case.load(args[0])); print(f"{ok} statements found in the originals, {len(bad)} failed"); [print("  FAIL", b) for b in bad]; sys.exit(bool(bad))

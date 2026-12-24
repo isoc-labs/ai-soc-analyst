@@ -27,30 +27,32 @@ Default reader is B. One content file produces all 12 files, so ask only when th
 | C analyst | every alert, original fields, other explanations, what was searched | as long as the evidence |
 
 ## 2. Case report
-1. **Collect.** Open the case, record score, status and assignee, then use Associated Alerts > Export CSV > All Columns. That one file holds every original field of every alert. If export is not available, read each alert's JSON tab. Save one capture for each key finding; when there is none, a table of original fields serves instead. If the alerts do not open (empty list, error, or older than the retention period), try the other way once, then use the fallback below.
+1. **Collect.** Open the case, record its number, name, score, status and assignee (a demo tenant can recreate its cases every day under other numbers, so write "number as of <date>"), then use Associated Alerts > Export CSV > All Columns. That one file holds every original field of every alert. If export is not available, read each alert's JSON tab. Save one capture for each key finding; when there is none, a table of original fields serves instead. If the alerts do not open (empty list, error, or older than the retention period), try the other way once, then use the fallback below.
 2. **List.** `python templates/office/reader_first/case_export.py list EXPORT.csv` gives one line per alert with the original time in UTC, any address inside the record that differs from the one on screen, and alerts raised from one original record. Exported time columns, even "Timestamp Utc", use the browser's time zone; the script corrects this (`offset`, default 9 hours).
-3. **Compare cases.** `case_export.py shared A.csv B.csv ...` finds original records that appear in several cases. The same record with other IP addresses means replayed or demo data. Two cases that share most alerts are one event. Within a case, alerts with the same record number are one event too: read what each copy says, and do not add them up.
-4. **Investigate** with section 3 and group alerts that describe one action. Every alert belongs to exactly one group.
-5. **Write** one bilingual content file. Start from `synthetic_export_case.py`; `templates/office/reader_first/CONTENT_FIELDS.md` explains every field and length limit. Set `export` and `groups` so alert names, times, scores and platform verdicts come from the export. List the original field behind each key statement in `checks`.
-6. **Build** `python templates/office/reader_first/build_case.py CONTENT.py OUT_DIR`. OUT_DIR must be new or empty. The build stops when a check differs, or when an address, file name, clock time or number of 1,000 or more in the text is in no original. It does not check dates, small numbers or meaning; compare those yourself. Correct the text; use `derived` only for a value you calculated, with the reason.
-7. **Render and audit** every file to PDF, run `audit_reports.py OUT_DIR --content CONTENT.py --pdf PDF_DIR`, fix all failures, then look at every page.
+3. **Compare cases.** `case_export.py shared A.csv B.csv ...` finds original events that appear in several cases, even when the replay changed the document ID, host name and address, and prints why they match. The same event with other addresses means replayed or demo data. Two cases that share most alerts are one event. Within a case, copies of one event are not added up. **One original event gets one verdict in every case.** Say on the scope page how many different original events stand behind the alerts.
+4. **Check the event store.** Each row under Associated Alerts has a link that opens Threat Hunting with the "original records" query filled in. The bare Threat Hunting page can hang; that link works. In its address, `initQuery` takes a Lucene query, `timeRange` the window and `index` the store ("Windows Events", "Traffic", "Syslog", "IDPS/Malware Sandbox Events"; a wrong name hangs the page). Ask for many alerts at once by what a replay does not change: `record_number:(...)`, source port with destination port, the vendor's own event ID. Export fewer than about 200 rows at a time. Compare event ID, command, process GUID, bytes, result code and source, not only the ID. Report "found in the event store: x of N", say which were matched by ID only, and give the count of raw events when an alert claims a number ("25 failures", "1.77 GB"): one raw event does not support it.
+5. **Investigate** with section 3 and group alerts that describe one action. Every alert belongs to exactly one group.
+6. **Write** one bilingual content file. Start from `synthetic_export_case.py`; `templates/office/reader_first/CONTENT_FIELDS.md` explains every field and length limit. Set `export` and `groups` so alert names, times, scores and platform verdicts come from the export. List the original field behind each key statement in `checks`.
+7. **Build** `python templates/office/reader_first/build_case.py CONTENT.py OUT_DIR`. OUT_DIR must be new or empty. The build stops when a check differs, or when an address, file name, clock time or number of 1,000 or more in the text is in no original. It does not check dates, small numbers or meaning; compare those yourself. Correct the text; use `derived` only for a value you calculated, with the reason.
+8. **Render and audit** every file to PDF, run `audit_reports.py OUT_DIR --content CONTENT.py --pdf PDF_DIR`, fix all failures, then look at every page.
 
    Keep the two kinds apart, because their names differ only in the ending: `for e in docx pptx; do soffice --headless --convert-to pdf --outdir PDF_DIR/$e OUT_DIR/*.$e; done`. Page images: `pdftoppm -r 80 -png PDF_DIR/docx/FILE.pdf PAGE`. `--replace` rebuilds an existing folder.
 
 **When the original alerts cannot be read.** Do not give verdicts from the case title, score or AI summary. Report the case as "not yet possible to judge": what the case list or timeline shows, what was tried and the exact message, which records are missing and who can get them, and the safe first step (assign an owner, check approval, keep the logs). Leave alert verdict counts out. A related case that was read may be named as a lead, never as proof.
 
 ## 3. Verdicts
-Decide what the detection claims, then ask whether the originals show it.
+Decide which *action* the detection claims, then ask whether the originals show that action. Judge the signature's real claim, not a dramatic word such as "exploit" in the title. Work through the alerts from the original fields before reading the platform verdict.
 
 | Verdict | Use when | Example |
 |---|---|---|
-| TP | the claimed action is in the originals and nothing shows it was approved or harmless. A failed or blocked attempt is still TP; state the result separately | database export command, every reply an error |
+| TP | the claimed action is in the originals and nothing in them shows it was approved or harmless. A failed or blocked attempt is still TP; state the result separately. Unknown approval, owner or intent is not a reason for Inconclusive: list it under unknown | database export command, every reply an error; repeated failed logons, cause unknown |
 | BP | the action is real and the record itself or an approval shows it is harmless | EICAR test file; a tunnel to the product maker's own test domain |
-| FP | the claim is wrong, or a normal program was flagged only for being rare | Linux flaw reported on Windows; browser updater |
-| Inconclusive | the record contradicts the title without settling the matter, or the originals fit both a harmful and a normal reading | repeated wrong passwords from one PC that may be a saved password |
+| FP | the claim is wrong, or a normal program was flagged only for being rare | Linux flaw reported on Windows; browser updater; an installed service that started at boot |
+| Inconclusive | the record contradicts the title, the key claim rests only on a label or list, or only a platform count exists and no record shows the action | "25 failed sign-ins" with one attached record that says something else |
 
-- Failed logons are TP when speed, number of accounts or linked attack tools show guessing. Otherwise Inconclusive.
-- Title says "successful logon" but the event is 4625: the success is false. Judge the attempt that is left: TP if guessing is shown, otherwise Inconclusive. Never report a successful logon from it.
+- Repeated failed logons are TP when the records show the repetition; whether it was an attack or an old saved password goes under unknown. A single failure under a "brute force" title is Inconclusive.
+- Title says "successful logon" but the event is 4625: the claimed success is not shown. Inconclusive, and never report a successful logon from it.
+- Contact with an address known only from a reputation list: TP with low confidence. If the replay changed the address, the label belongs to the new one: check the address inside the record, and mark Inconclusive when it is a different one.
 - A real logon from an unusual place or hour, owner unknown: TP for "unusual logon", Medium at most, and "who it was" goes under unknown. If copies of the same record disagree on the source address, Inconclusive.
 - A trace of a dual-use tool such as PsExec, without approval on record: TP for the use, not for an attack.
 - Give each group a confidence. High: original fields show the action directly and agree with another record. Medium: one record, or a gap that does not change the action. Low: the platform's word or reputation only.
@@ -64,9 +66,12 @@ Checks that changed conclusions in real cases:
 - Parent process ID: several alerts with one parent are one person or one script. Event 4688 stores IDs in hexadecimal, Sysmon in decimal.
 - Script text (event 4104) read to the end: it can name the next target, the file taken, or its own test steps.
 - Low-score alerts: a large upload to a listed address and a request for the domain key account both scored 50 or less.
-- Actor object ID, not display name. Enriched user or IP values can belong to another host.
+- Actor object ID, not display name. Enriched user or IP values can belong to another host. `process_user` is the account that runs a service, not the account that logged on.
+- A command that ran is not a command that worked. Check the integrity level (Medium cannot create an administrator), exit code or a follow-up record, and write "command recorded" when the result is unknown.
+- Leftovers of the original owner in replayed data: `detected_user`, target user, SID, domain in an LDAP path, file path. Other organizations there mean the names on screen were replaced, and a story built on one name has no support.
+- Platform counts, rates and "successful logon" guesses made from traffic are the platform's own values. Say so, and say that the single events are missing.
 - Data-loss alerts: rule mode (test or block), and object ID, because one email can raise several alerts.
-- Original times: if they span months, do not tell one attack story.
+- Original times: if they span months, or their order differs from the screen, do not tell one attack story or draw an arrow between them. Confirm each action on its own.
 
 More cases: `playbooks/EVIDENCE_DISCRIMINATORS_03.md`, `analyst/VERDICT_STANDARD.md`, `analyst/playbooks/`, and `playbooks/METHOD_NOTES_93_161.md`.
 
@@ -96,4 +101,4 @@ What a case list alone can support:
 - A corporate master or logo is used only when supplied (`--ppt-template`, `--logo`). Never draw a substitute.
 
 ## 6. Before you hand over
-Say what was reviewed and what was not: alerts read, event store, PC, users, approval records. Report the audit result separately from the analysis. A clean audit is not a correct analysis, and the author's own score is not an independent review; `evaluation/REPORT_QUALITY_RUBRIC.md` and `evaluation/WP9_INDEPENDENT_REVIEW_INTAKE_47.md` describe that review. Korean usage guide: `docs/READER_FIRST_GUIDE_KO.md`.
+Say what was reviewed and what was not: alerts read, different original events, event store, PC, users, approval records. Fields attached to an alert are not a check against the event store: report that check as 0 of N until it is done. Matching the console's alert count proves only that none is missing. Report the audit result separately from the analysis. A clean audit is not a correct analysis, and the author's own score is not an independent review; `evaluation/REPORT_QUALITY_RUBRIC.md` and `evaluation/WP9_INDEPENDENT_REVIEW_INTAKE_47.md` describe that review. Korean usage guide: `docs/READER_FIRST_GUIDE_KO.md`.
