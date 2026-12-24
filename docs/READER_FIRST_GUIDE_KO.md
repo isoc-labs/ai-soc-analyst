@@ -18,7 +18,7 @@ fc-list :lang=ko | head -1        # 한글 폰트가 있는지 확인
 
 ```sh
 cd templates/office/reader_first
-~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period
+~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period test_audit_reports
 ```
 
 ## 2. Claude에서 쓰기
@@ -47,7 +47,17 @@ cp synthetic_period.py ~/private/weekly.py
 python build_period.py ~/private/weekly.py ~/private/out_weekly
 ```
 
-출력 폴더는 새 폴더여야 합니다. 이전 결과를 덮어쓰지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`를 붙입니다.
+출력 폴더는 새 폴더여야 합니다. 이전 결과를 덮어쓰지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`, Word 머리말에 넣을 로고가 있으면 `--logo 파일.png`를 붙입니다. 마스터는 16:9(13.333 x 7.5인치)여야 하고, 그 안의 예시 슬라이드는 자동으로 빠집니다.
+
+완성본 자동 점검(LibreOffice와 `pdftotext` 필요):
+
+```sh
+cd ~/private/out_000 && mkdir -p pdf
+for e in docx pptx; do soffice --headless --convert-to pdf --outdir pdf/$e *.$e; done
+cd - && python audit_reports.py ~/private/out_000 --content ~/private/case_000.py --pdf ~/private/out_000/pdf
+```
+
+파일 누락, 한글·영문의 사실 차이, 잘린 글자, 빈 쪽, 겹친 글자를 찾습니다. 내용이 맞는지는 판단하지 않습니다.
 
 ## 4. 보내기 전 확인
 

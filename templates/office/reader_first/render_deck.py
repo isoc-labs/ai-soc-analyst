@@ -15,14 +15,21 @@ class Deck:
     def __init__(s,C,lang,template=None):
         s.C,s.l=C,lang; s.p=Presentation(template) if template else Presentation()
         if not template: s.p.slide_width,s.p.slide_height=I(13.333),I(7.5)
-        s.lay=next(x for x in s.p.slide_layouts if x.name=="Title Only"); s.f="Malgun Gothic" if lang=="KO" else "Calibri"
+        elif abs(s.p.slide_width/I(13.333)-1)>.01 or abs(s.p.slide_height/I(7.5)-1)>.01: raise ValueError("The template must be 13.333 x 7.5 inches")
+        ids=s.p.slides._sldIdLst
+        for x in list(ids): s.p.part.drop_rel(x.rId); ids.remove(x)  # sample slides never reach a report
+        lay={x.name:x for x in s.p.slide_layouts}; name=next((n for n in ("Title Only","SC Title Only","SC Blank","Blank") if n in lay),None)
+        if name is None: raise ValueError("No usable layout in the template: "+", ".join(lay))
+        s.lay=lay[name]; s.f="Malgun Gothic" if lang=="KO" else "Calibri"
     def t(s,x): return x if isinstance(x,str) else x[s.l]
     def lab(s,k): return s.C["labels"][k][s.l]
     def run(s,p,x,sz,col=INK,b=False):
         r=p.add_run(); r.text=s.t(x); r.font.size=Pt(sz); r.font.bold=b; r.font.color.rgb=col; r.font.name=s.f
         e=X("a:ea"); e.set("typeface","Malgun Gothic"); r._r.get_or_add_rPr().append(e); return r
     def slide(s,title):
-        sl=s.p.slides.add_slide(s.lay); t=sl.shapes.title; t.left,t.top,t.width,t.height=I(.6),I(.42),I(12.13),I(.95)
+        sl=s.p.slides.add_slide(s.lay); t=sl.shapes.title
+        if t is None: t=sl.shapes.add_textbox(I(.6),I(.42),I(12.13),I(.95)); t.name="Title"
+        t.left,t.top,t.width,t.height=I(.6),I(.42),I(12.13),I(.95)
         tf=t.text_frame; tf.word_wrap=True; tf.vertical_anchor=MSO_ANCHOR.MIDDLE; tf.margin_left=0; p=tf.paragraphs[0]; p.alignment=PP_ALIGN.LEFT; s.run(p,title,26 if len(s.t(title))<48 else 23,NAVY,True)
         s.text(sl,.6,7.02,11,.3,[(s.C["footer"][s.l],10,MUTE,False)]); s.text(sl,12.0,7.02,.73,.3,[(str(len(s.p.slides)),10,MUTE,False)],align=PP_ALIGN.RIGHT); return sl
     def text(s,sl,x,y,w,h,paras,align=None,gap=4,fill=None,m=0,anchor=None):
@@ -91,7 +98,7 @@ class Deck:
     def s_alerts(s,sz=11.5):
         for t,A in s.pages(s.C["alert_title"],s.C["alerts"]):
             rows=[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t_,a,str(sc),s.lab(p),s.lab(o),w) for n,t_,a,sc,p,o,w in A]
-            s.table(s.slide(t),.6,1.4,[.5,.95,3.1,.6,.8,.8,5.38],rows,sz=sz,rowh=.445,color=lambda i,j,A=A:verdict_color(A[i-1][5]) if j==5 else None)
+            s.table(s.slide(t),.6,1.4,[.5,.95,3.1,.6,.8,.8,5.38],rows,sz=sz,rowh=max(.445,min(.56,5.1/(len(A)+1))),color=lambda i,j,A=A:verdict_color(A[i-1][5]) if j==5 else None)
     def pages(s,title,items,most=11):
         """Split a long list evenly over slides so no table runs off the page."""
         k=-(-len(items)//most) or 1; per=-(-len(items)//k)

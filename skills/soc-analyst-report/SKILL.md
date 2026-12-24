@@ -113,3 +113,7 @@ More checks on original JSON:
 5. Search every field for test tools and test files (attack simulators, the EICAR file, demo flags). They support a benign reading, but only an approval record confirms it.
 6. An aggregate such as bytes sent may not match the single record attached to the alert. State which one you use.
 7. A platform false-positive verdict is a claim too. Keep an alert INCONCLUSIVE when the action succeeded and its purpose is unknown.
+
+## Finished-set audit (§165)
+After building, render every file to PDF and run `templates/office/reader_first/audit_reports.py OUTPUT_DIR --content CONTENT.py --pdf PDF_DIR`. Fix every failure, then look at every page: the script does not see text inside images and does not judge meaning. Tell the user the audit result separately from the analysis result. A clean audit is not an analyst review, and an author's own rating is not a quality score.
+When the user supplies the corporate PowerPoint master or logo, pass them with `--ppt-template` and `--logo`. If they are not supplied, build with the neutral design and say so; never draw a substitute logo.

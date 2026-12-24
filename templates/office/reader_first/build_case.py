@@ -1,5 +1,5 @@
 """Build A/B/C x KO/EN x Word/PowerPoint (12 files) from one private content module.
-usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx]"""
+usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png]"""
 import argparse, importlib.util, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import render_deck, render_word
@@ -31,12 +31,15 @@ def check(c):
 def load(path):
     spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m.C
 
-def build(c, out, template=None):
-    c = {**c, "labels": {**LABELS, **c.get("labels", {})}}; check(c); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
+def build(c, out, template=None, logo=None):
+    if logo and not pathlib.Path(logo).is_file(): raise ValueError("Logo not found: " + str(logo))
+    c = {**c, "logo": logo, "labels": {**LABELS, **c.get("labels", {})}}; check(c)
+    if template: render_deck.Deck(c, "EN", template)  # stop on an unusable template before writing
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
     for a in "ABC":
         for l in ("KO", "EN"):
             render_word.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); render_deck.build(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); a = p.parse_args()
-    build(load(a.content), a.output, a.ppt_template)
+    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); p.add_argument("--logo"); a = p.parse_args()
+    build(load(a.content), a.output, a.ppt_template, a.logo)

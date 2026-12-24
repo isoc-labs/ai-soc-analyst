@@ -391,3 +391,14 @@ Reconciled §161 with actual main. Existing local approved brand assets hash-mat
 
 ## 164 — R3/R4 period reports, six applied cases and defect fixes
 One period builder added next to the case builder, covering the 60 period outputs of the 72-report catalog. Applied to five periods and six demonstration cases (42 alerts read to original JSON); see evaluation/READER_FIRST_APPLICATION_164.md. Fixed: Word footer named one fixed case, long alert lists ran off the slide, left-pointing arrows missed their boxes, trailing whitespace that failed CI. SKILL §164 adds original-record checks learned from the cases. Guide: docs/READER_FIRST_GUIDE_KO.md. Automation contract extended in docs/READ_ONLY_REPORT_WORKFLOW_DRAFT.md, still design only. Open: independent review, reader and model evaluation, official master and logo, more applied cases.
+
+## 165 — R2/R3/R5 full render audit, brand-ready builders and review preparation
+All 683 pages and slides of the 120 files audited by script and viewed; defects fixed and covered by tests (evaluation/READER_FIRST_QUALITY_165.md). Added `audit_reports.py`. The builders now accept the corporate master layout name used by the earlier renderer, drop its sample slides, keep the master unchanged and place a supplied logo in Word; tested with a made-up master only, because the official files are not on the development host. Formats (72 of 72 built) and files (120) are reported separately. Working score profile: rubric v0.1; author self-assessment stays below 85, so no acceptance is claimed. Blind review packet and an unseen-case draw are prepared. Skill discovery in a new process passes; a model run is NOT_RUN.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | applied to 6 cases, 42 alerts | wider case mix |
+| R2 Skill | yes | package, tests, discovery | run from an installed copy |
+| R3 reports | 72 formats, 120 files | script audit, all pages viewed | official brand |
+| R4 application | 6 of at least 10 cases | 291 values against originals | 4 or more cases, event store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |

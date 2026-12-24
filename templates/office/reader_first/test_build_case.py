@@ -3,6 +3,7 @@ from docx import Document
 from pptx import Presentation
 from unittest import mock
 import build_case, flow, synthetic_case
+FONT = lambda: mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",))  # structure test only
 
 def text(p):
     if p.suffix == ".docx":
@@ -71,5 +72,31 @@ class BuildCase(unittest.TestCase):
     def test_rejects_unknown_verdict(self): self.bad(lambda c: c["alerts"].__setitem__(0, c["alerts"][0][:5] + ("MAYBE",) + c["alerts"][0][6:]))
     def test_rejects_diagram_outside_area(self): self.bad(lambda c: c["nodes"].__setitem__(0, c["nodes"][0][:2] + (30, 20, 11) + c["nodes"][0][5:]))
     def test_rejects_missing_capture(self): self.bad(lambda c: c["findings"][0].update(cap=("none.png", (0, 0, 0, 0), c["headline"])))
+
+class CorporateTemplate(unittest.TestCase):
+    """A made-up master stands in for the private corporate file, which is never stored here."""
+    def make(self, folder, layout, width=13.333):
+        from pptx import Presentation; from pptx.util import Inches; import matplotlib.pyplot as plt
+        logo = pathlib.Path(folder) / "logo.png"; plt.imsave(logo, [[(.1, .4, .8)] * 60] * 16)
+        p = Presentation(); p.slide_width, p.slide_height = Inches(width), Inches(7.5)
+        keep = next(x for x in p.slide_layouts if x.name == "Blank"); keep.name = layout
+        for x in list(p.slide_layouts):
+            if x.name == "Title Only" and layout != "Title Only": x.name = "Unused"
+        part, rid = p.slide_master.part.get_or_add_image_part(str(logo)); pic = p.slide_master.shapes._spTree; from pptx.oxml.shapes.picture import CT_Picture
+        pic.append(CT_Picture.new_pic(99, "Logo", "Made-up logo", rid, Inches(11), Inches(.2), Inches(1.5), Inches(.4)))
+        p.slides.add_slide(keep).shapes.add_textbox(0, 0, Inches(3), Inches(1)).text_frame.text = "SAMPLE SLIDE"; f = pathlib.Path(folder) / "master.pptx"; p.save(f); return f, logo
+    def test_master_kept_samples_removed_and_logo_in_word(self):
+        import hashlib, zipfile; from docx import Document; from pptx import Presentation
+        with tempfile.TemporaryDirectory() as t, FONT():
+            f, logo = self.make(t, "SC Blank"); o = pathlib.Path(t) / "o"; build_case.build(synthetic_case.C, o, str(f), str(logo)); sha = lambda b: hashlib.sha256(b).hexdigest()
+            for q in o.glob("*.pptx"):
+                p = Presentation(q); self.assertEqual({s.slide_layout.name for s in p.slides}, {"SC Blank"}); body = " ".join(h.text_frame.text for s in p.slides for h in s.shapes if h.has_text_frame); self.assertNotIn("SAMPLE", body); self.assertIn(synthetic_case.C["headline"]["KO" if "_KO" in q.name else "EN"], body)
+                with zipfile.ZipFile(f) as a, zipfile.ZipFile(q) as b: self.assertEqual(sha(a.read("ppt/slideMasters/slideMaster1.xml")), sha(b.read("ppt/slideMasters/slideMaster1.xml"))); self.assertEqual(sha(a.read("ppt/theme/theme1.xml")), sha(b.read("ppt/theme/theme1.xml")))
+            for q in o.glob("*.docx"): self.assertEqual([sha(r.target_part.blob) for r in Document(q).sections[0].header.part.rels.values() if "image" in r.reltype], [sha(logo.read_bytes())])
+    def test_wrong_template_or_logo_stops(self):
+        with tempfile.TemporaryDirectory() as t, FONT():
+            for n, (f, l) in enumerate([(self.make(t, "Other")[0], None), (self.make(t, "SC Blank", 10)[0], None), (None, "missing.png")]):
+                with self.assertRaises(ValueError): build_case.build(synthetic_case.C, pathlib.Path(t) / f"x{n}", f and str(f), l)
+                self.assertFalse((pathlib.Path(t) / f"x{n}").exists())
 
 if __name__ == "__main__": unittest.main()

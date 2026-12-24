@@ -35,6 +35,7 @@ class Doc:
         sec=d.sections[0]; sec.page_width,sec.page_height=Cm(21),Cm(29.7)
         sec.left_margin=sec.right_margin=Cm(2); sec.top_margin=Cm(2); sec.bottom_margin=Cm(1.8)
         d.core_properties.title=C["headline"][lang]; d.core_properties.author="AI-SOC Analyst"; d.core_properties.comments=""
+        if C.get("logo"): q=sec.header.paragraphs[0]; q.alignment=WD_ALIGN_PARAGRAPH.RIGHT; q.add_run().add_picture(C["logo"],width=Cm(3.6)); sec.header_distance=Cm(.8)
         p=sec.footer.paragraphs[0]; r=p.add_run(C["footer"][lang]+"  ·  "); r.font.size=Pt(8.5); r.font.color.rgb=MUTE
         for t in ("begin","PAGE","end"):
             r=p.add_run(); r.font.size=Pt(8.5); r.font.color.rgb=MUTE
@@ -74,8 +75,12 @@ class Doc:
                 elif j==boldcol: r.bold=True; r.font.color.rgb=NAVY
                 if colors and i and colors(i,j): r.font.color.rgb=colors(i,j); r.bold=True
                 if fill0 and j==0 and not (head and i==0): s.shade(c,fill0)
-                if i<(len(rows)-1 if len(rows)<=10 else 2): q.paragraph_format.keep_with_next=True
+                if i<(len(rows)-1 if len(rows)<=9 else 2): q.paragraph_format.keep_with_next=True
         g=s.d.add_paragraph(); g.paragraph_format.space_after=Pt(4); g.paragraph_format.line_spacing=0.6; return tb
+    def drop_gap(s):
+        """Remove the spacer under a table that ends a page; it could spill onto an empty page."""
+        q=s.d.paragraphs[-1]
+        if not q.text and q._p.getprevious() is not None and q._p.getprevious().tag==qn("w:tbl"): q._p.getparent().remove(q._p)
     def strip(s):
         it=s.C["strip"]; tb=s.d.add_table(rows=1,cols=len(it)); tb.alignment=WD_TABLE_ALIGNMENT.CENTER
         for c,(a,b,n,col) in zip(tb.rows[0].cells,it):
@@ -102,7 +107,7 @@ class Doc:
     def quick(s,n=3):
         s.table([2.6,3.6,10.8],[(s.lab("when"),s.lab("who"),s.lab("what"))]+[(a[0],a[1],a[2]) for a in s.C["actions"][:n]],boldcol=0)
     def alerts(s):
-        s.table([1.1,1.9,4.4,1.2,1.6,1.6,6.1],[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in s.C["alerts"]],size=9,
+        s.table([1.1,1.8,5.0,1.2,1.6,1.6,5.6],[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in s.C["alerts"]],size=9,
             colors=lambda i,j:verdict_color(s.C["alerts"][i-1][5]) if j==5 else None); s.p(s.C["verdict_note"]); s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
     def finding(s,f):
         s.d.add_heading(f["title"][s.l],2); s.p(f["text"])
@@ -123,7 +128,7 @@ def build(C,aud,lang,out):
     else:
         s.p(C["summary"])
         s.table([3.2,13.8],C["qa"],head=False,boldcol=0,size=10)
-        s.h("first"); s.quick(3)
+        s.h("first"); s.quick(3); s.lead(s.lab("next"),C["next_update"])
         s.h("flow"); s.flowfig()
         s.h("confirmed"); s.bullets(C["confirmed"]); s.h("unknown"); s.bullets(C["unknown"])
         s.h("evid")
@@ -137,6 +142,5 @@ def build(C,aud,lang,out):
             s.h("context")
             for f,cr,cp in C["cap_context"]: s.figure(os.path.join(C["capture_dir"],f),cp,crop=cr,width=15)
         s.h("scope"); s.table([9,8],[(s.lab("cov"),"")]+C["coverage"])
-        if aud=="B": s.p(C["conflicts"][0][1]); s.p(C["conflicts"][0][2])
-        s.lead(s.lab("next"),C["next_update"])
+        if aud=="B": s.p({k:C["conflicts"][0][1][k]+" "+C["conflicts"][0][2][k] for k in ("KO","EN")})
     s.d.save(out)

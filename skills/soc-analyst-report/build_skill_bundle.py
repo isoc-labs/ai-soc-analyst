@@ -48,7 +48,7 @@ FILES = (
     "templates/office/synthetic_bundle.json",
     *("templates/office/reader_first/" + n for n in ("README.md", "build_case.py", "flow.py", "render_deck.py",
         "render_word.py", "synthetic_case.py", "test_build_case.py", "labels.py", "build_period.py",
-        "synthetic_period.py", "test_build_period.py")),
+        "synthetic_period.py", "test_build_period.py", "audit_reports.py", "test_audit_reports.py")),
     "docs/READER_FIRST_GUIDE_KO.md",
     "templates/periodic/period_receipt.mjs", "templates/periodic/period_intake.py",
     "templates/periodic/periodic_rollup.py", "templates/periodic/render_periodic.py",

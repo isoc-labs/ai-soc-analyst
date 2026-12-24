@@ -18,9 +18,16 @@ def anchors(a,b):
     if bx+bw<=ax: return (ax,ay+ah/2),(bx+bw,by+bh/2)
     if by>=ay+ah: return (ax+aw/2,ay+ah),(bx+bw/2,by)
     return (ax+aw/2,ay),(bx+bw/2,by+bh)
+def fit(ax,x,y,s,width,size,**kw):
+    """Draw centred text that stays inside its box: two lines first, then a smaller size."""
+    t=ax.text(x,y,s,ha="center",va="center",fontsize=size,linespacing=1.15,**kw); wide=lambda: t.get_window_extent().transformed(ax.transData.inverted()).width>width-2
+    if wide() and " " in s:
+        w=s.split(" "); k=min(range(1,len(w)),key=lambda i:abs(len(" ".join(w[:i]))-len(" ".join(w[i:])))); t.set_text(" ".join(w[:k])+"\n"+" ".join(w[k:]))
+    while wide() and t.get_fontsize()>6.5: t.set_fontsize(t.get_fontsize()-.4)
+    if wide(): raise ValueError("Diagram text does not fit its box: "+s)
 def png(C,lang,path):
     use_font(lang)
-    fig,ax=plt.subplots(figsize=(7.6,3.5),dpi=220); ax.set_xlim(0,100); ax.set_ylim(43,0); ax.axis("off")
+    fig,ax=plt.subplots(figsize=(7.6,3.5),dpi=220); ax.set_xlim(0,100); ax.set_ylim(43,0); ax.axis("off"); fig.subplots_adjust(0,0,1,1)
     pos={n[0]:n[1:5] for n in C["nodes"]}
     for a,b,lab,ok in C["edges"]:
         p,q=anchors(pos[a],pos[b])
@@ -29,6 +36,5 @@ def png(C,lang,path):
     for k,x,y,w,h,t,s,c in C["nodes"]:
         f,e=COL[c]
         ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle="round,pad=0,rounding_size=0.8",fc=f,ec=e,lw=1.3))
-        ax.text(x+w/2,y+h*.36,t[lang],ha="center",va="center",fontsize=9.2,weight="bold",color="#1B2A41")
-        ax.text(x+w/2,y+h*.70,s[lang],ha="center",va="center",fontsize=8,color="#3A4656")
-    fig.subplots_adjust(0,0,1,1); fig.savefig(path); plt.close(fig)
+        fit(ax,x+w/2,y+h*.33,t[lang],w,9.2,weight="bold",color="#1B2A41"); fit(ax,x+w/2,y+h*.70,s[lang],w,8,color="#3A4656")
+    fig.savefig(path); plt.close(fig)

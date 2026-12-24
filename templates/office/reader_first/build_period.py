@@ -1,5 +1,5 @@
 """Build A/B/C x KO/EN x Word/PowerPoint (12 files) for one daily, weekly, monthly, half-year or yearly report.
-usage: python build_period.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx]
+usage: python build_period.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png]
 One builder serves every period. The content file decides the message, sections and numbers."""
 import argparse, os, pathlib, sys, tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -74,7 +74,9 @@ def un_rows(s): return [tuple(s.lab(k) for k in ("metric", "why_not", "needed"))
 def word(C, aud, lang, out):
     s = render_word.Doc(C, lang); s.head_()
     def section(x, new=False):
-        h = s.d.add_heading(x["title"][lang], 1); h.paragraph_format.page_break_before = new or len(x.get("table", ())) > 9  # keep a long table with its heading
+        top = new or len(x.get("table", ())) > 9  # keep a long table with its heading
+        if top: s.drop_gap()
+        s.d.add_heading(x["title"][lang], 1).paragraph_format.page_break_before = top
         s.p(x["text"], keep="chart" in x or "table" in x)
         if "chart" in x:
             with tempfile.TemporaryDirectory() as t: f = os.path.join(t, "c.png"); chart_png(x["chart"], lang, f); s.figure(f, x["chart"]["note"], width=15.5)
@@ -87,11 +89,12 @@ def word(C, aud, lang, out):
         s.h("risk"); s.bullets(C["risk"]); s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s)[:4], size=9.5, boldcol=0)
     else:
         s.p(C["summary"]); s.table([3.9, 13.1], C["qa"], head=False, boldcol=0, size=10)
-        s.d.add_heading(C["act_heading"][lang], 1); s.p(C["labels"]["actnote"], keep=True); s.table([.8, 2.3, 3.0, 6.2, 4.7], act_rows(s), size=9, boldcol=1)
+        s.d.add_heading(C["act_heading"][lang], 1); s.p(C["labels"]["actnote"], keep=True); s.table([.8, 2.3, 3.0, 6.2, 4.7], act_rows(s), size=9, boldcol=1); s.lead(s.lab("next"), C["next_update"])
         for i, x in enumerate(x for x in C["sections"] if aud in x["aud"]): section(x, i == 0)  # page 1 stays a one-page brief
         s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s), size=9.5, boldcol=0)
         s.h("scope"); s.table([5.5, 11.5], C["coverage"], head=False, boldcol=0, size=9.5)
-    s.lead(s.lab("next"), C["next_update"]); s.d.save(out)
+    if aud == "A": s.lead(s.lab("next"), C["next_update"])
+    s.d.save(out)
 
 def deck(C, aud, lang, out, template=None):
     s = render_deck.Deck(C, lang, template)
@@ -111,6 +114,7 @@ def deck(C, aud, lang, out, template=None):
         for x in C["sections"]:
             if "A" in x["aud"]: section(x)
         sl = s.slide(C["dec_title"]); s.table(sl, .6, 1.6, [4.3, 7.83], C["decisions"], sz=16, rowh=1.15, head=False, boldcol=0); s.text(sl, .6, 5.6, 12.13, 1.2, [(s.lab("next"), 16, render_deck.NAVY, True), (C["next_update"], 14)])
+        s.text(sl, .6, 6.62, 12.13, .35, [({l: s.C["labels"]["unmeasured"][l] + ": " + ", ".join(r[0][l] for r in C["unmeasured"]) for l in ("KO", "EN")}, 12, render_deck.MUTE)])  # the executive deck names what is not measured
     else:
         s.table(sl, .6, 4.4, [2.6, 9.53], C["qa"], sz=13, rowh=.58, head=False, boldcol=0)
         sl = s.slide(C["act_heading"]); n = len(C["actions"]); s.table(sl, .6, 1.5, [.4, 1.5, 2.1, 4.9, 3.23], act_rows(s), sz=13, rowh=4.6 / n, boldcol=1); s.text(sl, .6, 6.62, 12.13, .35, [(C["labels"]["actnote"], 12, render_deck.MUTE)])
@@ -120,11 +124,14 @@ def deck(C, aud, lang, out, template=None):
         sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], C["coverage"], sz=13, rowh=.72, head=False, boldcol=0); s.text(sl, .6, 5.9, 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
     s.p.core_properties.title = C["headline"][lang]; s.p.core_properties.author = "AI-SOC Analyst"; s.p.save(out)
 
-def build(c, out, template=None):
-    c = {**c, "labels": {**LABELS, **PERIOD_LABELS, **c.get("labels", {})}}; check(c); out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
+def build(c, out, template=None, logo=None):
+    if logo and not pathlib.Path(logo).is_file(): raise ValueError("Logo not found: " + str(logo))
+    c = {**c, "logo": logo, "labels": {**LABELS, **PERIOD_LABELS, **c.get("labels", {})}}; check(c)
+    if template: render_deck.Deck(c, "EN", template)  # stop on an unusable template before writing
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=False)
     for a in "ABC":
         for l in ("KO", "EN"): word(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); deck(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); a = p.parse_args()
-    build(build_case.load(a.content), a.output, a.ppt_template)
+    p = argparse.ArgumentParser(); p.add_argument("content"); p.add_argument("output"); p.add_argument("--ppt-template"); p.add_argument("--logo"); a = p.parse_args()
+    build(build_case.load(a.content), a.output, a.ppt_template, a.logo)
