@@ -37,13 +37,16 @@ def pages(pdf):
         yield w, h, [tuple(map(float, m[:4])) + (m[4],) for m in re.findall(r'xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">([^<]*)<', pg)]
 
 WORD = re.compile(r"[A-Za-z]{2,}")
-def layout(pdf, source=""):
-    """Text outside the page, text over text, nearly empty pages, and Latin words cut in two by a narrow column."""
-    bad = []; n = 0; known = {x.lower() for x in WORD.findall(source)}; word_file = pathlib.Path(pdf).parent.name == "docx"
+def layout(pdf, source="", heads=()):
+    """Text outside the page, text over text, nearly empty pages, headings left alone at a page end, and Latin words cut in two by a narrow column."""
+    bad = []; n = 0; known = {x.lower() for x in WORD.findall(source)}; paths = " ".join(t.lower() for t in source.split() if len(t) > 24); word_file = pathlib.Path(pdf).parent.name == "docx"
     for n, (w, h, ws) in enumerate(pages(pdf), 1):
         body = [x for x in ws if x[3] < h * .92]
         if len(body) < (30 if word_file else 12): bad.append(f"p{n}: nearly empty ({len(body)} words)")
-        if known: cut = sorted({y for x in body for y in WORD.findall(html.unescape(x[4])) if y.lower() not in known}); bad += [f"p{n}: cut word: {', '.join(cut[:6])}"] if cut else []
+        if body and heads:
+            low = max(x[3] for x in body); last = "".join(html.unescape(x[4]) for x in sorted((x for x in body if x[3] > low - 4), key=lambda x: x[0]))
+            if last in heads: bad.append(f"p{n}: heading alone at the page end: {last[:40]}")
+        if known: cut = sorted({y for x in body for y in WORD.findall(html.unescape(x[4])) if y.lower() not in known and y.lower() not in paths}); bad += [f"p{n}: cut word: {', '.join(cut[:6])}"] if cut else []
         out = [x[4] for x in ws if x[0] < -1 or x[1] < -1 or x[2] > w + 1 or x[3] > h + 1]
         if out: bad.append(f"p{n}: outside the page: {' '.join(out[:6])}")
         ws = sorted(ws, key=lambda x: x[1]); hit = []
@@ -83,9 +86,10 @@ def audit(root, content=None, pdf=None):
             add(f, "headline and status strip on the opening", tr(c["headline"], lang) in op and all(tr(v, lang) in op for s in c["strip"] for v in s[:2]))
             add(f, "data source named in the footer", tr(c["footer"], lang) in t)
             if aud == "A": add(f, "decisions present", all(has(x[0]) and has(x[1]) for x in c["decisions"]))
-            else: add(f, "every action has time, owner, task and proof", all(has(x) for a in c["actions"] for x in a[:4]))
-            if "alerts" in c and aud == "C": miss = [a[0] for a in c["alerts"] if not (a[1] in t and has(a[2]))]; add(f, "every alert listed", not miss, str(miss) if miss else f"{len(c['alerts'])} alerts")
-            if "alerts" in c and aud == "C": miss = [a[0] for a in c["alerts"] if not has(a[6])]; add(f, "every alert has a reason", not miss, str(miss) if miss else "")
+            else: add(f, "every action has time, owner, task, proof and escalation", all(has(x) for a in c["actions"] for x in a))
+            if "groups" in c and aud != "A": add(f, "every alert group has a verdict and reason", all(has(g["name"]) and has(g["why"]) for g in c["groups"]))
+            if "alerts" in c and aud == "C" and not ("groups" in c and ext == "pptx"): miss = [a[0] for a in c["alerts"] if not (a[1] in t and has(a[2]))]; add(f, "every alert listed", not miss, str(miss) if miss else f"{len(c['alerts'])} alerts")
+            if "alerts" in c and aud == "C" and not ("groups" in c and ext == "pptx"): miss = [a[0] for a in c["alerts"] if not has(a[6])]; add(f, "every alert has a reason", not miss, str(miss) if miss else "")
             if "unmeasured" in c: add(f, "missing measures stated", all(has(x[0]) for x in c["unmeasured"][:3]))
             if "coverage" in c and aud != "A": add(f, "source and scope stated", all(has(x[0]) for x in c["coverage"]))
         if "capture_dir" in c:
@@ -97,7 +101,7 @@ def audit(root, content=None, pdf=None):
         for p in files:
             q = pathlib.Path(pdf) / p.suffix[1:] / (p.stem + ".pdf")
             if not q.is_file(): add(p.name, "rendered", False, "no PDF"); continue
-            n, bad = layout(q, text.get((*p.stem.rsplit("_", 2)[1:], p.suffix[1:]), "")); total += n; add(p.name, "layout on every page", not bad, "; ".join(bad)[:300] or f"{n} pages")
+            n, bad = layout(q, text.get((*p.stem.rsplit("_", 2)[1:], p.suffix[1:]), ""), {re.sub(r"\s", "", x.text) for x in Document(p).paragraphs if x.style.name.startswith("Heading")} if p.suffix == ".docx" else ()); total += n; add(p.name, "layout on every page", not bad, "; ".join(bad)[:300] or f"{n} pages")
     return dict(report=sorted(names), files=len(files), pages=total, passed=sum(r["ok"] for r in res), failed=[r for r in res if not r["ok"]], checks=res, not_measured=["truth of the findings", "analyst agreement", "reader understanding", "quality score"])
 
 if __name__ == "__main__":

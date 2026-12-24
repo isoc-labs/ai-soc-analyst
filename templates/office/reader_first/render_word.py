@@ -6,7 +6,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT as VA
 from docx.oxml import OxmlElement as E
 from docx.oxml.ns import qn
-import flow
+import case_export, flow
 NAVY,BLUE,INK,MUTE=RGBColor(0x1B,0x2A,0x41),RGBColor(0x1F,0x5F,0xBF),RGBColor(0x22,0x2B,0x36),RGBColor(0x5B,0x66,0x75)
 RED,AMB=RGBColor(0xB3,0x26,0x1E),RGBColor(0x9A,0x62,0x00)
 W=17.0
@@ -50,9 +50,9 @@ class Doc:
         if color is not None: r.font.color.rgb=color
         if size: r.font.size=Pt(size)
         if after is not None: q.paragraph_format.space_after=Pt(after)
-        q.paragraph_format.keep_with_next=keep; return q
+        q.paragraph_format.keep_with_next=keep; return s.after_table(q)
     def lead(s,label,x):
-        q=s.d.add_paragraph(); r=q.add_run(label+"  "); r.bold=True; r.font.color.rgb=AMB; q.add_run(s.t(x)); return q
+        q=s.d.add_paragraph(); r=q.add_run(label+"  "); r.bold=True; r.font.color.rgb=AMB; q.add_run(s.t(x)); return s.after_table(q)
     def shade(s,c,hexv):
         x=E("w:shd"); x.set(qn("w:val"),"clear"); x.set(qn("w:color"),"auto"); x.set(qn("w:fill"),hexv); c._tc.get_or_add_tcPr().append(x)
     def table(s,widths,rows,head=True,size=9.5,colors=None,boldcol=None,fill0=None):
@@ -76,11 +76,12 @@ class Doc:
                 if colors and i and colors(i,j): r.font.color.rgb=colors(i,j); r.bold=True
                 if fill0 and j==0 and not (head and i==0): s.shade(c,fill0)
                 if i<(len(rows)-1 if len(rows)<=9 else 2): q.paragraph_format.keep_with_next=True
-        g=s.d.add_paragraph(); g.paragraph_format.space_after=Pt(4); g.paragraph_format.line_spacing=0.6; return tb
-    def drop_gap(s):
-        """Remove the spacer under a table that ends a page; it could spill onto an empty page."""
-        q=s.d.paragraphs[-1]
-        if not q.text and q._p.getprevious() is not None and q._p.getprevious().tag==qn("w:tbl"): q._p.getparent().remove(q._p)
+        return tb
+    def after_table(s,q,pt=8):
+        """Space under a table comes from the next paragraph; an empty spacer breaks heading-with-text pagination in LibreOffice."""
+        x=q._p.getprevious()
+        if x is not None and x.tag==qn("w:tbl"): q.paragraph_format.space_before=Pt(pt)
+        return q
     def strip(s):
         it=s.C["strip"]; tb=s.d.add_table(rows=1,cols=len(it)); tb.alignment=WD_TABLE_ALIGNMENT.CENTER
         for c,(a,b,n,col) in zip(tb.rows[0].cells,it):
@@ -88,9 +89,8 @@ class Doc:
             q=c.paragraphs[0]; q.paragraph_format.space_after=Pt(1); q.paragraph_format.space_before=Pt(4); r=q.add_run(a[s.l]); r.font.size=Pt(9); r.font.color.rgb=MUTE
             q=c.add_paragraph(); q.paragraph_format.space_after=Pt(1); q.paragraph_format.line_spacing=1.05; r=q.add_run(b[s.l]); r.bold=True; r.font.size=Pt(11.5); r.font.color.rgb=strip_color(col)
             q=c.add_paragraph(); q.paragraph_format.space_after=Pt(5); q.paragraph_format.line_spacing=1.05; r=q.add_run(n[s.l]); r.font.size=Pt(9); r.font.color.rgb=INK
-        g=s.d.add_paragraph(); g.paragraph_format.space_after=Pt(4); g.paragraph_format.line_spacing=0.6
     def figure(s,path,cap,crop=None,width=W):
-        s.fig+=1; q=s.d.add_paragraph(); q.alignment=WD_ALIGN_PARAGRAPH.CENTER; q.paragraph_format.keep_with_next=True; q.paragraph_format.space_after=Pt(2)
+        s.fig+=1; q=s.after_table(s.d.add_paragraph()); q.alignment=WD_ALIGN_PARAGRAPH.CENTER; q.paragraph_format.keep_with_next=True; q.paragraph_format.space_after=Pt(2)
         pic=q.add_run().add_picture(path); a=pic._inline; bw,bh=pic.width,pic.height
         l,t,r,b=crop or (0,0,0,0); w=Cm(width); h=int(w*(bh*(1-t-b))/(bw*(1-l-r)))
         pic.width,pic.height=w,Emu(h); a.docPr.set("descr",s.t(cap))
@@ -105,10 +105,17 @@ class Doc:
         with tempfile.TemporaryDirectory() as t:
             f=os.path.join(t,"flow.png"); flow.png(s.C,s.l,f); s.figure(f,s.C["flow_note"])
     def quick(s,n=3):
-        s.table([2.6,3.6,10.8],[(s.lab("when"),s.lab("who"),s.lab("what"))]+[(a[0],a[1],a[2]) for a in s.C["actions"][:n]],boldcol=0)
+        s.table([2.6,3.6,10.8],[(s.lab("when"),s.lab("who"),s.lab("what"))]+[(a[0],a[1],a[2]) for a in s.C["actions"][:n]],boldcol=0); s.p(s.C["labels"]["more"],color=MUTE,size=9.5)
+    def groups(s):
+        G=s.C["groups"]; plat={a[0]:a[4] for a in s.C["alerts"]}
+        mix=lambda g:", ".join(f"{s.lab(v)} {k}" for v in ("TP","BP","FP","INC","NONE") for k in [sum(plat[str(n)]==v for n in g["n"])] if k)
+        s.table([1.9,3.7,1.9,1.5,2.0,6.7],[tuple(s.lab(k) for k in ("nums","group","plat","ours","conf_","why"))]+[(case_export.span(g["n"]),g["name"],mix(g),s.lab(g["v"]),s.lab(g["conf"]),g["why"]) for g in G],size=9,
+            colors=lambda i,j:verdict_color(G[i-1]["v"]) if j==3 else None); s.p(s.C["verdict_note"])
     def alerts(s):
         s.table([1.1,1.8,5.0,1.2,1.6,1.6,5.6],[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t,a,str(sc),s.lab(p),s.lab(o),w) for n,t,a,sc,p,o,w in s.C["alerts"]],size=9,
-            colors=lambda i,j:verdict_color(s.C["alerts"][i-1][5]) if j==5 else None); s.p(s.C["verdict_note"]); s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
+            colors=lambda i,j:verdict_color(s.C["alerts"][i-1][5]) if j==5 else None)
+        if "groups" not in s.C: s.p(s.C["verdict_note"])
+        s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
     def finding(s,f):
         s.d.add_heading(f["title"][s.l],2); s.p(f["text"])
         if "table" in f: s.table(f.get("tw",[1.3,1.6,7,5]),f["table"],size=9.5)
@@ -134,13 +141,19 @@ def build(C,aud,lang,out):
         s.h("evid")
         for f in C["findings"]: s.finding(f)
         s.h("actions"); s.actiontab()
-        s.h("alerts"); s.alerts()
+        s.h("alerts")
+        if "groups" in C: s.groups()
+        else: s.alerts()
+        if aud=="B" and "groups" in C: s.p(C["labels"]["wordlist"],color=MUTE,size=9.5)
         if aud=="C":
+            if "groups" in C: s.h("byalert"); s.alerts()
+            if "attack" in C: s.h("attack"); s.table([4.6,2.4,10],[(s.lab("tid"),s.lab("nums"),s.lab("state"))]+C["attack"],size=9.5,boldcol=0)
             s.h("hyp"); s.table([3.6,5.2,4.8,2.4],[tuple(s.lab(k) for k in ("h","pro","con","res"))]+C["hypotheses"],boldcol=0)
             s.h("conf"); s.table([2.4,8.6,6],[tuple(s.lab(k) for k in ("item","obs","treat"))]+C["conflicts"],boldcol=0)
             s.h("ledger"); s.table([1.2,11,4],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+C["ledger"],size=9)
-            s.h("context")
+            if C["cap_context"]: s.h("context")
             for f,cr,cp in C["cap_context"]: s.figure(os.path.join(C["capture_dir"],f),cp,crop=cr,width=15)
+        if aud=="C" and "searched" in C: s.h("searched"); s.table([6.5,10.5],[(s.lab("src"),s.lab("found"))]+C["searched"],size=9.5,boldcol=0)
         s.h("scope"); s.table([9,8],[(s.lab("cov"),"")]+C["coverage"])
         if aud=="B": s.p({k:C["conflicts"][0][1][k]+" "+C["conflicts"][0][2][k] for k in ("KO","EN")})
     s.d.save(out)

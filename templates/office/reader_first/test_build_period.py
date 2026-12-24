@@ -1,4 +1,4 @@
-import copy, pathlib, tempfile, unittest
+import copy, datetime as D, pathlib, tempfile, unittest
 from unittest import mock
 from docx import Document
 from pptx import Presentation
@@ -46,6 +46,17 @@ class BuildPeriod(unittest.TestCase):
     def test_stops_on_uneven_table(self): self.bad(lambda c: c["sections"][1]["table"].append(("only one",)))
     def test_stops_on_chart_length(self): self.bad(lambda c: c["sections"][0]["chart"]["cats"].pop())
     def test_stops_on_missing_translation(self): self.bad(lambda c: c["headline"].update(EN=""))
+    def test_split_table_is_numbered_from_the_first_slide(self):
+        c = copy.deepcopy(synthetic_period.C); s = c["sections"][1]; s["table"] = s["table"][:1] + [(f"R{i}", "M") for i in range(20)]
+        with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); body = text(o / "SYNW01_C_EN.pptx")
+        for n in (1, 2, 3): self.assertIn(f"New case list ({n}/3)", body)
+    def test_unequal_periods_need_an_explanation(self):
+        d = lambda m, x: D.datetime(2030, m, x); rec = [d(7, 16), d(8, 2), d(8, 31)]; cmp = dict(previous=(d(7, 1), d(8, 1)), current=(d(8, 1), d(9, 1)), records=rec)
+        self.assertEqual(build_period.compare_gaps(**cmp), ["previous period starts before the first record (2030-07-16)"])
+        self.assertEqual(build_period.compare_gaps((d(7, 16), d(8, 1)), (d(8, 16), d(9, 1)), rec), [])
+        self.assertIn("lengths differ", build_period.compare_gaps((d(7, 16), d(8, 1)), (d(8, 1), d(9, 1)), rec)[0])
+        self.bad(lambda c: c.update(compare=cmp)); c = copy.deepcopy(synthetic_period.C); c["compare"] = {**cmp, "note": synthetic_period.L("기간이 다릅니다.", "The periods differ.")}
+        with tempfile.TemporaryDirectory() as t, FONT(): o = pathlib.Path(t) / "x"; build_period.build(c, o); self.assertIn("The periods differ.", text(o / "SYNW01_B_EN.docx"))
     def test_stops_on_unknown_period(self): self.bad(lambda c: c.update(period="fortnight"))
 
 if __name__ == "__main__": unittest.main()

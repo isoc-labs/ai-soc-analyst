@@ -26,10 +26,24 @@ def check(c):
     for name, a, b in c["checks"]:
         if a != b: raise ValueError(f"Number check failed: {name}: {a} != {b}")
     if not c.get("unmeasured"): raise ValueError("State which measures are not available")
+    if len({len(a) for a in c["actions"]}) != 1 or len(c["actions"][0]) != 5: raise ValueError("Each action needs time, owner, task, proof of completion and escalation condition")
+    if "compare" in c:
+        gaps = compare_gaps(**{k: c["compare"][k] for k in ("previous", "current", "records")})
+        if gaps and "note" not in c["compare"]: raise ValueError("The two periods are not like for like; explain it in compare.note: " + "; ".join(gaps))
     for s in c["sections"]:
         if set(s["aud"]) - set("ABC"): raise ValueError("Unknown audience")
         if "table" in s and len({len(r) for r in s["table"]} | {len(s["tw"])}) != 1: raise ValueError("Uneven table: " + s["title"]["EN"])
         if "chart" in s and any(len(v) != len(s["chart"]["cats"]) for _, _, v in s["chart"]["series"]): raise ValueError("Chart length mismatch: " + s["title"]["EN"])
+
+def compare_gaps(previous, current, records):
+    """Why two periods [start, end) may not be compared: different length, or records that start or stop inside one of them."""
+    out = []; first, last = min(records), max(records); days = lambda p: (p[1] - p[0]).total_seconds() / 86400
+    if max(days(previous), days(current)) / min(days(previous), days(current)) > 1.12: out.append(f"lengths differ: {days(previous):.0f} and {days(current):.0f} days")
+    for name, (a, b) in (("previous", previous), ("current", current)):
+        if not any(a <= r < b for r in records): out.append(name + " period has no records")
+        elif first > a and (first - a).days >= 1: out.append(f"{name} period starts before the first record ({first:%Y-%m-%d})")
+        if (b - last).days >= 2: out.append(f"{name} period ends after the last record ({last:%Y-%m-%d})")
+    return out
 
 def chart_png(ch, lang, path):
     flow.use_font(lang); t = lambda x: x if isinstance(x, str) else x[lang]
@@ -68,14 +82,14 @@ def chart_native(s, sl, ch, x, y, w, h):
         if flat: dl.position = XL_LABEL_POSITION.OUTSIDE_END
     return c
 
-def act_rows(s): return [("",) + tuple(s.lab(k) for k in ("when", "who", "what", "done"))] + [(str(i),) + tuple(a[:4]) for i, a in enumerate(s.C["actions"], 1)]
+def act_rows(s): return [("",) + tuple(s.lab(k) for k in ("when", "who", "what", "done", "esc"))] + [(str(i),) + tuple(a) for i, a in enumerate(s.C["actions"], 1)]
+def scope_rows(s): return list(s.C["coverage"]) + ([(s.C["labels"]["compare"], s.C["compare"]["note"])] if "note" in s.C.get("compare", {}) else [])
 def un_rows(s): return [tuple(s.lab(k) for k in ("metric", "why_not", "needed"))] + s.C["unmeasured"]
 
 def word(C, aud, lang, out):
     s = render_word.Doc(C, lang); s.head_()
     def section(x, new=False):
         top = new or len(x.get("table", ())) > 9  # keep a long table with its heading
-        if top: s.drop_gap()
         s.d.add_heading(x["title"][lang], 1).paragraph_format.page_break_before = top
         s.p(x["text"], keep="chart" in x or "table" in x)
         if "chart" in x:
@@ -89,17 +103,18 @@ def word(C, aud, lang, out):
         s.h("risk"); s.bullets(C["risk"]); s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s)[:4], size=9.5, boldcol=0)
     else:
         s.p(C["summary"]); s.table([3.9, 13.1], C["qa"], head=False, boldcol=0, size=10)
-        s.d.add_heading(C["act_heading"][lang], 1); s.p(C["labels"]["actnote"], keep=True); s.table([.8, 2.3, 3.0, 6.2, 4.7], act_rows(s), size=9, boldcol=1); s.lead(s.lab("next"), C["next_update"])
+        s.d.add_heading(C["act_heading"][lang], 1); s.p(C["labels"]["actnote"], keep=True); s.table([.8, 2.0, 2.5, 4.9, 3.5, 3.5], act_rows(s), size=9, boldcol=1); s.lead(s.lab("next"), C["next_update"])
         for i, x in enumerate(x for x in C["sections"] if aud in x["aud"]): section(x, i == 0)  # page 1 stays a one-page brief
         s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s), size=9.5, boldcol=0)
-        s.h("scope"); s.table([5.5, 11.5], C["coverage"], head=False, boldcol=0, size=9.5)
+        s.h("scope"); s.table([5.5, 11.5], scope_rows(s), head=False, boldcol=0, size=9.5)
     if aud == "A": s.lead(s.lab("next"), C["next_update"])
     s.d.save(out)
 
 def deck(C, aud, lang, out, template=None):
     s = render_deck.Deck(C, lang, template)
     def section(x):
-        sl = s.slide(x["title"]); body = [(x["text"], 15)] + ([[(s.lab("limit") + "  ", 13, render_deck.AMB, True), (x["limit"], 13)]] if "limit" in x else [])
+        many = -(-(len(x["table"]) - 1) // ROWS) if "table" in x and "chart" not in x else 1
+        sl = s.slide(x["title"] if many < 2 else {k: f"{v} (1/{many})" for k, v in x["title"].items()}); body = [(x["text"], 15)] + ([[(s.lab("limit") + "  ", 13, render_deck.AMB, True), (x["limit"], 13)]] if "limit" in x else [])
         if "chart" in x:
             s.text(sl, .6, 1.5, 4.3, 4.9, body, gap=12); chart_native(s, sl, x["chart"], 5.2, 1.5, 7.53, 4.7); s.text(sl, 5.2, 6.25, 7.53, .6, [(x["chart"]["note"], 11, render_deck.MUTE)])
         elif "table" in x:
@@ -107,7 +122,7 @@ def deck(C, aud, lang, out, template=None):
             for n, part in enumerate(parts):
                 if n: sl = s.slide({k: f"{v} ({n + 1}/{len(parts)})" for k, v in x["title"].items()}); y = 1.45
                 else: s.text(sl, .6, 1.45, 12.13, 1.1, body, gap=5); y = 2.75 if "limit" in x else 2.4
-                tall = len(part) <= 6; s.table(sl, .6, y, [w * 12.13 / sum(x["tw"]) for w in x["tw"]], head + part, sz=13 if tall else 11, rowh=min(.62, 3.9 / (len(part) + 1)) if tall else .34, boldcol=x.get("boldcol"))
+                tall = max(map(len, parts)) <= 6; s.table(sl, .6, y, [w * 12.13 / sum(x["tw"]) for w in x["tw"]], head + part, sz=13 if tall else 11, rowh=min(.62, 3.9 / (len(part) + 1)) if tall else .34, boldcol=x.get("boldcol"))
     sl = s.s_open("exec_summary" if aud == "A" else "summary")
     if aud == "A":
         s.text(sl, .6, 4.55, 12.13, .35, [(s.lab("risk"), 16, render_deck.NAVY, True)]); s.text(sl, .6, 4.95, 12.13, 1.9, s.bul(C["risk"], 15), gap=6)
@@ -117,11 +132,11 @@ def deck(C, aud, lang, out, template=None):
         s.text(sl, .6, 6.62, 12.13, .35, [({l: s.C["labels"]["unmeasured"][l] + ": " + ", ".join(r[0][l] for r in C["unmeasured"]) for l in ("KO", "EN")}, 12, render_deck.MUTE)])  # the executive deck names what is not measured
     else:
         s.table(sl, .6, 4.4, [2.6, 9.53], C["qa"], sz=13, rowh=.58, head=False, boldcol=0)
-        sl = s.slide(C["act_heading"]); n = len(C["actions"]); s.table(sl, .6, 1.5, [.4, 1.5, 2.1, 4.9, 3.23], act_rows(s), sz=13, rowh=4.6 / n, boldcol=1); s.text(sl, .6, 6.62, 12.13, .35, [(C["labels"]["actnote"], 12, render_deck.MUTE)])
+        sl = s.slide(C["act_heading"]); n = len(C["actions"]); s.table(sl, .6, 1.5, [.35, 1.2, 1.6, 3.9, 2.6, 2.48], act_rows(s), sz=12, rowh=4.6 / n, boldcol=1); s.text(sl, .6, 6.62, 12.13, .35, [(C["labels"]["actnote"], 12, render_deck.MUTE)])
         for x in C["sections"]:
             if aud in x["aud"]: section(x)
         sl = s.slide(C["un_title"]); s.table(sl, .6, 1.5, [3.0, 4.6, 4.53], un_rows(s), sz=13, rowh=.72, boldcol=0)
-        sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], C["coverage"], sz=13, rowh=.72, head=False, boldcol=0); s.text(sl, .6, 5.9, 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
+        sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], scope_rows(s), sz=13, rowh=.72, head=False, boldcol=0); s.text(sl, .6, 5.9, 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
     s.p.core_properties.title = C["headline"][lang]; s.p.core_properties.author = "AI-SOC Analyst"; s.p.save(out)
 
 def build(c, out, template=None, logo=None):

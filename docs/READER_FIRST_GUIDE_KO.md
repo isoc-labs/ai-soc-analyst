@@ -18,7 +18,7 @@ fc-list :lang=ko | head -1        # 한글 폰트가 있는지 확인
 
 ```sh
 cd templates/office/reader_first
-~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period test_audit_reports
+~/ai-soc-venv/bin/python -m unittest test_build_case test_build_period test_audit_reports test_case_export
 ```
 
 ## 2. Claude에서 쓰기
@@ -35,10 +35,19 @@ cd templates/office/reader_first
 
 Case 보고서:
 
+1. 콘솔의 Case 화면에서 Associated Alerts → Export CSV → All Columns로 전체 필드를 내려받습니다. Alert 수십 건의 원본이 파일 하나에 들어 있습니다.
+2. 내려받은 파일로 목록을 보고, 다른 Case와 겹치는 원본이 있는지 확인합니다.
+3. 예제를 복사해 내용을 씁니다. 각 칸의 뜻은 `CONTENT_FIELDS.md`에 있습니다.
+4. 생성합니다. 본문의 IP, 파일 이름, 시각, 큰 숫자가 원본에 없으면 만들지 않고 멈춥니다.
+
 ```sh
-cp synthetic_case.py ~/private/case_000.py      # 저장소 밖에서 작성
+python case_export.py list ~/private/case_000.csv
+python case_export.py shared ~/private/case_*.csv
+cp synthetic_export_case.py ~/private/case_000.py      # 저장소 밖에서 작성
 python build_case.py ~/private/case_000.py ~/private/out_000
 ```
+
+내려받은 시각 열은 이름이 "Timestamp Utc"여도 브라우저의 시간대로 적혀 있습니다. 도구가 UTC로 바꿔 줍니다(기본 9시간, `offset`으로 변경).
 
 기간 보고서(일간·주간·월간·반기·연간 공통):
 
@@ -75,6 +84,9 @@ cd - && python audit_reports.py ~/private/out_000 --content ~/private/case_000.p
 |---|---|
 | `Missing translation at …` | 한글이나 영문 한쪽이 비었습니다. 표시된 위치를 채웁니다 |
 | `Number check failed` | 보고서 숫자와 원본 합계가 다릅니다. 원본을 다시 셉니다 |
+| `Report and originals disagree` | 본문의 값이 원본에 없습니다. 본문을 고치거나, 직접 계산한 값이면 `derived`에 이유를 적습니다 |
+| `Every alert belongs to exactly one group` | 묶음에서 빠지거나 겹친 Alert 번호를 고칩니다 |
+| `The two periods are not like for like` | 두 기간의 길이나 기록 시작일이 다릅니다. 같은 날짜 범위로 비교하거나 `compare`의 `note`에 설명을 씁니다 |
 | `Capture not found` | 캡처 파일 이름이나 `capture_dir`을 확인합니다 |
 | `Diagram box leaves the drawing area` | 도식 상자를 가로 100, 세로 38 안에 둡니다 |
 | `No Korean font found` | 1번의 한글 폰트를 설치합니다 |

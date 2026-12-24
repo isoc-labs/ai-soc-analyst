@@ -7,7 +7,7 @@ from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement as X
-import flow
+import case_export, flow
 NAVY,BLUE,INK,MUTE,RED,AMB,LINE=[R.from_string(x) for x in ("1B2A41","1F5FBF","222B36","5B6675","B3261E","9A6200","C9D0DA")]
 def verdict_color(v): return {"TP":RED,"INC":AMB}.get(v,MUTE)
 def strip_color(c): return {"red":RED,"amber":AMB}.get(c,NAVY)
@@ -86,9 +86,9 @@ class Deck:
     def s_flow(s):
         sl=s.slide(s.C["flow_title"]); s.flow(sl,.6,1.65,12.13); s.text(sl,.6,6.4,12.13,.55,[(s.C["flow_note"],12,MUTE)])
     def s_actions(s,A,full=True,title="act_title"):
-        sl=s.slide(s.C[title]); hd=("",)+tuple(s.lab(k) for k in ("when","who","what","done"))
-        rows=[hd]+[(str(i),a[0],a[1],a[2],a[3]) for i,a in A]
-        s.table(sl,.6,1.5,[.4,1.35,2.0,5.0,3.38],rows,sz=13,rowh=1.35 if len(A)<4 else 1.1,boldcol=1); s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["actnote"],12,MUTE)]); return sl
+        sl=s.slide(s.C[title]); hd=("",)+tuple(s.lab(k) for k in ("when","who","what","done","esc"))
+        rows=[hd]+[(str(i),)+tuple(a[:5]) for i,a in A]
+        s.table(sl,.6,1.5,[.35,1.15,1.6,3.85,2.6,2.58],rows,sz=12,rowh=1.35 if len(A)<4 else 1.1,boldcol=1); s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["actnote"],12,MUTE)]); return sl
     def s_find(s,f):
         sl=s.slide(f["title"]); body=[(f["text"],15),[(s.lab("limit")+"  ",14,AMB,True),(f["limit"],14)]]
         if "cap" in f: s.text(sl,.6,1.6,6.1,4.6,[(f["text"],16),body[1]],gap=12); s.pic(sl,f["cap"][0],f["cap"][1],6.6,1.6,6.13,f["cap"][2])
@@ -99,6 +99,11 @@ class Deck:
         for t,A in s.pages(s.C["alert_title"],s.C["alerts"]):
             rows=[tuple(s.lab(k) for k in ("num","time","alert","score","plat","ours","why"))]+[(n,t_,a,str(sc),s.lab(p),s.lab(o),w) for n,t_,a,sc,p,o,w in A]
             s.table(s.slide(t),.6,1.4,[.5,.95,3.1,.6,.8,.8,5.38],rows,sz=sz,rowh=max(.445,min(.56,5.1/(len(A)+1))),color=lambda i,j,A=A:verdict_color(A[i-1][5]) if j==5 else None)
+    def s_groups(s):
+        G=s.C["groups"]; plat={a[0]:a[4] for a in s.C["alerts"]}; mix=lambda g:", ".join(f"{s.lab(v)} {k}" for v in ("TP","BP","FP","INC","NONE") for k in [sum(plat[str(n)]==v for n in g["n"])] if k)
+        for t,A in s.pages(s.C["alert_title"],G,5):
+            sl=s.slide(t); s.table(sl,.6,1.45,[1.5,2.7,1.35,.85,.95,4.78],[tuple(s.lab(k) for k in ("nums","group","plat","ours","conf_","why"))]+[(case_export.span(g["n"]),g["name"],mix(g),s.lab(g["v"]),s.lab(g["conf"]),g["why"]) for g in A],sz=12,rowh=.9,color=lambda i,j,A=A:verdict_color(A[i-1]["v"]) if j==3 else None)
+            s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["wordlist"],12,MUTE)])
     def pages(s,title,items,most=11):
         """Split a long list evenly over slides so no table runs off the page."""
         k=-(-len(items)//most) or 1; per=-(-len(items)//k)
@@ -115,10 +120,12 @@ def build(C,aud,lang,out,template=None):
         few=len(acts)<=4; s.s_flow(); s.s_actions(acts if few else acts[:3])
         if acts[3:] and not few: s.s_actions(acts[3:],title="act_title2")
         for f in C["findings"]: s.s_find(f)
-        s.s_alerts()
+        s.s_groups() if "groups" in C else s.s_alerts()
         if aud=="C":
+            if "attack" in C:
+                for t,A in s.pages(C["labels"]["attack"],C["attack"],7): s.table(s.slide(t),.6,1.5,[3.6,1.7,6.83],[(s.lab("tid"),s.lab("nums"),s.lab("state"))]+A,sz=13,rowh=.62,boldcol=0)
             sl=s.slide(C["hyp_title"]); s.table(sl,.6,1.5,[2.7,4.2,3.7,1.53],[tuple(s.lab(k) for k in ("h","pro","con","res"))]+C["hypotheses"],sz=14,rowh=1.05,boldcol=0)
             sl=s.slide(C["conf_title"]); s.table(sl,.6,1.5,[1.7,6.2,4.23],[tuple(s.lab(k) for k in ("item","obs","treat"))]+C["conflicts"],sz=13,rowh=.9,boldcol=0)
-            for t,led in s.pages(C["led_title"],C["ledger"]): s.table(s.slide(t),.6,1.45,[.8,8.4,2.93],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+led,sz=13,rowh=.43)
+            for t,led in [] if "groups" in C else s.pages(C["led_title"],C["ledger"]): s.table(s.slide(t),.6,1.45,[.8,8.4,2.93],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+led,sz=13,rowh=.43)
         sl=s.slide(C["scope_title"]); s.table(sl,.6,1.5,[6.5,5.63],C["coverage"],sz=15,rowh=.55,head=False,boldcol=0); s.text(sl,.6,max(4.1,1.75+.55*len(C["coverage"])),12.13,2.3,[(s.lab("conf"),16,NAVY,True),(C["conflicts"][0][1],14),(C["conflicts"][0][2],14),(s.lab("next"),16,NAVY,True),(C["next_update"],14)],gap=7)
     s.p.core_properties.title=C["headline"][lang]; s.p.core_properties.author="AI-SOC Analyst"; s.p.save(out)

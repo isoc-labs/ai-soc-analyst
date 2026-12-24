@@ -1,0 +1,42 @@
+import copy, pathlib, tempfile, unittest
+from docx import Document
+import build_case, case_export as X, synthetic_export_case as S
+from test_build_case import FONT, text
+
+class Export(unittest.TestCase):
+    def setUp(self): self.c = copy.deepcopy(S.C)
+    def test_alert_rows_come_from_the_export(self):
+        a = X.expand(self.c)["alerts"]; self.assertEqual([r[:6] for r in a], [("1", "02:25:10", "Mass File Copy", 80, "TP", "TP"), ("2", "02:10:00", "Off-hours Login", 60, "NONE", "INC")])
+    def test_original_time_is_utc_although_columns_use_the_browser_zone(self):
+        self.assertEqual([r[2] for r in X.expand(self.c)["ledger"]], ["2030-01-02 17:25:09", "2030-01-02 17:09:58"])
+        self.assertEqual(X.original_utc({"Receive Time": "2030-01-03 02:00:00"}, 0), "2030-01-03 02:00:00"); self.assertEqual(X.original_utc({}), "-")
+    def test_every_alert_in_exactly_one_group(self):
+        for n in ([], [1, 2], [2, 3]):
+            c = copy.deepcopy(self.c); c["groups"][1]["n"] = n
+            with self.assertRaises(ValueError): X.expand(c)
+    def test_group_needs_confidence(self):
+        self.c["groups"][0].pop("conf")
+        with self.assertRaises(ValueError): X.expand(self.c)
+    def test_wrong_fact_stops_the_build(self):
+        for change, word in ((lambda c: c["checks"].append((2, "Event ID", "4625")), "4625"), (lambda c: c["checks"].clear(), "checks"), (lambda c: c["confirmed"].append(S.L("203.0.113.9 접속", "Contact with 203.0.113.9")), "203.0.113.9"), (lambda c: c["confirmed"].append(S.L("17:25:10 실행", "Ran at 17:25:10")), "17:25:10")):
+            c = copy.deepcopy(self.c); change(c)
+            with tempfile.TemporaryDirectory() as t:
+                o = pathlib.Path(t) / "x"
+                with self.assertRaisesRegex(ValueError, word): build_case.build(X.expand(c), o)
+                self.assertFalse(o.exists())
+    def test_calculated_value_needs_a_reason(self):
+        self.c["confirmed"].append(S.L("합계 1,234건", "1,234 in total")); self.assertTrue(X.verify(self.c)[1]); self.c["derived"] = {"1,234": "sum"}; self.assertEqual(X.verify(self.c)[1], [])
+    def test_secrets_are_masked(self):
+        s = X.mask("net user bob Pa55word! /add; mimikatz /user:bob /ntlm:abcdef0123; $password = 'x y'; card 4111 1111 1111 1111; 2030-01-02 17:25:09"); [self.assertNotIn(x, s) for x in ("Pa55word!", "abcdef0123", "x y", "4111")]; self.assertIn("17:25:09", s); self.assertIn("bob", s)
+    def test_shared_originals(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = pathlib.Path(t) / "b.csv"; p.write_text(pathlib.Path(self.c["export"]).read_text().replace("192.0.2.10", "198.51.100.7").split("\n2030-01-03 02:10")[0]); self.assertEqual([[x[1] for x in v] for v in X.shared([self.c["export"], str(p)])], [[1, 1]])
+    def test_span(self): self.assertEqual(X.span([5, 1, 2, 3, 9, 10]), "1\u20133, 5, 9, 10")
+    def test_report_shows_groups_confidence_and_full_list(self):
+        with tempfile.TemporaryDirectory() as t, FONT():
+            o = pathlib.Path(t) / "x"; build_case.build(build_case.load(S.__file__), o); b, c = text(o / "SYN02_B_EN.docx"), text(o / "SYN02_C_EN.docx")
+            for w in ("Mass file copy", "Medium", "The copy command is in the original."): self.assertIn(w, b); self.assertIn(w, text(o / "SYN02_B_EN.pptx"))
+            for w in ("Mass File Copy", "robocopy", "T1005 Data from Local System", "2030-01-02 17:25:09"): self.assertIn(w, c)
+            self.assertNotIn("robocopy", b)
+
+if __name__ == "__main__": unittest.main()

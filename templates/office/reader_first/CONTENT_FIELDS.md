@@ -1,0 +1,43 @@
+# Content file fields
+A content file is a Python module with one dict `C`. Text for readers is `L("한글", "English")`; both are required. Plain strings are for values that are the same in both languages. Keep real files outside Git. Runnable examples: `synthetic_export_case.py` (recommended), `synthetic_case.py`, `synthetic_period.py`.
+
+## Case
+| Field | What it holds | Limit |
+|---|---|---|
+| `file`, `footer`, `kicker`, `scope` | output name; data source on every page; report type and case; tenant, as-of time, alerts reviewed | one line |
+| `headline` | conclusion and what to do | 80 KO / 150 EN |
+| `summary` (B, C), `exec_summary` (A) | the case in 4-6 sentences; the same for executives, no codes | 430 / 900 and 330 / 700 |
+| `strip` | 4 of (label, value, note, colour); colour is `red`, `amber` or `navy` | value 12 KO / 25 EN |
+| `qa` | 4 of (question, answer): what happened, real compromise, what is affected, how urgent | one sentence |
+| `confirmed`, `unknown` | 3 each; confirmed items end with the alert numbers | two lines |
+| `actions` | (when, owner, task, proof of completion, escalation condition), most urgent first; page 1 shows the first 3 | 3-5 items |
+| `decisions`, `risk`, `next_update` | (decision, effect of doing and of delaying); business meaning; what comes next | 2-3 items |
+| `nodes`, `edges`, `flow_note`, `flow_title` | boxes (id, x, y, w, h, title, note, colour `red`/`amber`/`grey`) inside x 0-100, y 0-38; arrows (from, to, alert numbers, True if confirmed, False for a failed or unproven step) | 6 boxes |
+| `export`, `offset` | path of the "All Columns" case export; browser time zone in hours (default 9) | |
+| `groups` | dict(`n` alert numbers, `name`, `v` TP/BP/FP/INC, `conf` H/M/L, `why`). Every alert in exactly one group | `why` 2 sentences |
+| `checks` | (alert number, export column, expected value): the original field behind each key statement | 8 or more |
+| `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
+| `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed" | |
+| `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) crop share, caption)) | 2-3, one table or capture each |
+| `capture_dir`, `cap_context` | folder of original captures; (file, crop, caption) shown in C only | |
+| `hypotheses`, `conflicts` | (explanation, for, against, rating); (item, observed, how we treated it). The first conflict is the time or data note shown to B | 2-3 items |
+| `attack`, `searched` | optional, C only: (technique ID and name, alert numbers, what was seen); (source, result) | |
+| `coverage` | (what, done / total). Include what was not done | 4 rows |
+| `act_title`, `act_title2`, `alert_title`, `dec_title`, `unk_title`, `hyp_title`, `conf_title`, `led_title`, `scope_title` | slide titles; write conclusions, not topics | one line |
+| `labels` | optional overrides of `labels.py`, for example `flow` | |
+
+Without an export, give `alerts` = (number, time, name, score, platform verdict, analyst verdict, reason) and `ledger` = (number, original fields, original UTC time), one row per alert. The build cannot compare these with the originals, so check them yourself.
+
+## Period
+Same first-page fields, plus:
+
+| Field | What it holds |
+|---|---|
+| `period` | `daily`, `weekly`, `monthly`, `half` or `annual` |
+| `act_heading`, `actions` | plan for the next period; five values as above |
+| `sections` | dict(`aud` such as `"ABC"`, `title`, `text`, optional `chart`, `table` with `tw`, `limit`, `boldcol`) |
+| `chart` | dict(`kind` `stack` or `bar`, `cats`, `series`=(name, colour key C/H/M/L/ONE, values), `note`) |
+| `unmeasured` | (measure, why it is missing, what is needed) |
+| `compare` | dict(`previous`=(start, end), `current`=(start, end), `records`=[creation times], `note`). Ends are exclusive. `note` is required when the periods are not like for like |
+| `checks` | (name, computed, source); a difference stops the build |
+| `un_title`, `dec_title`, `scope_title` | slide titles |

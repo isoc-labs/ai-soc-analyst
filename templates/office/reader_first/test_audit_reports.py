@@ -36,5 +36,6 @@ class Audit(unittest.TestCase):
         base = [(.1, .9 - .05 * i, "alpha beta gamma delta") for i in range(9)]; d = pathlib.Path(self.t.name) / "docx"; d.mkdir(exist_ok=True); f = d / "x.pdf"; see = lambda items, src="": " ".join(audit_reports.layout(f, src)[1]) if pdf(f, items) is None else ""
         self.assertEqual(see(base, "alpha beta gamma delta"), "")
         self.assertIn("text over text", see(base + [(.1, .9, "omega")])); self.assertIn("nearly empty", see(base[:2])); self.assertIn("cut word", see(base + [(.1, .4, "epsi")], "alpha beta gamma delta epsilon"))
+        pdf(f, base + [(.1, .35, "Next steps")]); self.assertIn("heading alone", " ".join(audit_reports.layout(f, "", {"Nextsteps"})[1]))
 
 if __name__ == "__main__": unittest.main()

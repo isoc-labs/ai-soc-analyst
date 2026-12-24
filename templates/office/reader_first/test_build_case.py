@@ -35,7 +35,16 @@ class BuildCase(unittest.TestCase):
             for a in synthetic_case.C["alerts"]: (self.assertNotIn if "_A_" in n else self.assertIn)(a[2], t, n)
     def test_completion_evidence_present(self):
         for n, t in self.f.items():
-            if "_A_" not in n: self.assertIn(synthetic_case.C["actions"][0][3]["KO" if "_KO" in n else "EN"], t, n)
+            if "_A_" not in n:
+                for k in (3, 4): self.assertIn(synthetic_case.C["actions"][0][k]["KO" if "_KO" in n else "EN"], t, n)  # proof and escalation
+    def test_rejects_action_without_escalation(self): self.bad(lambda c: c["actions"].__setitem__(0, c["actions"][0][:4]))
+    def test_rejects_text_too_long_for_page_one(self): self.bad(lambda c: c["headline"].update(EN="long " * 40))
+    def test_no_empty_paragraph_after_a_table(self):
+        from docx.oxml.ns import qn  # LibreOffice leaves headings alone at a page end when one is there
+        for p in self.o.glob("*.docx"):
+            for q in Document(p).paragraphs:
+                x = q._p.getprevious()
+                if x is not None and x.tag == qn("w:tbl"): self.assertTrue(q.text.strip(), p.name)
     def test_footer_names_this_case(self):
         for p in self.o.glob("*.docx"):
             l = "KO" if "_KO" in p.name else "EN"; self.assertIn(synthetic_case.C["footer"][l], Document(p).sections[0].footer.paragraphs[0].text)

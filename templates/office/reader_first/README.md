@@ -3,20 +3,24 @@ One bilingual content file produces 12 outputs: A executive, B manager (default)
 
     python build_case.py PRIVATE_CONTENT.py NEW_OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png]
     python build_period.py PRIVATE_CONTENT.py NEW_OUTPUT_DIR [--ppt-template CORPORATE.pptx] [--logo LOGO.png]
+    python case_export.py list|shared|verify ...
     python audit_reports.py OUTPUT_DIR --content PRIVATE_CONTENT.py --pdf PDF_DIR
-    python -m unittest -v test_build_case test_build_period test_audit_reports
+    python -m unittest -v test_build_case test_build_period test_audit_reports test_case_export
 
-Start from `synthetic_case.py` or `synthetic_period.py`. Keep real content files, captures and outputs outside Git. Shared wording is in `labels.py`; a content file may override single entries.
+Start from `synthetic_export_case.py` (alerts read from the console's "All Columns" case export) or `synthetic_period.py`. `CONTENT_FIELDS.md` explains every field. Keep real content files, captures and outputs outside Git. Shared wording is in `labels.py`; a content file may override single entries.
 
 Case page 1 answers: what happened, is it a real compromise, what is affected, how urgent, who does what by when. Period page 1 answers: what changed, what matters most, what to do next, and what cannot be measured yet.
 
 The build stops before writing any file when:
 - a translation, capture or original-record row is missing, or the diagram leaves the drawing area;
+- a case built from an export has an alert in no group or in two, a `checks` value the original does not hold, or an address, file name, time or large number that is in no original;
+- an action lacks owner, time, task, proof or escalation condition, or a first-page text is too long;
+- two compared periods are not like for like and `compare.note` does not say so;
 - a period report has no number checks, or one of its `checks` (name, computed, source) differs;
 - a period report does not state which measures are unavailable, or a table or chart is uneven.
 
 Platform verdict may be `NONE`; the analyst verdict must be TP, BP, FP or INC. Captures keep their original bytes; `cap` crop values only change what is displayed. Deck charts are native and editable. Long tables continue on the next slide.
 
-A supplied master must be 13.333 x 7.5 inches with a layout named "Title Only", "SC Title Only", "SC Blank" or "Blank"; its sample slides are dropped and the master itself is not changed. `audit_reports.py` checks a finished set and its rendered pages; it does not judge whether the findings are true.
+A supplied master must be 13.333 x 7.5 inches with a layout named "Title Only", "SC Title Only", "SC Blank" or "Blank"; its sample slides are dropped and the master itself is not changed. Passwords, hashes used as passwords and card-length numbers are masked when original commands are quoted. `audit_reports.py` checks a finished set and its rendered pages; it does not judge whether the findings are true.
 
 Not yet done: a build on the official Stellar Cyber master and logo (tested with a made-up master only) and independent review. Dependencies: python-docx, python-pptx, matplotlib, a Korean font; the audit also needs `pdftotext`.

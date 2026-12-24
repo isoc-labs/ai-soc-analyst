@@ -8,7 +8,7 @@ C = dict(period="weekly", file="SYNW01", kicker=L("주간 보안 보고 · 가�
         (L("종결", "Closed"), L(f"{CLOSED}건", f"{CLOSED}"), L("기록 확인", "On record"), "navy"), (L("미해결", "Open"), L(f"{OPEN0 + len(NEW) - CLOSED}건", f"{OPEN0 + len(NEW) - CLOSED}"), L(f"주초 {OPEN0}건", f"{OPEN0} at week start"), "amber")],
  summary=L("신규 3건, 종결 1건으로 미해결은 7건입니다.", "Three new and one closed leaves seven open."), exec_summary=L("긴급 1건을 이번 주에 판정합니다.", "One critical case gets a verdict this week."),
  qa=[(L("달라진 점", "What changed"), L("신규가 1건 늘었습니다.", "One more new case than last week."))], act_heading=L("다음 주 계획", "Plan for next week"),
- actions=[(L("월요일", "Monday"), L("분석가", "Analyst"), L("긴급 Case를 판정합니다.", "Reach a verdict on the critical case."), L("판정과 근거가 기록됨", "Verdict and evidence are on file"))],
+ actions=[(L("월요일", "Monday"), L("분석가", "Analyst"), L("긴급 Case를 판정합니다.", "Reach a verdict on the critical case."), L("판정과 근거가 기록됨", "Verdict and evidence are on file"), L("침해로 확인되면 즉시 대응", "Respond at once if it is a breach"))],
  decisions=[(L("추가 인력 승인", "Approve extra staff"), L("판정 기한을 지키는 데 필요합니다.", "Needed to meet the deadline."))], risk=[L("긴급 Case의 영향은 아직 모릅니다.", "The impact of the critical case is not known yet.")],
  sections=[dict(aud="ABC", title=L("신규 추이", "New cases"), text=L("두 주를 비교했습니다.", "Two weeks compared."), chart=dict(kind="stack", cats=[L("전주", "Last week"), L("이번 주", "This week")], note=L("가상 건수입니다.", "Fictional counts."),
             series=[(L(k, e), s, [sum(x[1] == s for x in w) for w in (PREV, NEW)]) for k, e, s in (("긴급", "Critical", "C"), ("높음", "High", "H"), ("보통", "Medium", "M"))])),

@@ -10,7 +10,12 @@ LABELS = dict(
   scope=L("이 보고서의 범위와 한계","Scope and limits of this report"), hyp=L("다른 가능성 검토","Alternative explanations"), h=L("가설","Hypothesis"), pro=L("뒷받침","For"), con=L("반대·공백","Against / gap"), res=L("평가","Rating"),
   conf=L("서로 맞지 않는 기록","Records that do not agree"), item=L("항목","Item"), obs=L("관측","Observed"), treat=L("처리","How we treated it"),
   ledger=L("원본 기록 대장","Original record register"), fields=L("원본 핵심 필드","Key original fields"), otime=L("원본 시각(UTC)","Original time (UTC)"),
+  order_console=L("Alert 번호는 콘솔 목록의 순서(점수가 높은 순)이며, 콘솔의 'Alert N of M'과 같습니다.","Alert numbers follow the console list, highest score first, and match 'Alert N of M' in the console."),
+  group=L("묶음","Group"), conf_=L("확신도","Confidence"), H=L("높음","High"), M=L("중간","Medium"), L=L("낮음","Low"), nums=L("Alert 번호","Alerts"), byalert=L("Alert별 목록","Every alert"),
+  attack=L("관찰된 공격 기법 (MITRE ATT&CK)","Techniques seen (MITRE ATT&CK)"), tid=L("기법","Technique"), state=L("관찰 결과","What was seen"), searched=L("조회한 자료와 결과","What we searched and found"), src=L("자료","Source"), found=L("결과","Result"),
+  more=L("각 조치의 완료 기준과 확대 대응 조건은 뒤의 '조치 계획'에 있습니다.","The action plan below gives the completion criteria and escalation condition for each action."),
+  wordlist=L("Alert별 목록과 원본 기록은 분석가용 Word 보고서에 있습니다.","The analyst Word report lists every alert and its original record."),
   cov=L("조사 범위","Coverage"), cap=L("그림","Figure"), dec=L("결정이 필요한 사항","Decisions needed"), next=L("다음 보고","Next update"), risk=L("업무에 미치는 의미","What this means for the business"), context=L("Case 화면","Case screens"))
-PERIOD_LABELS = dict(
+PERIOD_LABELS = dict(compare=L("기간 비교의 한계","Limits of the comparison"),
   unmeasured=L("아직 측정할 수 없는 지표","Measures we cannot report yet"), metric=L("지표","Measure"), why_not=L("측정하지 못한 이유","Why it is missing"), needed=L("필요한 자료","What is needed"),
   actnote=L("권고 사항입니다. 실제 담당자와 기한은 고객이 확정합니다.","These are recommendations. The customer confirms actual owners and deadlines."))
