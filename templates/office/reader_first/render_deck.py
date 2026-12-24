@@ -15,7 +15,8 @@ def lines(t,size,width):
     """Lines the text needs in a box `width` inches wide (estimate; the audit uses the same one)."""
     return sum(max(1,-(-em(x)*size/72//max(width,.1))) for x in str(t).split("\n"))
 def height(paras,width,gap=4): return sum(lines(t,z,width)*z*1.35/72+gap/72 for t,z in paras)
-def table_height(rows,widths,size,rowh,head=True): return sum(max(rowh if i or not head else .36,max(lines(v,size,w-.16) for v,w in zip(r,widths))*size*1.2/72+.09) for i,r in enumerate(rows))
+def row_height(r,widths,size,least): return max(least,max(lines(v,size,w-.16) for v,w in zip(r,widths))*size*(1.36 if any(ord(c)>0x1100 for v in r for c in str(v)) else 1.2)/72+.09)  # Korean type is taller
+def table_height(rows,widths,size,rowh,head=True): return sum(row_height(r,widths,size,rowh if i or not head else .36) for i,r in enumerate(rows))
 def strip_color(c): return {"red":RED,"amber":AMB}.get(c,NAVY)
 class Deck:
     def __init__(s,C,lang,template=None):
@@ -56,7 +57,7 @@ class Deck:
         tp=tb._tbl.tblPr; tp.set("firstRow","0"); tp.set("bandRow","0"); st=tp.find(qn("a:tableStyleId")); st.text="{2D5ABB26-0587-4C30-8999-92F81FD0307C}"
         for j,w in enumerate(widths): tb.columns[j].width=I(w)
         for i,row in enumerate(rows):
-            tb.rows[i].height=I(rowh if i or not head else .36)
+            tb.rows[i].height=I(row_height([s.t(v) for v in row],widths,sz,rowh if i or not head else .36))
             for j,v in enumerate(row):
                 c=tb.cell(i,j); c.margin_left=c.margin_right=I(.08); c.margin_top=c.margin_bottom=I(.045); c.vertical_anchor=MSO_ANCHOR.MIDDLE if len(rows)>8 else MSO_ANCHOR.TOP
                 hd=head and i==0; col=NAVY if hd or j==boldcol else INK
@@ -97,7 +98,7 @@ class Deck:
         s.table(sl,.6,1.5,[.35,1.15,1.6,3.85,2.6,2.58],rows,sz=12,rowh=1.35 if len(A)<4 else 1.1,boldcol=1); s.text(sl,.6,6.62,12.13,.35,[(s.C["labels"]["actnote"],12,MUTE)]); return sl
     def s_find(s,f):
         sl=s.slide(f["title"]); body=[(f["text"],15),[(s.lab("limit")+"  ",14,AMB,True),(f["limit"],14)]]
-        if "cap" in f: s.text(sl,.6,1.6,6.1,4.6,[(f["text"],16),body[1]],gap=12); s.pic(sl,f["cap"][0],f["cap"][1],6.6,1.6,6.13,f["cap"][2])
+        if "cap" in f: s.text(sl,.6,1.6,5.75,4.9,[(f["text"],16),body[1]],gap=12); s.pic(sl,f["cap"][0],f["cap"][1],6.6,1.6,6.13,f["cap"][2])
         elif "table" in f: s.text(sl,.6,1.6,12.13,2.1,body,gap=10); tw=f.get("tw",[1.3,1.5,5.4,3.93]); s.table(sl,.6,3.6,[v*12.13/sum(tw) for v in tw],f["table"],sz=14,rowh=.5)
         else: s.text(sl,.6,1.7,12.13,3.4,[(f["text"],20),[(s.lab("limit")+"  ",17,AMB,True),(f["limit"],17)]],gap=16)
         return sl
@@ -108,7 +109,9 @@ class Deck:
     def s_groups(s):
         G=s.C["groups"]; plat={a[0]:a[4] for a in s.C["alerts"]}; mix=lambda g:", ".join(f"{s.lab(v)} {k}" for v in ("TP","BP","FP","INC","NONE") for k in [sum(plat[str(n)]==v for n in g["n"])] if k)
         for t,A in s.pages(s.C["alert_title"],G,6):
-            sl=s.slide(t); s.table(sl,.6,1.45,[1.5,2.7,1.35,.85,.95,4.78],[tuple(s.lab(k) for k in ("nums","group","plat","ours","conf_","why"))]+[(case_export.span(g["n"]),g["name"],mix(g),s.lab(g["v"]),s.lab(g["conf"]),g["why"]) for g in A],sz=12,rowh=.9 if len(A)<5 else .74,color=lambda i,j,A=A:verdict_color(A[i-1]["v"]) if j==3 else None)
+            rows=[tuple(s.lab(k) for k in ("nums","group","plat","ours","conf_","why"))]+[(case_export.span(g["n"]),g["name"],mix(g),s.lab(g["v"]),s.lab(g["conf"]),g["why"]) for g in A]; w=[1.5,2.7,1.35,.85,.95,4.78]
+            h=next((h for h in ((.9,.74,.6,.5) if len(A)<5 else (.74,.6,.5)) if table_height([[s.t(v) for v in r] for r in rows],w,12,h)<4.8),.4)
+            sl=s.slide(t); s.table(sl,.6,1.45,w,rows,sz=12,rowh=h,color=lambda i,j,A=A:verdict_color(A[i-1]["v"]) if j==3 else None)
             s.text(sl,.6,6.32,12.13,.65,[(s.C["verdict_note"],12,INK),(s.C["labels"]["wordlist"],11,MUTE)],gap=2)
     def pages(s,title,items,most=11):
         """Split a long list evenly over slides so no table runs off the page."""

@@ -36,10 +36,13 @@ def key_fields(r, width=120):
     if g("Event ID"): o.append("Event " + g("Event ID"))
     if g("Event ID") in ("4624", "4625"):  # what the record says about the logon, not what the platform concluded
         o += ["logon succeeded" if g("Event ID") == "4624" else "logon FAILED " + " ".join(x for x in (g("Event Data Status"), g("Event Data Substatus")) if x), "account " + mask(g("Event Data Targetusername") or g("Target Username")), "type " + g("Event Data Logontype"), "from " + (g("Event Data Ipaddress") or "-") + (f" ({g('Event Data Workstationname')})" if g("Event Data Workstationname").strip('"-') else ""), "record " + g("Record Number")]
+    if g("Event ID") in ("4768", "4769", "4771"): o += ["Kerberos status " + (g("Event Data Status") or "-") + {"0x0": " (issued)", "0x6": " (no such account)", "0x18": " (wrong password)"}.get(g("Event Data Status"), ""), "account " + mask(g("Event Data Targetusername") or g("Target Username")), "record " + g("Record Number")]
+    if g("Activitydisplayname"): o += [g("Activitydisplayname"), g("Result"), cut(g("Resultreason")), "by actor ID " + g("Initiatedby User Id")[-12:] if g("Initiatedby User Id") else ""]  # an identity audit entry: the ID, not the display name, tells accounts apart
+    elif g("Azure Ad Status Errorcode"): o += ["sign-in error code " + g("Azure Ad Status Errorcode") + (" (success)" if g("Azure Ad Status Errorcode") == "0" else ""), cut(" / ".join(x for x in (g("Azure Ad Status Failurereason"), g("Azure Ad Status Additionaldetails")) if x and x != "Other."))]
     src, dst = g("Source IP") or g("Host IP"), g("Destination IP")
     o.append(src + (f" > {dst}" + (":" + g("Destination Port") if g("Destination Port") not in ("", "0") else "") if dst and dst != src else ""))
     if g("Office365 Data Obj An"): r = {**r, "Office365 Operation": ""}; o.append(" \u00b7 ".join(x for x in (g("Office365 Data Obj An"), g("Office365 Severity"), g("Office365 Data Obj Dprm"), "object " + g("Office365 Objectid")[-12:]) if x))
-    body = next((g(k) for k in ("Command Line", "Command", "Eset Command Line", "Script", "IDS Signature", "Malicious Activity", "Eset Object Uri", "Eset Trigger Event", "Office365 Operation", "URL", "Dns Query", "Dns Domain", "File Name", "Event Data Sourceimage", "Process Name") if g(k)), "") or ("" if g("Event ID") in ("4624", "4625") else "platform text: " + g("Description") if g("Description") else "")
+    body = next((g(k) for k in ("Command Line", "Command", "Eset Command Line", "Script", "IDS Signature", "Metadata Request Filter", "Malicious Activity", "Eset Object Uri", "Eset Trigger Event", "Office365 Operation", "URL", "Dns Query", "Dns Domain", "File Name", "Event Data Sourceimage", "Process Name") if g(k)), "") or ("" if g("Event ID") in ("4624", "4625", "4768", "4769", "4771") or g("Activitydisplayname") or g("Azure Ad Status Errorcode") else "platform text: " + g("Description") if g("Description") else "")
     if g("Event Data Original File Name"): o.append("original name " + g("Event Data Original File Name") + (f" ({g('Event Data Company')})" if g("Event Data Company") else ""))
     if body: o.append(cut(mask(body)))
     if g("Eset Action Taken"): o.append(g("Eset Action Taken"))
@@ -86,7 +89,22 @@ def same_event(rows):
 def counted(r):
     """True when the claim is a number the platform worked out (failures, volume, ports). The alert holds one sample; the single events are not in the export."""
     num = lambda k: float(r[k]) if re.fullmatch(r"[\d.]+", r.get(k, "")) else 0
-    return max(num("Actual"), num("Number Failed"), num("Total Number Failed")) > 1
+    return max(num("Actual"), num("Number Failed"), num("Total Number Failed")) > 1 or max(num("Login Failure Rate (Count/Min)"), num("Unknown User Rate (Count/Min)")) > 0
+
+def other_domains(r):
+    """Mail or cloud domains in the record that do not belong to the account on screen. A replay that renames the user often leaves the first owner in other fields."""
+    own = next((r[k].rsplit("@", 1)[1].lower() for k in ("Source Username", "User Email", "Username", "Initiatedby User Userprincipalname") if "@" in r.get(k, "")), ""); base = own.rsplit(".", 1)[0]
+    if not own: return []
+    got = {m.lower() for k in ("Detected Values", "Wineventlog User Name", "Wineventlog User Email", "Targetresources Userprincipalname", "User Name") for m in re.findall(r"@([\w-]+(?:\.[\w-]+)+)", r.get(k, ""))} | {m.lower() for m in re.findall(r"https://([\w-]+?)(?:-my)?\.sharepoint\.com", r.get("Objectid", "") + " " + r.get("Office365 Objectid", ""))}
+    return sorted(d for d in got if d != own and d != base and d.rsplit(".", 1)[0] != base)
+
+def actor_ids(rows):
+    """{account name: IDs} where one name stands for several cloud accounts."""
+    by = {}
+    for r in rows:
+        who = r.get("Initiatedby User Userprincipalname") or r.get("Source Username", ""); i = r.get("Initiatedby User Id") or r.get("Source User ID") or ""
+        if "@" in who and i: by.setdefault(who.lower(), set()).add(i)
+    return {k: v for k, v in by.items() if len(v) > 1}
 
 def inferred_logon(r):
     """The platform calls the logon successful, but no Windows success event (4624) is in the record."""
@@ -100,19 +118,29 @@ def span(nums):
         else: out.append([n, n])
     return ", ".join(str(a) if a == b else f"{a}\u2013{b}" if b - a > 1 else f"{a}, {b}" for a, b in out)
 
+def hide(rows, words):
+    """`mask` in the content file: names or addresses of people outside the case. They are replaced before anything reaches a report; the export itself is not changed."""
+    for w in sorted(map(str, words or ()), key=len, reverse=True):
+        if len(w) < 3: raise ValueError(f"mask: {w!r} is too short")
+        p = re.compile(re.escape(w), re.I); rows = [{k: p.sub("[name masked]", v) for k, v in r.items()} for r in rows]
+    return rows
+
 def expand(c):
     """Fill `alerts` and `ledger` from the export so names, times, scores and platform verdicts cannot be mistyped."""
     if "export" not in c or "groups" not in c: return c  # period reports use case-list exports instead
-    rows = load(c["export"]); used = [n for g in c["groups"] for n in g["n"]]; want = list(range(1, len(rows) + 1))
+    rows = hide(load(c["export"]), c.get("mask")); used = [n for g in c["groups"] for n in g["n"]]; want = list(range(1, len(rows) + 1))
     if sorted(used) != want: raise ValueError(f"Every alert belongs to exactly one group; missing {sorted(set(want) - set(used))}, repeated {sorted({n for n in used if used.count(n) > 1})}, unknown {sorted(set(used) - set(want))}")
     if any(g.get("conf") not in CONF for g in c["groups"]): raise ValueError("Each group needs conf H, M or L")
     own = {n: g for g in c["groups"] for n in g["n"]}; one = len({r["Time"][:10] for r in rows}) == 1
     alerts = [(str(n), r["Time"][11:19] if one else r["Time"][5:16], r["Alert Type"], round(float(r["Alert Score"])), VERDICT.get(r.get("Verdict"), "NONE"), own[n]["v"], own[n]["name"]) for n, r in enumerate(rows, 1)]
     same = [v for v, _ in same_event(rows)]; moved = [n for n, r in enumerate(rows, 1) if original_ips(r)]; notes = []
     if same: s = "; ".join(span(v) for v in same); notes.append({"KO": f"Alert {len(rows)}건은 서로 다른 원본 이벤트 {len(rows) - sum(len(v) - 1 for v in same)}건에서 나왔습니다. 같은 이벤트에서 나온 Alert: {s}.", "EN": f"The {len(rows)} alerts come from {len(rows) - sum(len(v) - 1 for v in same)} different original events. Raised from one event: {s}."})
+    elif len(rows) > 1 and all(r.get("Original ID") for r in rows): notes.append({"KO": f"Alert {len(rows)}건은 모두 서로 다른 원본 이벤트에서 나왔습니다.", "EN": f"The {len(rows)} alerts all come from different original events."})
     if moved: notes.append({"KO": f"화면의 주소와 원본 기록 안의 주소가 다른 Alert: {span(moved)}. 재생 과정에서 주소가 바뀐 것으로 보입니다.", "EN": f"Alerts whose address on screen differs from the one inside the original record: {span(moved)}. The addresses were probably replaced during replay."})
     count = [n for n, r in enumerate(rows, 1) if counted(r)]; logon = [n for n, r in enumerate(rows, 1) if inferred_logon(r)]
     if count: notes.append({"KO": f"횟수나 전송량은 플랫폼이 계산한 값입니다. 이벤트 하나하나는 확보하지 못했습니다: Alert {span(count)}.", "EN": f"The counts or volumes are the platform's own totals; we do not hold the single events: alerts {span(count)}."})
+    foreign = [n for n, r in enumerate(rows, 1) if other_domains(r)]
+    if foreign: notes.append({"KO": f"원본 기록에 다른 조직의 계정이나 저장소가 남아 있는 Alert: {span(foreign)}. 화면의 사용자 이름은 재생 과정에서 바뀐 것일 수 있습니다.", "EN": f"Alerts whose record still names an account or storage of another organization: {span(foreign)}. The user on screen may have been put in during replay."})
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
     return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), {"KO": "기록 없음", "EN": "Not recorded"} if original_utc(r) == "not recorded" else original_utc(r, c.get("offset", 9))) for n, r in enumerate(rows, 1)]}
 
@@ -121,11 +149,11 @@ CLOCK = re.compile(r"(?<![\d:.])(?:[01]?\d|2[0-3]):[0-5]\d(?![\d:])")
 def verify(c, rows=None):
     """Failures: checks that do not match, and addresses, files or numbers in the text that no original holds. Author must fix the text or explain the value in `derived`."""
     import build_case
-    rows = rows or load(c["export"]); bad = []; n_ok = 0
+    rows = rows or hide(load(c["export"]), c.get("mask")); bad = []; n_ok = 0
     if not c.get("checks"): bad.append("checks: list the original field behind every key statement")
     for num, field, want in c.get("checks", []):
         got = rows[num - 1].get(field)
-        if got is not None and (got == str(want) or (len(str(want)) > 3 and not str(want).isdigit() and str(want).lower() in got.lower())): n_ok += 1
+        if got is not None and (got == str(want) or (len(str(want)) > (7 if str(want).isdigit() else 3) and str(want).lower() in got.lower())): n_ok += 1
         else: bad.append(f"Alert {num} {field}: expected {want!r}, original has {(got or 'nothing')[:80]!r}")
     n, more = grounded(c, "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more
 
@@ -133,7 +161,7 @@ def grounded(c, pool):
     """Tokens in the reader's text that `pool` (all original values, lower case) does not hold."""
     import build_case
     bad = []; n_ok = 0; known = {"00:00", "24:00"} | {str(k).lower() for k in c.get("derived", {})}; seen = set()
-    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period")}
+    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask")}
     for path, t in build_case._texts(text):
         for l in ("KO", "EN"):
             for tok in TOKEN.findall(t[l]) + CLOCK.findall(t[l]):
@@ -154,6 +182,9 @@ if __name__ == "__main__":
     if cmd == "list":
         for n, r in enumerate(load(args[0]), 1): print(f"[{n}] {r['Time']} score {r['Alert Score']} {VERDICT.get(r.get('Verdict'), 'NONE')} | {r['Alert Type']} | {original_utc(r)} UTC | {key_fields(r, 200)}" + "".join(f" | shown {a}, original {b}" for a, b in original_ips(r)))
         for v, w in same_event(load(args[0])): print("NOTE one original event behind alerts", span(v), "-", ", ".join(w))
+        for n, r in enumerate(load(args[0]), 1):
+            if other_domains(r): print(f"NOTE alert {n}: the record also names another organization ({', '.join(other_domains(r))}); the user on screen may be a replacement. Put names of outside people in `mask`.")
+        for k, v in actor_ids(load(args[0])).items(): print(f"NOTE {k} stands for {len(v)} different account IDs")
         for name, f in (("a platform total; single events not in the export", counted), ("logon success inferred by the platform, no event 4624", inferred_logon)): print("NOTE", name + ":", span([n for n, r in enumerate(load(args[0]), 1) if f(r)]) or "none")
     elif cmd == "shared":
         for v, w in shared(args): print(" = ".join(f"{pathlib.Path(p).parent.name}/{pathlib.Path(p).name}[{n}]" for p, n, _ in v), "|", v[0][2], "|", ", ".join(w))

@@ -1,6 +1,6 @@
 """Read the console's Cases > Export CSV files and give the numbers a period report needs.
 usage: python case_list.py FILE.csv [FILE.csv ...] --from 2030-01-07 --to 2030-01-14 [--previous 2029-12-31]
-Dates are [from, to) in the export's own time zone (the browser's). --previous defaults to a period of the same length just before.
+Dates are [from, to) in the export's own time zone (the browser's). --previous defaults to the calendar months before when both dates are the first of a month, otherwise to a period of the same length just before.
 The open queue never contains closed cases: read the closed queue too, or say that closures are unknown."""
 import argparse, collections, csv, datetime as D, io, pathlib, sys
 SEV = ("Critical", "High", "Medium", "Low"); CAP = 1000
@@ -15,6 +15,12 @@ def load(paths):
             status=r.get("Status", ""), owner="" if r.get("Assignee") in (None, "", "Unassigned") else r["Assignee"], verdict=r.get("Verdict") or "", alerts=num(r.get("Size")), what=r.get("What", ""), who=r.get("Who", ""), tenant=r.get("Tenant", ""), raw=r)
     return sorted(out.values(), key=lambda c: (c["created"], c["id"]))
 
+def before(a, b):
+    """Start of the period to compare with: whole calendar months stay whole (November against October, not 2-31 October)."""
+    if a.day == b.day == 1 and a.time() == b.time():
+        k = a.year * 12 + a.month - 1 - ((b.year - a.year) * 12 + b.month - a.month); return a.replace(year=k // 12, month=k % 12 + 1)
+    return a - (b - a)
+
 def window(cases, a, b): return [c for c in cases if a <= c["created"] < b]
 def severity(cases): return {s: sum(c["severity"] == s for c in cases) for s in SEV}
 
@@ -25,11 +31,18 @@ def warnings(cases, a, b, p):
     for c in cases:  # numbers grow with time; a much older number with a new creation time was not first opened then
         if c["id"] < top - max(100, len(cases)): reset.append(c["id"])
         top = max(top, c["id"])
-    if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new.")
+    if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new; they count from the new creation time, so they are missing from the backlog of earlier periods.")
     full = [c["id"] for c in cur + prev if c["alerts"] >= CAP]
     if full: out.append(f"alert count stops at {CAP}: {full}. The real number may be higher.")
     gone = {(c["what"], c["who"]) for c in prev} - {(c["what"], c["who"]) for c in cur}
     if gone: out.append("seen in the previous period only: " + "; ".join(f"{x} / {y}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs.")
+    last = {}
+    for c in cur: last.setdefault((c["what"], c["who"]), []).append(max(c["created"], c["modified"] or c["created"]))
+    quiet = [(k, max(v)) for k, v in last.items() if len(v) >= 3 and (b - max(v)).days > 7 and (b - max(v)) > 2 * (max(v) - min(v)) / (len(v) - 1)]
+    if quiet: out.append("stopped inside the period: " + "; ".join(f"{x} / {y} last on {t:%Y-%m-%d}" for (x, y), t in quiet) + ". Say so, and check whether detection still runs.")
+    clock = collections.Counter((c["created"].hour * 60 + c["created"].minute) // 10 for c in cur + prev); n = sum(clock.values())
+    if n >= 10 and (m := clock.most_common(1)[0])[1] / n >= .5: out.append(f"{m[1]} of {n} cases were created between {m[0] // 6:02d}:{m[0] % 6 * 10:02d} and {m[0] // 6:02d}:{m[0] % 6 * 10 + 9:02d}. This looks like a scheduled replay: do not read volume as threat.")
+    if (max(c["created"] for c in cases) - b).days > 7: out.append("severity, score, status and alert counts are those of the export day, not of the end of the period. Alert counts keep growing, so they are not a rate per day.")
     if not any(c["closed"] for c in cases): out.append("no closed case in these files. The open queue cannot show closures; check the closed queue before writing 'none closed'.")
     if len({c["tenant"] for c in cases}) > 1: out.append("more than one tenant: " + ", ".join(sorted({c["tenant"] for c in cases})))
     return out
@@ -44,7 +57,7 @@ def summary(cases, a, b, p):
 
 if __name__ == "__main__":
     q = argparse.ArgumentParser(); q.add_argument("files", nargs="+"); q.add_argument("--from", dest="a", required=True); q.add_argument("--to", dest="b", required=True); q.add_argument("--previous"); z = q.parse_args()
-    a, b = D.datetime.fromisoformat(z.a), D.datetime.fromisoformat(z.b); p = D.datetime.fromisoformat(z.previous) if z.previous else a - (b - a); cs = load(z.files); raw = sum(len(load(f)) for f in z.files)
-    print(f"{raw} rows in {len(z.files)} file(s), {raw - len(cs)} duplicates, {len(cs)} cases, created {cs[0]['created']} to {cs[-1]['created']}")
-    r = summary(cs, a, b, p); warn = r.pop("warnings"); [print(f"{k}: {v}") for k, v in r.items()]; [print("NOTE", w) for w in warn]
-    print("kinds show (cases, alerts). One activity can be split into a different number of cases, so compare alerts as well.")
+    a, b = D.datetime.fromisoformat(z.a), D.datetime.fromisoformat(z.b); p = D.datetime.fromisoformat(z.previous) if z.previous else before(a, b); cs = load(z.files); raw = sum(len(load(f)) for f in z.files)
+    print(f"{raw} rows in {len(z.files)} file(s), {raw - len(cs)} duplicates, {len(cs)} cases, created {cs[0]['created']} to {cs[-1]['created']}; compared with {p:%Y-%m-%d} to {a:%Y-%m-%d}")
+    r = summary(cs, a, b, p); warn = r.pop("warnings"); [print(f"{k}{' (all cases, on the export day)' if k in ('owned', 'judged', 'closed') else ''}: {v}") for k, v in r.items()]; [print("NOTE", w) for w in warn]
+    print("kinds show (cases, alerts). One activity can be split into a different number of cases, so read alerts as well, within the limits noted above.")

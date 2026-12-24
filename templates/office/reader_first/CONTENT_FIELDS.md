@@ -12,10 +12,11 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 | `confirmed`, `unknown` | 3 each; confirmed items end with the alert numbers | two lines |
 | `actions` | (when, owner, task, proof of completion, escalation condition), most urgent first; page 1 shows the first 3 | 3-5 items |
 | `decisions`, `risk`, `next_update` | (decision, effect of doing and of delaying); business meaning; what comes next | 2-3 items |
-| `nodes`, `edges`, `flow_note`, `flow_title` | boxes (id, x, y, w, h, title, note, colour `red`/`amber`/`grey`) inside x 0-100, y 0-38; arrows (from, to, alert numbers, True if confirmed, False for a failed or unproven step) | 6 boxes |
+| `nodes`, `edges`, `flow_note`, `flow_title` | boxes (id, x, y, w, h, title, note, colour `red`/`amber`/`grey`) inside x 0-100, y 0-38; arrows (from, to, alert numbers, True if confirmed, False for a failed or unproven step). `edges` may be empty when times do not support a sequence; then override `labels["flow"]`, for example "What was recorded" | 6 boxes |
 | `export`, `offset` | path of the "All Columns" case export; browser time zone in hours (default 9) | |
 | `groups` | dict(`n` alert numbers, `name`, `v` TP/BP/FP/INC, `conf` H/M/L, `why`). Every alert in exactly one group | `why` 2 sentences |
-| `checks` | (alert number, export column, expected value): the original field behind each key statement | 8 or more |
+| `checks` | (alert number, export column, expected value): the original field behind each key statement. Part of a text is enough; a number of up to 7 digits must match in full | 8 or more |
+| `mask` | names, addresses or paths of people outside the case, for example `["lee@other.example"]`. Replaced by "[name masked]" everywhere; the export is not changed | |
 | `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
 | `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed". Shown in every B and C file; A shows a fixed "not reviewed" line until `reviewed` is True | |
 | `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) crop share, caption)) | 2-3, one table or capture each |

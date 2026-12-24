@@ -71,13 +71,14 @@ class BuildCase(unittest.TestCase):
         c = copy.deepcopy(synthetic_case.C); a, r = c["alerts"][0], c["ledger"][0]; n = [str(i) for i in range(1, 15)]
         c["alerts"] = [(i,) + a[1:] for i in n]; c["ledger"] = [(i,) + r[1:] for i in n]
         with tempfile.TemporaryDirectory() as t, mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",)):
-            o = pathlib.Path(t) / "x"; build_case.build(c, o); p = Presentation(o / "SYN01_C_EN.pptx"); seen = 0
+            o = pathlib.Path(t) / "x"; c["verdict_note"] = {"KO": "가상 판정입니다.", "EN": "Fictional verdicts."}; build_case.build(c, o); p = Presentation(o / "SYN01_C_EN.pptx"); seen = 0
             for sl in p.slides:
                 for h in sl.shapes:
                     if h.has_table: self.assertLessEqual(h.top + sum(x.height for x in h.table.rows), 7.0 * 914400); seen += sum(a[2] == x.cells[2].text for x in h.table.rows if len(x.cells) > 6)
             self.assertEqual(seen, 14)
     def test_arrow_to_the_left_starts_and_ends_on_the_boxes(self):
         self.assertEqual(flow.anchors((50, 5, 20, 10), (2, 5, 20, 10)), ((50, 10), (22, 10)))
+    def test_rejects_verdict_count_that_no_longer_fits(self): self.bad(lambda c: c.update(alert_title={"KO": "Alert 중 9건은 오탐입니다", "EN": "Nine false positives"}))
     def test_rejects_unknown_verdict(self): self.bad(lambda c: c["alerts"].__setitem__(0, c["alerts"][0][:5] + ("MAYBE",) + c["alerts"][0][6:]))
     def test_rejects_diagram_outside_area(self): self.bad(lambda c: c["nodes"].__setitem__(0, c["nodes"][0][:2] + (30, 20, 11) + c["nodes"][0][5:]))
     def test_rejects_missing_capture(self): self.bad(lambda c: c["findings"][0].update(cap=("none.png", (0, 0, 0, 0), c["headline"])))

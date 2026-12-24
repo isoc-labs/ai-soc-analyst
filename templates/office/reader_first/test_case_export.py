@@ -43,6 +43,16 @@ class Export(unittest.TestCase):
     def test_platform_totals_and_inferred_logons_are_marked(self):
         self.assertTrue(X.counted({"Number Failed": "1852"})); self.assertFalse(X.counted({"Actual": "1"}))
         r = {"Alert Type": "External Brute-Forced Successful User Login", "Login Result": "success_brute_forced"}; self.assertTrue(X.inferred_logon(r)); self.assertTrue(X.inferred_logon({**r, "Event ID": "4625"})); self.assertFalse(X.inferred_logon({**r, "Event ID": "4624"}))
+    def test_cloud_and_directory_records_show_the_result_not_platform_text(self):
+        t = X.key_fields({"Activitydisplayname": "Read BitLocker key", "Result": "success", "Initiatedby User Id": "aaaaaaaa-0000-0000-0000-123456789abc", "Description": "stolen"}); self.assertIn("Read BitLocker key \u00b7 success \u00b7 by actor ID 123456789abc", t); self.assertNotIn("stolen", t)
+        self.assertIn("sign-in error code 0 (success) \u00b7 MFA completed", X.key_fields({"Azure Ad Status Errorcode": "0", "Azure Ad Status Failurereason": "Other.", "Azure Ad Status Additionaldetails": "MFA completed"})); self.assertIn("0x6 (no such account)", X.key_fields({"Event ID": "4768", "Event Data Status": "0x6", "Record Number": "3"}))
+    def test_leftover_owner_and_shared_name_are_reported(self):
+        a = {"Source Username": "kim@example.com", "Source User ID": "1", "Detected Values": "lee@other.org", "Objectid": "https://other-my.sharepoint.com/x"}; self.assertEqual(X.other_domains(a), ["other", "other.org"]); self.assertEqual(X.other_domains({"Source Username": "kim@example.com", "Objectid": "https://example-my.sharepoint.com/x"}), [])
+        self.assertEqual(set(X.actor_ids([a, {**a, "Source User ID": "2"}])), {"kim@example.com"}); self.assertTrue(X.counted({"Login Failure Rate (Count/Min)": "6.70"}))
+    def test_outside_names_are_masked_everywhere(self):
+        r = X.load(self.c["export"])[0]; word = next(v for v in r.values() if "robocopy" in v.lower()).split()[0]; self.c["mask"] = [word]; self.c["checks"] = [(1, "Alert Type", "Mass File Copy")]
+        self.assertNotIn(word, str(X.expand(self.c)["ledger"])); self.assertIn("[name masked]", str(X.expand(self.c)["ledger"]))
+        with self.assertRaises(ValueError): X.hide([r], ["ab"])
     def test_shared_originals(self):
         with tempfile.TemporaryDirectory() as t:
             p = pathlib.Path(t) / "b.csv"; p.write_text(pathlib.Path(self.c["export"]).read_text().replace("192.0.2.10", "198.51.100.7").split("\n2030-01-03 02:10")[0]); self.assertEqual([[x[1] for x in v] for v, _ in X.shared([self.c["export"], str(p)])], [[1, 1]])

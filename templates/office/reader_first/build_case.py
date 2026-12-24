@@ -16,6 +16,17 @@ def _texts(o, path=""):
     elif isinstance(o, (list, tuple)):
         for i, v in enumerate(o): yield from _texts(v, f"{path}[{i}]")
 
+COUNT_WORDS = {"TP": "정탐", "FP": "오탐", "INC": "보류", "BP": "정상"}
+def stale_counts(c):
+    """Verdict totals written in the Korean headline boxes, table title and first sentence of the verdict note, compared with the alerts."""
+    have = {k: sum(a[5] == k for a in c["alerts"]) for k in COUNT_WORDS}; out = []
+    places = {"strip": " ".join(s[2]["KO"] for s in c["strip"] if isinstance(s[2], dict)), "alert_title": c.get("alert_title", {}).get("KO", ""), "verdict_note": c.get("verdict_note", {}).get("KO", "").split("니다.")[0]}
+    for where, t in places.items():
+        for k, w in COUNT_WORDS.items():
+            for n in re.findall(rf"{w}(?: 행위)? (\d+)", t) + re.findall(rf"(\d+)건은 (?:판단을 )?{w}", t):
+                if int(n) != have[k]: out.append(f"{where}: {w} {n}, alerts say {have[k]}")
+    return out
+
 def check(c):
     """Fail before writing anything if a language is missing or alert numbering is inconsistent."""
     for path, t in _texts(c):
@@ -28,6 +39,7 @@ def check(c):
     if any(len(a) != 5 for a in c["actions"]): raise ValueError("Each action needs time, owner, task, proof of completion and escalation condition")
     long = [f"{k}.{l} {len(c[k][l])}>{n}" for k, lim in LIMITS.items() for l, n in zip(("KO", "EN"), lim) if len(c[k][l]) > n]
     if long: raise ValueError("Too long for the first page: " + ", ".join(long))
+    if wrong := stale_counts(c): raise ValueError("Verdict counts in the text do not match the alerts: " + "; ".join(wrong))
     root = pathlib.Path(c["capture_dir"])
     for f in [x["cap"][0] for x in c["findings"] if "cap" in x] + [x[0] for x in c["cap_context"]]:
         if not (root / f).is_file(): raise ValueError("Capture not found: " + f)

@@ -28,7 +28,7 @@ def pptx_slides(path):
     return out
 
 def overlaps(path):
-    """Slides where a text box runs into a table or another text box, or a table runs into the footer. Heights are estimated from the text."""
+    """Slides where a text box runs into a table, a picture or another text box, or a table runs into the footer. Heights are estimated from the text."""
     import render_deck as D
     bad = []; inch = lambda v: v / 914400
     size = lambda p: max([r.font.size.pt for r in p.runs if r.font.size] or [12])
@@ -43,9 +43,10 @@ def overlaps(path):
                 if y + h > 7.0: bad.append(f"p{n}: table runs into the footer")
             elif sh.shape_type == 17 and sh.has_text_frame and sh.text_frame.text.strip() and y < 6.95:
                 box.append((sh.text_frame.text[:24], x, y, x + w, y + D.height([(p.text, size(p)) for p in sh.text_frame.paragraphs], w - 2 * inch(sh.text_frame.margin_left), 4) - 4 / 72))
+            elif sh.shape_type == 13: box.append(("picture", x, y, x + w, y + inch(sh.height)))
         for i, a in enumerate(box):
             for b in box[i + 1:]:
-                if min(a[3], b[3]) - max(a[1], b[1]) > .1 and min(a[4], b[4]) - max(a[2], b[2]) > .12: bad.append(f"p{n}: '{a[0]}' overlaps '{b[0]}'")
+                if min(a[3], b[3]) - max(a[1], b[1]) > (.02 if "picture" in (a[0], b[0]) else .1) and min(a[4], b[4]) - max(a[2], b[2]) > .12: bad.append(f"p{n}: '{a[0]}' overlaps '{b[0]}'")
     return bad
 
 def images(path):

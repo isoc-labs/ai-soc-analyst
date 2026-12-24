@@ -21,6 +21,11 @@ class CaseList(unittest.TestCase):
         for t in ("reset for 1 cases", "stops at 1000: [2002]", "Malware / pc1", "cannot show closures"): self.assertIn(t, w)
     def test_closed_case_leaves_the_backlog(self):
         write(self.b, [row(2004, 9, closed="2030-01-10 09:00:00", owner="kim")]); r = case_list.summary(case_list.load([self.a, self.b]), d(8), d(15), d(1)); self.assertEqual((r["open_end"], r["closed"], r["owned"]), (3, 1, 1)); self.assertNotIn("closures", " ".join(r["warnings"]))
+    def test_whole_months_are_compared_with_whole_months(self):
+        D8 = D.datetime; self.assertEqual(case_list.before(D8(2030, 11, 1), D8(2030, 12, 1)), D8(2030, 10, 1)); self.assertEqual(case_list.before(D8(2030, 1, 1), D8(2030, 7, 1)), D8(2029, 7, 1)); self.assertEqual(case_list.before(d(8), d(15)), d(1))
+    def test_reports_replay_and_a_detection_that_stops(self):
+        write(self.a, [row(2000 + i, i) for i in range(1, 11)] + [row(2100, 28, what="Malware")]); w = " ".join(case_list.summary(case_list.load(self.a), d(1), D.datetime(2030, 2, 1), D.datetime(2029, 12, 1))["warnings"])
+        self.assertIn("stopped inside the period: Phishing / pc1 last on 2030-01-10", w); self.assertIn("11 of 11 cases were created between 11:00 and 11:09", w)
     def test_refuses_another_kind_of_file(self):
         p = pathlib.Path(self.t.name) / "x.csv"; p.write_text("a,b\n1,2\n")
         with self.assertRaises(ValueError): case_list.load(p)

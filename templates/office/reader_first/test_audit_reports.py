@@ -40,5 +40,11 @@ class Audit(unittest.TestCase):
         self.assertEqual(see(base, "alpha beta gamma delta"), "")
         self.assertIn("text over text", see(base + [(.1, .9, "omega")])); self.assertIn("nearly empty", see(base[:2])); self.assertIn("cut word", see(base + [(.1, .4, "epsi")], "alpha beta gamma delta epsilon"))
         pdf(f, base + [(.1, .35, "Next steps")]); self.assertIn("heading alone", " ".join(audit_reports.layout(f, "", {"Nextsteps"})[1]))
+    def test_text_running_into_a_picture_is_found(self):
+        import tempfile, audit_reports as A; from pptx import Presentation; from pptx.util import Inches as I; from PIL import Image
+        with tempfile.TemporaryDirectory() as t:
+            Image.new("RGB", (60, 40)).save(t + "/a.png")
+            for width, bad in ((6.1, 1), (5.75, 0)):
+                p = Presentation(); p.slide_width = I(13.333); s = p.slides.add_slide(p.slide_layouts[6]); s.shapes.add_textbox(I(.6), I(1.6), I(width), I(3)).text_frame.text = "words " * 90; s.shapes.add_picture(t + "/a.png", I(6.6), I(1.6), I(6), I(3)); p.save(t + "/x.pptx"); self.assertEqual(len(A.overlaps(t + "/x.pptx")), bad)
 
 if __name__ == "__main__": unittest.main()

@@ -77,5 +77,8 @@ class BuildPeriod(unittest.TestCase):
             with self.assertRaises(FileExistsError): build_period.build(synthetic_period.C, o, replace=True)
             self.assertEqual((o / "notes.txt").read_text(), "keep"); self.assertEqual([p.name for p in o.parent.iterdir()], ["x"])
     def test_stops_on_unknown_period(self): self.bad(lambda c: c.update(period="fortnight"))
+    def test_korean_table_rows_leave_room_for_taller_type(self):
+        import render_deck as d
+        ko, en = d.row_height(["가" * 60], [3], 12, .1), d.row_height(["a" * 120], [3], 12, .1); self.assertGreater(ko / d.lines("가" * 60, 12, 2.84), en / d.lines("a" * 120, 12, 2.84))
 
 if __name__ == "__main__": unittest.main()

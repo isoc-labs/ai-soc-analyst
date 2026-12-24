@@ -47,6 +47,8 @@ cp synthetic_export_case.py ~/private/case_000.py      # 저장소 밖에서 작
 python build_case.py ~/private/case_000.py ~/private/out_000
 ```
 
+`list`는 다른 조직의 계정이 남은 기록, 한 이름에 계정 번호가 여럿인 경우, 플랫폼이 계산한 횟수도 알려 줍니다. Case와 무관한 사람의 이름은 내용 파일의 `mask`에 적으면 보고서에 나오지 않습니다. 원본 이벤트를 콘솔에서 다시 찾는 방법은 `SKILL.md` 2절 4번에 있습니다.
+
 내려받은 시각 열은 이름이 "Timestamp Utc"여도 브라우저의 시간대로 적혀 있습니다. 도구가 UTC로 바꿔 줍니다(기본 9시간, `offset`으로 변경).
 
 기간 보고서(일간·주간·월간·반기·연간 공통):
@@ -56,6 +58,8 @@ cp synthetic_period.py ~/private/weekly.py
 python case_list.py ~/private/cases.csv --from 2030-01-07 --to 2030-01-14
 python build_period.py ~/private/weekly.py ~/private/out_weekly
 ```
+
+한 달·분기·반기처럼 1일에 시작해 1일에 끝나는 기간은 바로 앞의 같은 달 수와 비교합니다. 다른 기간과 비교하려면 `--previous`로 시작일을 줍니다. 등급, 점수, Alert 수는 내려받은 날의 값입니다.
 
 출력 폴더는 새 폴더이거나 비어 있어야 합니다. 같은 폴더에 다시 만들려면 `--replace`를 붙입니다. 다른 파일이 섞인 폴더는 바꾸지 않습니다. 회사 PowerPoint 마스터가 있으면 `--ppt-template 파일.pptx`, Word 머리말에 넣을 로고가 있으면 `--logo 파일.png`를 붙입니다. 마스터는 16:9(13.333 x 7.5인치)여야 하고, 그 안의 예시 슬라이드는 자동으로 빠집니다.
 
