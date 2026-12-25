@@ -3,7 +3,7 @@ usage: python case_export.py list EXPORT.csv            one line per alert, for 
        python case_export.py shared A.csv B.csv ...     original records that appear in more than one case
        python case_export.py verify CONTENT.py          compare a content file with its export
 Row order in the export is the console order (highest score first), so row 7 is "Alert 7 of N"."""
-import csv, datetime as D, io, pathlib, re, sys
+import base64, csv, datetime as D, io, pathlib, re, sys
 csv.field_size_limit(10 ** 8)
 VERDICT = {"True Positive": "TP", "Benign True Positive": "BP", "False Positive": "FP", "Inconclusive": "INC"}
 CONF = ("H", "M", "L")
@@ -14,20 +14,32 @@ def load(path):
     if not rows or not {"Time", "Alert Score", "Alert Type"} <= set(rows[0]): raise ValueError("Not an 'All Columns' case export: " + str(path))
     return rows
 
+def indexed_utc(ident):
+    """When a record was first stored, read from a 20-character document ID. Not the time of the event, only a latest possible time; None for other IDs."""
+    try: b = base64.urlsafe_b64decode(ident[:20] + "=" * (-20 % 4)); ms = int.from_bytes(bytes((b[5], b[4], b[3], b[2], b[12], b[14])), "big"); d = D.datetime.fromtimestamp(ms / 1000, D.timezone.utc)
+    except (ValueError, IndexError, OverflowError, OSError): return None
+    return d.strftime("%Y-%m-%d %H:%M") if 2015 <= d.year <= D.datetime.now().year + 1 else None
+
+def replayed(r, offset=9):
+    """True when the ID carries the stamp of an earlier replay and the readable time lies within a day of it: that time is the replay's, not the event's."""
+    m = re.match(r"[\w-]{20}(1[4-9]\d{11})\d{3}", r.get("Original ID", "")); v = r.get("Timestamp Utc") or r.get("Receive Time") or ""
+    return bool(m and v[:2] == "20" and abs((D.datetime.fromisoformat(v[:19]) - D.timedelta(hours=offset)).replace(tzinfo=D.timezone.utc).timestamp() - int(m[1]) / 1000) < 86400)
+
 def original_utc(r, offset=9):
     """When the event really happened. Readable time columns, 'Timestamp Utc' included, are in the BROWSER's time zone; epochs and Sysmon UtcTime are UTC."""
     if r.get("Event Data Utctime"): return r["Event Data Utctime"][:19]
     epoch = lambda v: D.datetime.fromtimestamp(int(v) / 1000, D.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     if r.get("Process Time", "").isdigit(): return epoch(r["Process Time"])
     if r.get("Office365 Creationtime", "")[:2] == "20": return r["Office365 Creationtime"][:19].replace("T", " ")  # already UTC; its Start Time epoch agrees
+    if replayed(r, offset): return "not recorded"
     first = ("File Timestamp",) if "aella-maltrace" in r.get("Original Index", "") else ()  # an IDS or file record is written when seen; it can arrive minutes or hours later
     for k in first + ("Sentinelone Threatinfo Createdat", "Timestamp Utc", "Receive Time", "File Timestamp"):
         if r.get(k, "")[:2] == "20": return (D.datetime.fromisoformat(r[k][:19]) - D.timedelta(hours=offset)).strftime("%Y-%m-%d %H:%M:%S")
     return epoch(r["Alert Time"]) if r.get("Alert Time", "").isdigit() else "not recorded"
 
-def arrival(r):
+def arrival(r, offset=9):
     """True for a traffic record that holds no start time: the readable time is when the record arrived, after the connection, sometimes by more than a minute."""
-    i = r.get("Original Index", ""); return ("aella-adr" in i or "aella-maltrace" in i and not r.get("File Timestamp")) and not r.get("Event Data Utctime") and original_utc(r) != "not recorded"
+    i = r.get("Original Index", ""); return ("aella-adr" in i or "aella-maltrace" in i and not r.get("File Timestamp")) and not r.get("Event Data Utctime") and original_utc(r, offset) != "not recorded"
 
 SECRET = [(re.compile(p, re.I), x) for p, x in ((r"(\buser\s+\S+\s+)(?![/*])\S+(?=\s+/add)", r"\1[masked]"), (r"(/(?:ntlm|rc4|aes128|aes256|password|pass|p):)\S+", r"\1[masked]"), (r"(\bpass(?:word|wd)?\s*[=:]\s*)(?:\"[^\"]*\"|'[^']*'|\S+)", r"\1[masked]"), (r"\bS-1-\d+(?:-\d+)+\b|\b\d(?:[ -]?\d){12,18}\b", lambda m: m[0] if m[0].upper().startswith("S-1-") else "[number masked]"))]
 def mask(s):
@@ -65,12 +77,13 @@ def original_ips(r):
     last = lambda v: (re.search(r"(\d{1,3}(?:\.\d{1,3}){3})$", v or "") or [None, None])[1]; out = []
     for shown, got in ((r.get("Source IP"), last(r.get("Src Tuples"))), (r.get("Destination IP"), last(r.get("Dst Tuples")))):
         if shown and got and got != shown: out.append((shown, got))
-    return out
+    return [] if len(out) == 2 and out[0] == out[1][::-1] else out  # only the direction differs: nothing was replaced
 
 def event_keys(r):
     """Values that stay the same when a demo replay gives one original event a new document ID, host, address or time."""
     g = lambda k: "" if r.get(k) in (None, "", "0", "-", '"-"', "null") else r[k]; k = []
     if g("Original ID"): k.append(("document ID", g("Original ID")[:20]))
+    if g("Stellar Uuid"): k.append(("record UUID", g("Stellar Uuid")))
     if g("Record Number"): k.append(("log record number", g("Record Number"), g("Event ID"), g("Process Id"), g("Thread Id")))
     if g("Event ID") == "1" and g("Event Data Processguid"): k.append(("process GUID", g("Event Data Processguid").lower()))
     a, b = g("Ids Payload Details Flow Bytes Toclient"), g("Ids Payload Details Flow Bytes Toserver")
@@ -137,9 +150,64 @@ def store_text(c):
     out = []; csv.field_size_limit(10 ** 8)
     for p in c.get("store", []):
         t = pathlib.Path(p).read_text(encoding="utf-8-sig"); out.append(t)
-        if str(p).lower().endswith(".csv"): out += [original_utc(r, c.get("offset", 9)) for r in csv.DictReader(io.StringIO(t, newline="")) if r]
+        if str(p).lower().endswith(".csv"): 
+            for r in csv.DictReader(io.StringIO(t, newline="")):
+                if r: out += [original_utc(r, c.get("offset", 9))] + [(D.datetime.fromisoformat(v[:19]) - D.timedelta(hours=c.get("offset", 9))).strftime("%Y-%m-%d %H:%M:%S") for v in r.values() if isinstance(v, str) and re.fullmatch(r"20\d\d-\d\d-\d\d \d\d:\d\d:\d\d", v)]  # readable columns are in browser time
     for w in c.get("mask") or (): out = [re.sub(re.escape(str(w)), "[name masked]", t, flags=re.I) for t in out]
     return "\n".join(out)
+
+def not_recorded(r):
+    d = indexed_utc(r.get("Original ID", "")) if re.match(r"[\w-]{20}(?:1[4-9]\d{8}|$)", r.get("Original ID", "")) else None
+    return {"KO": "기록 없음" + (f" (처음 저장 {d})" if d else ""), "EN": "Not recorded" + (f" (first stored {d})" if d else "")}
+
+FAILED = re.compile(r"log[io]n fail|brute.?force|credential stuffing|password spray", re.I)
+def attempts(rows):
+    """Alert numbers that show or claim failed logons. What came after them decides the case, and no alert may mention it."""
+    bad = lambda r: r.get("Event ID") in ("4625", "4771") or r.get("Event ID") in ("4768", "4776") and (r.get("Event Data Status") or "0x0") not in ("0x0", "-") or re.match(r"(mfa_)?fail", r.get("Login Result", ""), re.I) or FAILED.search(r.get("Alert Type", ""))
+    return [n for n, r in enumerate(rows, 1) if bad(r)]
+
+NONE_SAID = {"KO": re.compile(r"모두 실패|전부 실패|성공(?:은|한 기록은|한 적은|한 로그인은)? ?(?:0|없)"), "EN": re.compile(r"\ball (?:logons? |attempts? |of them )?failed|every (?:logon|attempt) failed|\bno (?:successful|success)|never succeeded|0 successes", re.I)}
+SEQUENCE = {"KO": re.compile(r"이어서|이어졌|뒤이어|직후|그 뒤|[한된온난린] 뒤|끝에|만에"), "EN": re.compile(r"\bthen\b|after that|followed by|(?:seconds?|minutes?|hours?) (?:later|after)|right after|\bafter \d", re.I)}
+def said(c, pattern):
+    """[(field, sentence)] in the reader's text that matches, both languages."""
+    import build_case
+    keep = {k: c[k] for k in ("headline", "summary", "exec_summary", "qa", "confirmed") if k in c}; keep["findings"] = [{k: f[k] for k in ("title", "text")} for f in c.get("findings", [])]
+    return [(path, x.strip()) for path, t in build_case._texts(keep) for l in ("KO", "EN") for x in re.split(r"(?<=[.!?])\s+", t[l]) if pattern[l].search(x) and not (pattern is NONE_SAID and re.search(r"플랫폼|platform", x, re.I))]
+
+def outcome_errors(c, rows):
+    """A failed logon is never the end of the story: each one needs a search for what came after it (`outcomes`)."""
+    bad = []; o = c.get("outcomes", []); done = {n for x in o for n in x["n"]}; miss = [n for n in attempts(rows) if n not in done]
+    if miss: bad.append(f"outcomes: alerts {span(miss)} show failed logons; search the event store for a later success of the same source or account and record it")
+    for x in o:
+        w = f"outcomes {span(x['n'])}"
+        if "tenant_name:" not in x.get("query", ""): bad.append(w + ": the query must name the tenant (tenant_name:...)")
+        if re.search(r"\w-[\w.]*\*", x.get("query", "")): bad.append(w + ": a wildcard after a hyphen (pc-1*) matches nothing in the store; write the full name in quotes, or search by address")
+        if not isinstance(x.get("hits"), int) or not isinstance(x.get("success"), bool) or not x.get("found"): bad.append(w + ": needs hits (number), success (True or False) and found (text)")
+        elif not x["hits"] and not x.get("control"): bad.append(w + ": 0 hits proves nothing without `control`, the rows a query that must return something gave in the same store")
+    if any(x.get("success") for x in o):
+        bad += [f"{p}: '{x[:90]}' although a later success was found" for p, x in said(c, NONE_SAID)]
+        if not any(re.search(r"성공", str(c.get(k))) for k in ("headline", "summary")): bad.append("outcomes: a success after failures must be in the headline or summary")
+    return bad
+
+LINK = ("Computer Name", "Host Name", "Hostname", "Source Host", "Destination Host", "Source IP", "Destination IP", "Host IP", "Source Username", "Username", "Event Data Processguid", "Event Data Parentprocessguid", "Event Data Logonid")
+def chain_errors(c, rows):
+    """`chains`: the steps the report tells as one sequence. Order, distance in time and a shared host, address, account or process come from the originals."""
+    if "chains" not in c: return [f"chains: '{x[:90]}' ({p}) tells a sequence; list its steps in `chains`, or set chains=[] when none is claimed" for p, x in said(c, SEQUENCE)[:3]]
+    bad = []; extra = store_text(c); given = {int(k): v[0] for k, v in c.get("original", {}).items()}
+    link = lambda r: {str(v).strip().lower().split(".")[0] if not re.fullmatch(r"[\d.]+", str(v).strip()) else v.strip() for k, v in r.items() if k in LINK and str(v).strip() not in ("", "-", "0", '"-"')}
+    for ch in c["chains"]:
+        got = []; why = ch.get("why")
+        for x in ch["steps"]:
+            if isinstance(x, int): r = rows[x - 1]; t = given.get(x) or original_utc(r, c.get("offset", 9)); got.append((f"alert {x}", t, link(r))); (arrival(r, c.get("offset", 9)) and x not in given and not why) and bad.append(f"chains: alert {x} has only an arrival time; give its start in `original` or say in `why` how it was placed")
+            elif isinstance(x[0], int): got.append((f"alert {x[0]}", x[1], link(rows[x[0] - 1]))); (len(x) > 2 and x[2]) or bad.append(f"chains: alert {x[0]} is placed at {x[1]}; say how you got that time")
+            else: got.append((x[1], x[0], None)); x[0] in extra or x[0][11:] in c.get("derived", {}) or bad.append(f"chains: {x[0]} ({x[1]}) is in no `store` file")
+        for (a, t, h), (b, u, i) in zip(got, got[1:]):
+            if "not recorded" in (t, u): bad.append(f"chains: {a if t == 'not recorded' else b} has no original time, so it has no place in a sequence"); continue
+            gap = (D.datetime.fromisoformat(u) - D.datetime.fromisoformat(t)).total_seconds() / 3600
+            if gap < 0: bad.append(f"chains: {b} ({u}) happened before {a} ({t})")
+            elif gap > ch.get("within", 24): bad.append(f"chains: {gap:,.0f} hours between {a} and {b}; that is not one sequence")
+            if h is not None and i is not None and not h & i and not why: bad.append(f"chains: {a} and {b} share no host, address, account or process; explain the link in `why`")
+    return bad
 
 def expand(c):
     """Fill `alerts` and `ledger` from the export so names, times, scores and platform verdicts cannot be mistyped."""
@@ -160,7 +228,8 @@ def expand(c):
     foreign = [n for n, r in enumerate(rows, 1) if other_domains(r)]
     if foreign: notes.append({"KO": f"원본 기록에 다른 조직의 계정이나 저장소가 남아 있는 Alert: {span(foreign)}. 화면의 사용자 이름은 재생 과정에서 바뀐 것일 수 있습니다.", "EN": f"Alerts whose record still names an account or storage of another organization: {span(foreign)}. The user on screen may have been put in during replay."})
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
-    return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), {"KO": "기록 없음", "EN": "Not recorded"} if original_utc(r) == "not recorded" else original_utc(r, c.get("offset", 9))) if n not in c.get("original", {}) else (str(n), c["original"][n][1] or key_fields(r), c["original"][n][0]) for n, r in enumerate(rows, 1)]}
+    if c.get("outcomes"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"실패한 로그인 뒤의 성공 여부 (Alert {span(x['n'])})", "EN": f"Success after the failed logons (alerts {span(x['n'])})"}, x["found"]) for x in c["outcomes"])]}
+    return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), not_recorded(r) if original_utc(r, c.get("offset", 9)) == "not recorded" else original_utc(r, c.get("offset", 9))) if n not in c.get("original", {}) else (str(n), c["original"][n][1] or key_fields(r), c["original"][n][0]) for n, r in enumerate(rows, 1)]}
 
 TOKEN = re.compile(r"(?<![\w.:])(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|0x[0-9a-fA-F]{4,}|\d{1,3}(?:,\d{3})+|\d{4,}|[\w$-]+\.(?:exe|ps1|bat|zip|dll|vbs|js|docm?|msi|dmp|sys|key|jar|com|net|org|local))(?![\w])", re.I | re.A)
 CLOCK = re.compile(r"(?<![\d:.])(?:[01]?\d|2[0-3]):[0-5]\d(?![\d:])")
@@ -176,13 +245,13 @@ def verify(c, rows=None):
     extra = store_text(c)
     for k, (when, _) in c.get("original", {}).items():
         if not extra or when not in extra: bad.append(f"original[{k}]: {when} is in no event-store file; name the file in `store`")
-    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more
+    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more + outcome_errors(c, rows) + chain_errors(c, rows)
 
 def grounded(c, pool):
     """Tokens in the reader's text that `pool` (all original values, lower case) does not hold."""
     import build_case
     bad = []; n_ok = 0; known = {"00:00", "24:00"} | {str(k).lower() for k in c.get("derived", {})}; seen = set()
-    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original")}
+    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original", "outcomes", "chains")}
     for path, t in build_case._texts(text):
         for l in ("KO", "EN"):
             for tok in TOKEN.findall(t[l]) + CLOCK.findall(t[l]):
@@ -208,6 +277,11 @@ if __name__ == "__main__":
         late = [n for n, r in enumerate(load(args[0]), 1) if arrival(r)]
         if late: print("NOTE network records, alerts", span(late) + ": the time printed is when the sensor record arrived, not when the traffic began. Do not order them against process or logon events by it. Find the start in the event store or in the other side's log, and give it in `original`.")
         for k, v in actor_ids(load(args[0])).items(): print(f"NOTE {k} stands for {len(v)} different account IDs")
+        old = [n for n, r in enumerate(load(args[0]), 1) if replayed(r)]
+        if old: print("NOTE the readable time of alerts", span(old), "is that of an earlier replay, not of the event:", "; ".join(f"{n} first stored {indexed_utc(load(args[0])[n - 1]['Original ID']) or 'unknown'}" for n in old))
+        if attempts(load(args[0])): print("NOTE alerts", span(attempts(load(args[0]))), "show or claim failed logons: search the store for a later success of the same source, account and target, and record it in `outcomes`.")
+        ids = [r["Stellar Uuid"][:8] for r in load(args[0]) if r.get("Stellar Uuid")]
+        if ids: print("SEARCH in the event store by record UUID, which a replay keeps:", "stellar_uuid:(" + " OR ".join(x + "*" for x in dict.fromkeys(ids)) + ")")
         for name, f in (("a platform total; single events not in the export", counted), ("logon success inferred by the platform, no event 4624", inferred_logon)): print("NOTE", name + ":", span([n for n, r in enumerate(load(args[0]), 1) if f(r)]) or "none")
     elif cmd == "shared":
         for v, w in shared(args): print(" = ".join(f"{pathlib.Path(p).parent.name}/{pathlib.Path(p).name}[{n}]" for p, n, _ in v), "|", v[0][2], "|", ", ".join(w))

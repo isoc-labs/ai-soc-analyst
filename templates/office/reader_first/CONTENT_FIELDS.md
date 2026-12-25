@@ -19,6 +19,8 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 | `mask` | names, addresses or paths of people outside the case, for example `["lee@other.example"]`. Replaced by "[name masked]" everywhere; the export is not changed | |
 | `store` | files exported from the event store (CSV or saved JSON). Their values count as originals in the number check | |
 | `original` | {alert number: ("YYYY-MM-DD HH:MM:SS" UTC, original fields or "")} where the store shows another time or host than the alert. It replaces that row of the register and must be in a `store` file | |
+| `outcomes` | what came after failed logons: dict(`n` alert numbers, `query` with the tenant and time range, `hits`, `success` True/False, `found` text for the reader, and `control` when `hits` is 0: the rows a query that must return something gave in the same store). Required for every alert that shows or claims a failed logon; shown in the C table of searches | |
+| `chains` | the steps told as one sequence: dict(`steps`, `within` hours, default 24, `why`). A step is an alert number, (time UTC, what) from a `store` file, or (alert number, start time UTC, how you got it). The build checks order, distance and a shared host, address, account or process; `why` explains a link the fields do not show. `[]` when no sequence is claimed | |
 | `recounted` | alert numbers whose platform count you replaced by counting the single records in `store` | |
 | `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
 | `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed". Shown in every B and C file; A shows a fixed "not reviewed" line until `reviewed` is True | |
@@ -48,7 +50,7 @@ Same first-page fields and length limits (`file` to `qa`, `decisions` and `risk`
 | `checks` | (name, computed, source); a difference stops the build. Compute with `case_list.py` instead of typing both sides |
 | `un_title`, `dec_title`, `scope_title` | slide titles |
 
-The number check looks for the digits anywhere in the exports, so it catches a mistyped address or case number, not a wrong count: put every count in `checks`. `unmeasured` holds 3-5 rows; A shows the first 3. A start with real exports:
+The number check looks for the digits anywhere in the exports, so it catches a mistyped address or case number, not a wrong count: put every count in `checks`. `unmeasured` holds 3-5 rows; the A deck prints all of them, so keep it to what an executive needs. A start with real exports:
 
 ```python
 import sys; sys.path.insert(0, "templates/office/reader_first"); import case_list as cl, datetime as D

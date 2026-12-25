@@ -2,7 +2,7 @@ import copy, pathlib, tempfile, unittest, zipfile
 from docx import Document
 from pptx import Presentation
 from unittest import mock
-import build_case, flow, synthetic_case
+import render_deck, build_case, flow, synthetic_case
 FONT = lambda: mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",))  # structure test only
 
 def text(p):
@@ -103,6 +103,25 @@ class CorporateTemplate(unittest.TestCase):
                 p = Presentation(q); self.assertEqual({s.slide_layout.name for s in p.slides}, {"SC Blank"}); body = " ".join(h.text_frame.text for s in p.slides for h in s.shapes if h.has_text_frame); self.assertNotIn("SAMPLE", body); self.assertIn(synthetic_case.C["headline"]["KO" if "_KO" in q.name else "EN"], body)
                 with zipfile.ZipFile(f) as a, zipfile.ZipFile(q) as b: self.assertEqual(sha(a.read("ppt/slideMasters/slideMaster1.xml")), sha(b.read("ppt/slideMasters/slideMaster1.xml"))); self.assertEqual(sha(a.read("ppt/theme/theme1.xml")), sha(b.read("ppt/theme/theme1.xml")))
             for q in o.glob("*.docx"): self.assertEqual([sha(r.target_part.blob) for r in Document(q).sections[0].header.part.rels.values() if "image" in r.reltype], [sha(logo.read_bytes())])
+    def test_stellar_layouts_give_cover_title_colours_and_page_number(self):
+        import copy as cp, re, zipfile; from pptx import Presentation; from pptx.util import Inches; from docx import Document
+        with tempfile.TemporaryDirectory() as t, FONT():
+            f, logo = self.make(t, "Spare"); p = Presentation(f); by = {x.name: x for x in p.slide_layouts}; body = by["Section Header"]; front = by["Two Content"]; body.name, front.name = "SC Title Only", "4_Title Dark"
+            for x in list(front.placeholders)[2:]: x._element.getparent().remove(x._element)
+            for x in list(body.placeholders)[1:]:
+                if x.placeholder_format.type != render_deck.PP_PLACEHOLDER.SLIDE_NUMBER: x._element.getparent().remove(x._element)
+            p.save(f); raw = zipfile.ZipFile(f); m = pathlib.Path(t) / "m.pptx"
+            with zipfile.ZipFile(m, "w") as z:
+                for n in raw.namelist():
+                    b = raw.read(n)
+                    if n == "ppt/theme/theme1.xml": s = b.decode(); s = re.sub(r"<a:dk1>.*?</a:dk1>", '<a:dk1><a:srgbClr val="0B1020"/></a:dk1>', s, flags=re.S); b = re.sub(r"<a:dk2>.*?</a:dk2>", '<a:dk2><a:srgbClr val="1040D0"/></a:dk2>', s, flags=re.S).encode()
+                    z.writestr(n, b)
+            self.assertEqual(render_deck.theme(Presentation(m)), ("0B1020", "1040D0")); o = pathlib.Path(t) / "o"; build_case.build(synthetic_case.C, o, str(m), str(logo))
+            for q in o.glob("*.pptx"):
+                s = list(Presentation(q).slides); self.assertEqual(s[0].slide_layout.name, "4_Title Dark"); self.assertEqual({x.slide_layout.name for x in s[1:]}, {"SC Title Only"}); xml = zipfile.ZipFile(q).read("ppt/slides/slide2.xml").decode(); self.assertIn('type="slidenum"', xml); self.assertIn("0B1020", xml)
+                self.assertFalse([h.name for x in s for h in x.placeholders if h.has_text_frame and not h.text_frame.text.strip()])  # no empty box left over
+            self.assertIn("1040D0", zipfile.ZipFile(o / "SYN01_B_KO.docx").read("word/document.xml").decode() if (o / "SYN01_B_KO.docx").exists() else zipfile.ZipFile(next(o.glob("*_B_KO.docx"))).read("word/document.xml").decode())
+            build_case.build(synthetic_case.C, pathlib.Path(t) / "plain"); self.assertNotIn("1040D0", zipfile.ZipFile(next((pathlib.Path(t) / "plain").glob("*_B_KO.docx"))).read("word/document.xml").decode())
     def test_wrong_template_or_logo_stops(self):
         with tempfile.TemporaryDirectory() as t, FONT():
             for n, (f, l) in enumerate([(self.make(t, "Other")[0], None), (self.make(t, "SC Blank", 10)[0], None), (None, "missing.png")]):

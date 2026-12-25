@@ -3,7 +3,7 @@ usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx
 import argparse, importlib.util, pathlib, re, shutil, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import case_export, render_deck, render_word
-from labels import LABELS
+from labels import LABELS, tidy
 
 VERDICTS = {"TP", "BP", "FP", "INC"}
 LIMITS = {"headline": (80, 150), "summary": (300, 520), "exec_summary": (260, 450)}  # longest text (KO, EN) that keeps the first page and slide readable
@@ -47,7 +47,7 @@ def check(c):
         if crop and (min(crop) < 0 or crop[0] + crop[2] > .9 or crop[1] + crop[3] > .9): raise ValueError(f"Capture {f}: crop is the share cut from each side (left, top, right, bottom); {tuple(crop)} leaves nothing")
 
 def load(path):
-    spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return case_export.expand(m.C)
+    spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return case_export.expand(tidy(m.C))
 
 def write(out, make, replace=False):
     """Write into a new folder; a failed run leaves nothing half done. `replace` swaps out an earlier result of this builder only."""
@@ -67,6 +67,7 @@ def build(c, out, template=None, logo=None, replace=False):
         _, bad = case_export.verify(c)
         if bad: raise ValueError("Report and originals disagree:\n  " + "\n  ".join(bad))
     if template: render_deck.Deck(c, "EN", template)  # stop on an unusable template before writing
+    render_word.brand(*(render_deck.theme(render_deck.Presentation(template)) if template and logo else ()))
     def make(out):
       for a in "ABC":
         for l in ("KO", "EN"):

@@ -14,6 +14,8 @@ Case page 1 answers: what happened, is it a real compromise, what is affected, h
 The build stops before writing any file when:
 - a translation, capture or original-record row is missing, or the diagram leaves the drawing area;
 - a case built from an export has an alert in no group or in two, a `checks` value the original does not hold, or an address, file name, time or large number that is in no original;
+- an alert shows a failed logon and `outcomes` holds no search for what came after it, or the text says "all failed" although a success was found;
+- the text tells a sequence that `chains` does not list, or whose order, spacing or shared host the originals do not bear out;
 - an action lacks owner, time, task, proof or escalation condition, or a first-page text is too long;
 - two compared periods are not like for like and `compare.note` does not say so;
 - a period report has no number checks, or one of its `checks` (name, computed, source) differs;
@@ -23,4 +25,6 @@ Platform verdict may be `NONE`; the analyst verdict must be TP, BP, FP or INC. C
 
 A supplied master must be 13.333 x 7.5 inches with a layout named "Title Only", "SC Title Only", "SC Blank" or "Blank"; its sample slides are dropped and the master itself is not changed. Passwords, hashes used as passwords and card-length numbers are masked when original commands are quoted. `audit_reports.py` checks a finished set and its rendered pages; it does not judge whether the findings are true.
 
-Not yet done: a build on the official Stellar Cyber master and logo (tested with a made-up master only) and independent review. Dependencies: python-docx, python-pptx, matplotlib, a Korean font; the audit also needs `pdftotext`.
+With a Stellar Cyber master (layouts "SC Title Only" and "4_Title Dark") the deck opens with its dark title slide and takes its colours, title position, logo and page number; Word takes the logo and the same colours. The master and logo stay private and are never stored here; tests use a made-up master.
+
+Not yet done: independent review. Dependencies: python-docx, python-pptx, matplotlib, a Korean font; the audit also needs `pdftotext`.

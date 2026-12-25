@@ -1,5 +1,9 @@
 """Fixed wording shared by every case report. A content file may override single entries in its own `labels`."""
+import re
 def L(ko, en): return {"KO": ko, "EN": en}
+def tidy(c):
+    """Labels on every page read as plain text: commas instead of a row of middle dots."""
+    return {**c, **{k: {l: re.sub(r"\s+\u00b7\s+", ", ", v) for l, v in c[k].items()} for k in ("footer", "kicker", "scope") if isinstance(c.get(k), dict)}}
 LABELS = dict(
   summary=L("요약","Summary"), confirmed=L("기록으로 확인된 사실","Confirmed by the records"), unknown=L("아직 확인되지 않은 것","Not yet known"),
   first=L("지금 해야 할 일","What to do now"), when=L("기한(권고)","Deadline (proposed)"), who=L("담당","Owner"), what=L("조치","Action"), done=L("완료를 판단하는 증거","Evidence that it is done"), esc=L("확대 대응 조건","When to escalate"),

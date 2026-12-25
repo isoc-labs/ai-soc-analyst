@@ -80,7 +80,7 @@ def chart_native(s, sl, ch, x, y, w, h):
     d = CategoryChartData(); flat = ch["kind"] == "bar"; tot = [sum(v[i] for _, _, v in ch["series"]) for i in range(len(ch["cats"]))]
     d.categories = [s.t(c) if flat else f"{s.t(c)}\n({tot[i]})" for i, c in enumerate(ch["cats"])]
     for name, _, v in ch["series"]: d.add_series(s.t(name), v)
-    c = sl.shapes.add_chart(XL.BAR_CLUSTERED if flat else XL.COLUMN_STACKED, I(x), I(y), I(w), I(h), d).chart; c.font.size = Pt(12); c.font.name = s.f; c.font.color.rgb = R.from_string("3A4656")
+    c = sl.shapes.add_chart(XL.BAR_CLUSTERED if flat else XL.COLUMN_STACKED, I(s.x(x)), I(y), I(s.w(w)), I(h), d).chart; c.font.size = Pt(12); c.font.name = s.f; c.font.color.rgb = R.from_string("3A4656")
     c.has_title = False; c.has_legend = not flat; c.value_axis.visible = False; c.value_axis.has_major_gridlines = False; c.category_axis.format.line.color.rgb = R.from_string("C9D0DA"); c.category_axis.has_major_gridlines = False
     if flat: c.category_axis.reverse_order = True
     else: c.legend.position = XL_LEGEND_POSITION.BOTTOM; c.legend.include_in_layout = False
@@ -150,14 +150,16 @@ def deck(C, aud, lang, out, template=None):
         for x in [x for x in C["sections"] if x.get("only", "pptx") == "pptx"]:
             if aud in x["aud"]: section(x)
         sl = s.slide(C["un_title"]); s.table(sl, .6, 1.5, [3.0, 4.6, 4.53], un_rows(s), sz=13, rowh=.72, boldcol=0)
-        rows = [[s.t(v) for v in r] for r in scope_rows(s)]; fits = [h for h in (.72, .5, .38) if 1.7 + render_deck.table_height(rows, [3.6, 8.53], 13, h, False) < 6.1]; rowh = fits[0] if fits else .38
-        sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], scope_rows(s), sz=13, rowh=rowh, head=False, boldcol=0); s.text(sl, .6, max(5.6, 1.7 + render_deck.table_height(rows, [3.6, 8.53], 13, rowh, False)), 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
+        rows = [[s.t(v) for v in r] for r in scope_rows(s)]; ws = [s.w(3.6), s.w(8.53)]
+        z, rowh = next(((z, h) for z in (13, 12, 11) for h in (.72, .5, .38) if 1.7 + render_deck.table_height(rows, ws, z, h, False) < 6.1), (11, .34))
+        sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], scope_rows(s), sz=z, rowh=rowh, head=False, boldcol=0); s.text(sl, .6, max(5.6, 1.7 + render_deck.table_height(rows, ws, z, rowh, False)), 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
     s.p.core_properties.title = C["headline"][lang]; s.p.core_properties.author = "AI-SOC Analyst"; s.p.save(out)
 
 def build(c, out, template=None, logo=None, replace=False):
     if logo and not pathlib.Path(logo).is_file(): raise ValueError("Logo not found: " + str(logo))
     c = {**c, "logo": logo, "labels": {**LABELS, **PERIOD_LABELS, **c.get("labels", {})}}; check(c)
     if template: render_deck.Deck(c, "EN", template)  # stop on an unusable template before writing
+    render_word.brand(*(render_deck.theme(render_deck.Presentation(template)) if template and logo else ()))
     def make(out):
         for a in "ABC":
             for l in ("KO", "EN"): word(c, a, l, str(out / f"{c['file']}_{a}_{l}.docx")); deck(c, a, l, str(out / f"{c['file']}_{a}_{l}.pptx"), template)

@@ -31,14 +31,14 @@ def overlaps(path):
     """Slides where a text box runs into a table, a picture or another text box, or a table runs into the footer. Heights are estimated from the text."""
     import render_deck as D
     bad = []; inch = lambda v: v / 914400
-    size = lambda p: max([r.font.size.pt for r in p.runs if r.font.size] or [12])
+    size = lambda p: max([r.font.size.pt for r in p.runs if r.font.size] or [12]); with_font = b'typeface="Roboto"' in zipfile.ZipFile(path).read("ppt/slides/slide2.xml") if "ppt/slides/slide2.xml" in zipfile.ZipFile(path).namelist() else False; D.WIDTH = 1.06 if with_font else 1.0
     for n, s in enumerate(Presentation(path).slides, 1):
         box = []
         for sh in s.shapes:
             x, y, w = inch(sh.left), inch(sh.top), inch(sh.width)
             if getattr(sh, "has_table", False) and sh.has_table:
                 cols = [inch(c.width) for c in sh.table.columns]; h = 0
-                for r in sh.table.rows: h += max(inch(r.height), max(D.lines(c.text, size(c.text_frame.paragraphs[0]), cw - .16) * size(c.text_frame.paragraphs[0]) * 1.2 / 72 + .09 for c, cw in zip(r.cells, cols)))
+                for r in sh.table.rows: h += max(inch(r.height), max(D.lines(c.text, size(c.text_frame.paragraphs[0]), cw - .16) * size(c.text_frame.paragraphs[0]) * 1.2 * D.WIDTH / 72 + .09 for c, cw in zip(r.cells, cols)))
                 box.append(("table", x, y, x + w, y + h));
                 if y + h > 7.0: bad.append(f"p{n}: table runs into the footer")
             elif sh.shape_type == 17 and sh.has_text_frame and sh.text_frame.text.strip() and y < 6.95:
@@ -60,12 +60,12 @@ def pages(pdf):
         yield w, h, [tuple(map(float, m[:4])) + (m[4],) for m in re.findall(r'xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">([^<]*)<', pg)]
 
 WORD = re.compile(r"[A-Za-z]{2,}")
-def layout(pdf, source="", heads=()):
+def layout(pdf, source="", heads=(), cover=False):
     """Text outside the page, text over text, nearly empty pages, headings left alone at a page end, and Latin words cut in two by a narrow column."""
     bad = []; n = 0; known = {x.lower() for x in WORD.findall(source)}; paths = " ".join(t.lower() for t in source.split() if len(t) > 24); word_file = pathlib.Path(pdf).parent.name == "docx"
     for n, (w, h, ws) in enumerate(pages(pdf), 1):
         body = [x for x in ws if x[3] < h * .92]
-        if len(body) < (30 if word_file else 12): bad.append(f"p{n}: nearly empty ({len(body)} words)")
+        if len(body) < (30 if word_file else 12) and not (cover and n == 1): bad.append(f"p{n}: nearly empty ({len(body)} words)")
         end = max((x[3] for x in ws), default=0); above = [x for x in ws if end <= h * .92 or x[3] <= end - 4]  # everything over the footer line, however low it stands
         if above and heads:
             low = max(x[3] for x in above); last = "".join(html.unescape(x[4]) for x in sorted((x for x in above if x[3] > low - 4), key=lambda x: x[0]))
@@ -73,7 +73,8 @@ def layout(pdf, source="", heads=()):
         if known: cut = sorted({y for x in body for y in WORD.findall(html.unescape(x[4])) if y.lower() not in known and y.lower() not in paths}); bad += [f"p{n}: cut word: {', '.join(cut[:6])}"] if cut else []
         out = [x[4] for x in ws if x[0] < -1 or x[1] < -1 or x[2] > w + 1 or x[3] > h + 1]
         if out: bad.append(f"p{n}: outside the page: {' '.join(out[:6])}")
-        ws = sorted(ws, key=lambda x: x[1]); hit = []
+        core = lambda x: (x[0], x[1] + .2 * (x[3] - x[1]), x[2], x[3] - .2 * (x[3] - x[1]), x[4])  # some fonts report boxes much taller than their letters
+        ws = sorted(map(core, ws), key=lambda x: x[1]); hit = []
         for i, a in enumerate(ws):
             for b in ws[i + 1:]:
                 if b[1] >= a[3]: break
@@ -93,7 +94,7 @@ def audit(root, content=None, pdf=None):
             if zipfile.ZipFile(p).testzip(): raise ValueError("damaged archive")
             sl = pptx_slides(p) if p.suffix == ".pptx" else [docx_text(p)]
         except Exception as e: add(p.name, "opens", False, repr(e)); continue
-        text[key] = "\n".join(sl); hit = overlaps(p) if p.suffix == ".pptx" else []; p.suffix == ".pptx" and add(p.name, "no text under a table or another box", not hit, "; ".join(hit)[:300]); first[key] = sl[0]; add(p.name, "opens", True)
+        text[key] = "\n".join(sl); hit = overlaps(p) if p.suffix == ".pptx" else []; p.suffix == ".pptx" and add(p.name, "no text under a table or another box", not hit, "; ".join(hit)[:300]); first[key] = "\n".join(sl[:2]); add(p.name, "opens", True)
         t = text[key]; m = BROKEN.findall(t); add(p.name, "no broken or placeholder text", not m, ", ".join(sorted(set(m)))[:80])
         han = len(HANGUL.findall(t)); add(p.name, "language", han > 200 if lang == "KO" else han == 0, f"{han} Hangul letters")
         if aud != "C": m = INTERNAL.findall(t); add(p.name, "no internal codes for readers A and B", not m, ", ".join(sorted(set(m)))[:80])
@@ -126,7 +127,7 @@ def audit(root, content=None, pdf=None):
         for p in files:
             q = pathlib.Path(pdf) / p.suffix[1:] / (p.stem + ".pdf")
             if not q.is_file(): add(p.name, "rendered", False, "no PDF"); continue
-            n, bad = layout(q, text.get((*p.stem.rsplit("_", 2)[1:], p.suffix[1:]), ""), {re.sub(r"\s", "", x.text) for x in Document(p).paragraphs if x.style.name.startswith("Heading")} if p.suffix == ".docx" else ()); total += n; p.stem.rsplit("_", 2)[1] == "A" and add(p.name, "short enough for an executive", n <= (2 if p.suffix == ".docx" else 5), f"{n} pages"); add(p.name, "layout on every page", not bad, "; ".join(bad)[:300] or f"{n} pages")
+            n, bad = layout(q, text.get((*p.stem.rsplit("_", 2)[1:], p.suffix[1:]), ""), {re.sub(r"\s", "", x.text) for x in Document(p).paragraphs if x.style.name.startswith("Heading")} if p.suffix == ".docx" else (), p.suffix == ".pptx" and "Title Dark" in Presentation(p).slides[0].slide_layout.name); total += n; p.stem.rsplit("_", 2)[1] == "A" and add(p.name, "short enough for an executive", n <= (2 if p.suffix == ".docx" else 5), f"{n} pages"); add(p.name, "layout on every page", not bad, "; ".join(bad)[:300] or f"{n} pages")
     return dict(report=sorted(names), files=len(files), pages=total, passed=sum(r["ok"] for r in res), failed=[r for r in res if not r["ok"]], checks=res, not_measured=["truth of the findings", "analyst agreement", "reader understanding", "quality score"])
 
 if __name__ == "__main__":

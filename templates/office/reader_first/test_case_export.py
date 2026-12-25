@@ -63,6 +63,30 @@ class Export(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             p = pathlib.Path(t) / "s.csv"; p.write_text("Event Data Utctime,Host IP\n2030-01-02 03:04:05,198.51.100.77\n"); self.c["original"] = {1: ("2030-01-02 03:04:05", "host 198.51.100.77")}; self.assertTrue(any("original[1]" in b for b in X.verify(self.c)[1]))
             self.c["confirmed"].append(S.L("원본은 198.51.100.77", "The original is 198.51.100.77")); self.c["store"] = [str(p)]; self.assertEqual(X.verify(self.c)[1], []); self.assertEqual(X.expand(self.c)["ledger"][0], ("1", "host 198.51.100.77", "2030-01-02 03:04:05"))
+    FAIL = {"Event ID": "4625", "Alert Type": "Login Failure", "Computer Name": "srv-1.example.com", "Source IP": "192.0.2.7", "Event Data Utctime": "2030-01-02 01:00:00"}
+    def test_failed_logon_needs_a_search_for_what_came_after(self):
+        rows = [self.FAIL, {"Event ID": "4776", "Event Data Status": "0xc0000064"}, {"Event ID": "4776", "Event Data Status": "0x0"}, {"Alert Type": "Port Scan", "Number Failed": "900"}, {"Login Result": "mfa_fail"}, {"Alert Type": "External Brute-Forced Successful User Login"}]; self.assertEqual(X.attempts(rows), [1, 2, 5, 6])
+        o = dict(n=[1], query="tenant_name:demo AND event_id:4624", hits=0, success=False, control=4, found=S.L("없음", "None")); err = lambda **k: X.outcome_errors({**k.pop("c", {}), "outcomes": [{**o, **k}]}, rows[:1])
+        self.assertIn("outcomes: alerts 1", X.outcome_errors({}, rows[:1])[0]); self.assertEqual(err(), []); self.assertIn("control", err(control=0)[0]); self.assertIn("tenant", err(query="event_id:4624")[0]); self.assertIn("hyphen", err(query="tenant_name:demo AND computer_name:srv-1*")[0])
+        self.assertEqual(err(query='tenant_name:demo AND computer_name:"srv-1.example.com"'), [])
+        t = lambda ko, en: {"headline": S.L("로그인 실패 뒤 성공", "Failed, then in"), "summary": S.L(ko, en)}
+        self.assertTrue(err(c=t("로그인은 모두 실패했습니다.", "All logons failed."), hits=2, success=True)); self.assertEqual(err(c=t("두 번 실패한 뒤 성공했습니다.", "After two failures one succeeded."), hits=2, success=True), [])
+        self.assertEqual(err(c=t("플랫폼 요약은 성공 기록이 없다고 합니다. 성공이 있습니다.", "The platform found no successful logon. There is one."), hits=2, success=True), [])
+    def test_a_sequence_must_hold_in_the_originals(self):
+        a = {**self.FAIL}; b = {**a, "Event ID": "4624", "Event Data Utctime": "2030-01-02 01:00:40"}; tell = {"summary": S.L("40초 뒤 성공했습니다.", "Then one succeeded.")}; err = lambda rows, **k: X.chain_errors({"chains": [dict(steps=[1, 2], **k)]}, rows)
+        self.assertIn("tells a sequence", X.chain_errors(tell, [a, b])[0]); self.assertEqual(X.chain_errors({**tell, "chains": []}, [a, b]), []); self.assertEqual(err([a, b]), []); self.assertIn("before", err([b, a])[0])
+        self.assertIn("not one sequence", err([a, {**b, "Event Data Utctime": "2030-01-05 01:00:00"}])[0]); far = {**b, "Computer Name": "other", "Source IP": "192.0.2.99"}; self.assertIn("share no host", err([a, far])[0]); self.assertEqual(err([a, far], why="same parent process"), [])
+        late = {"Original Index": "aella-adr-x", "Receive Time": "2030-01-02 10:00:40", "Source IP": "192.0.2.7"}; self.assertIn("arrival", err([a, late])[0]); self.assertIn("no original time", err([a, {"Source IP": "192.0.2.7"}])[0])
+        self.assertEqual(X.chain_errors({"chains": [dict(steps=[1, (2, "2030-01-02 01:00:30", "start in the flow record")])]}, [a, late]), []); self.assertIn("say how", X.chain_errors({"chains": [dict(steps=[1, (2, "2030-01-02 01:00:30")])]}, [a, late])[0]); self.assertIn("no `store` file", X.chain_errors({"chains": [dict(steps=[1, ("2030-01-02 01:00:30", "success")])]}, [a])[0])
+    def test_missing_outcome_and_sequence_stop_the_build(self):
+        c = copy.deepcopy(self.c); c["summary"] = S.L("복사한 뒤 로그인했습니다.", "The copy ran, then a logon followed."); c.pop("chains", None)
+        with tempfile.TemporaryDirectory() as t:
+            with self.assertRaisesRegex(ValueError, "chains"): build_case.build(X.expand(c), pathlib.Path(t) / "x")
+    def test_time_of_an_earlier_replay_is_not_the_event(self):
+        r = {"Original ID": "GCuWwXEBTV773U23i1ia" + "1742285086877853" + "1798164003abcdef", "Timestamp Utc": "2025-03-18 17:21:21"}; self.assertTrue(X.replayed(r)); self.assertEqual(X.original_utc(r), "not recorded"); self.assertEqual(X.indexed_utc(r["Original ID"]), "2020-04-28 16:20"); self.assertIn("2020-04-28 16:20", X.not_recorded(r)["EN"]); self.assertFalse(X.replayed({**r, "Timestamp Utc": "2020-04-28 17:21:21"}))
+    def test_swapped_direction_is_not_a_replaced_address(self): self.assertEqual(X.original_ips({"Source IP": "10.0.0.5", "Src Tuples": "null.0.192.0.2.7", "Destination IP": "192.0.2.7", "Dst Tuples": "null.0.10.0.0.5"}), [])
+    def test_browser_time_in_a_store_file_counts_as_utc(self):
+        with tempfile.TemporaryDirectory() as t: p = pathlib.Path(t) / "a.csv"; p.write_text("Time,Alert Type\n2030-01-02 09:02:01,X\n"); self.assertIn("2030-01-02 00:02:01", X.store_text({"store": [str(p)]}))
     def test_shared_originals(self):
         with tempfile.TemporaryDirectory() as t:
             p = pathlib.Path(t) / "b.csv"; p.write_text(pathlib.Path(self.c["export"]).read_text().replace("192.0.2.10", "198.51.100.7").split("\n2030-01-03 02:10")[0]); self.assertEqual([[x[1] for x in v] for v, _ in X.shared([self.c["export"], str(p)])], [[1, 1]])
