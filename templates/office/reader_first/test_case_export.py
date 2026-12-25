@@ -13,6 +13,9 @@ class Export(unittest.TestCase):
     def test_network_record_time_is_marked_as_arrival(self):
         r = {"Original Index": "aella-adr-2030.01.03-x", "Receive Time": "2030-01-03 02:00:00"}; self.assertTrue(X.arrival(r)); self.assertFalse(X.arrival({**r, "Original Index": "aella-wineventlog-2030.01.03-x"})); self.assertFalse(X.arrival({**r, "Event Data Utctime": "2030-01-02 17:00:00.000"})); self.assertFalse(X.arrival({"Original Index": "aella-adr-2030.01.03-x"}))
         m = {"Original Index": "aella-maltrace-2030.01.03-x", "Receive Time": "2030-01-03 10:05:00", "File Timestamp": "2030-01-03 10:01:00"}; self.assertEqual(X.original_utc(m), "2030-01-03 01:01:00"); self.assertFalse(X.arrival(m)); self.assertEqual(X.original_utc({**m, "Original Index": "aella-adr-x"}), "2030-01-03 01:05:00")
+    def test_correlated_signature_is_tied_to_its_own_event(self):
+        r = {"Source IP": "10.0.0.1", "Destination IP": "192.0.2.9", "Destination Port": "443", "IDS Signature": "EXPLOIT Demo", "Ids Action": "blocked", "Correlation Info Original Event Ids Signature": "EXPLOIT Demo", "Correlation Info Original Event Ids Action": "blocked", "Correlation Info Original Event Srcip": "10.0.0.1, 192.0.2.9", "Correlation Info Original Event Dstip": "192.0.2.9, 10.0.0.1"}
+        s = X.key_fields(r); self.assertIn("earlier event 192.0.2.9 > 10.0.0.1: EXPLOIT Demo (blocked)", s); self.assertNotIn("IDS action", s)
     def test_every_alert_in_exactly_one_group(self):
         for n in ([], [1, 2], [2, 3]):
             c = copy.deepcopy(self.c); c["groups"][1]["n"] = n

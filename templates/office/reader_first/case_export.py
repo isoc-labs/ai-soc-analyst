@@ -48,6 +48,8 @@ def key_fields(r, width=120):
     o.append(src + (f" > {dst}" + (":" + g("Destination Port") if g("Destination Port") not in ("", "0") else "") if dst and dst != src else ""))
     if g("Office365 Data Obj An"): r = {**r, "Office365 Operation": ""}; o.append(" \u00b7 ".join(x for x in (g("Office365 Data Obj An"), g("Office365 Severity"), g("Office365 Data Obj Dprm"), "object " + g("Office365 Objectid")[-12:]) if x))
     body = next((g(k) for k in ("Command Line", "Command", "Eset Command Line", "Script", "IDS Signature", "Metadata Request Filter", "Malicious Activity", "Eset Object Uri", "Eset Trigger Event", "Office365 Operation", "URL", "Dns Query", "Dns Domain", "File Name", "Event Data Sourceimage", "Process Name") if g(k)), "") or ("" if g("Event ID") in ("4624", "4625", "4768", "4769", "4771") or g("Activitydisplayname") or g("Azure Ad Status Errorcode") else "platform text: " + g("Description") if g("Description") else "")
+    was = [x.strip() for x in g("Correlation Info Original Event Ids Signature").split(",")][0]
+    if was and body.startswith(was[:40]): s, d = (g(f"Correlation Info Original Event {k}").split(", ")[-1] for k in ("Srcip", "Dstip")); body = f"correlated with an earlier event {s} > {d}: " + body + (f" ({g('Correlation Info Original Event Ids Action')})" if g("Correlation Info Original Event Ids Action") else ""); r = {**r, "Ids Action": ""}  # signature and action belong to that event, not to this connection
     if g("Event Data Original File Name"): o.append("original name " + g("Event Data Original File Name") + (f" ({g('Event Data Company')})" if g("Event Data Company") else ""))
     if body: o.append(cut(mask(body)))
     if g("Eset Action Taken"): o.append(g("Eset Action Taken"))
@@ -59,7 +61,7 @@ def key_fields(r, width=120):
     return " \u00b7 ".join(x for x in o if x)
 
 def original_ips(r):
-    """Addresses inside the record that differ from the ones the console shows: [(shown, original)]. Demo or replayed data often has its addresses replaced."""
+    """Addresses left inside the record that differ from the ones the console shows: [(shown, inside)]. Demo or replayed data often has its addresses replaced, sometimes in both places: only the event store shows the real one."""
     last = lambda v: (re.search(r"(\d{1,3}(?:\.\d{1,3}){3})$", v or "") or [None, None])[1]; out = []
     for shown, got in ((r.get("Source IP"), last(r.get("Src Tuples"))), (r.get("Destination IP"), last(r.get("Dst Tuples")))):
         if shown and got and got != shown: out.append((shown, got))
@@ -150,7 +152,7 @@ def expand(c):
     same = [v for v, _ in same_event(rows)]; moved = [n for n, r in enumerate(rows, 1) if original_ips(r)]; notes = []
     if same: s = "; ".join(span(v) for v in same); notes.append({"KO": f"Alert {len(rows)}건은 서로 다른 원본 이벤트 {len(rows) - sum(len(v) - 1 for v in same)}건에서 나왔습니다. 같은 이벤트에서 나온 Alert: {s}.", "EN": f"The {len(rows)} alerts come from {len(rows) - sum(len(v) - 1 for v in same)} different original events. Raised from one event: {s}."})
     elif len(rows) > 1 and all(r.get("Original ID") for r in rows): notes.append({"KO": f"Alert {len(rows)}건은 모두 서로 다른 원본 이벤트에서 나왔습니다.", "EN": f"The {len(rows)} alerts all come from different original events."})
-    if moved: notes.append({"KO": f"화면의 주소와 원본 기록 안의 주소가 다른 Alert: {span(moved)}. 재생 과정에서 주소가 바뀐 것으로 보입니다.", "EN": f"Alerts whose address on screen differs from the one inside the original record: {span(moved)}. The addresses were probably replaced during replay."})
+    if moved: notes.append({"KO": f"화면의 주소와 Alert 안에 남은 다른 주소가 서로 맞지 않는 Alert: {span(moved)}. 재생 과정에서 바뀐 것으로 보이며, 실제 주소는 이벤트 저장소의 원본으로 확인해야 합니다.", "EN": f"Alerts whose address on screen differs from another one left inside the alert: {span(moved)}. They were probably replaced during replay; only the original in the event store shows the real address."})
     count = [n for n, r in enumerate(rows, 1) if counted(r) and n not in c.get("recounted", ())]; logon = [n for n, r in enumerate(rows, 1) if inferred_logon(r)]
     if count: notes.append({"KO": f"횟수나 전송량은 플랫폼이 계산한 값입니다. 이벤트 하나하나는 확보하지 못했습니다: Alert {span(count)}.", "EN": f"The counts or volumes are the platform's own totals; we do not hold the single events: alerts {span(count)}."})
     late = [n for n, r in enumerate(rows, 1) if arrival(r) and n not in c.get("original", {})]
@@ -199,7 +201,7 @@ def shared(paths):
 if __name__ == "__main__":
     cmd, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 2 else ("", [])
     if cmd == "list":
-        for n, r in enumerate(load(args[0]), 1): print(f"[{n}] {r['Time']} score {r['Alert Score']} {VERDICT.get(r.get('Verdict'), 'NONE')} | {r['Alert Type']} | {original_utc(r)} UTC{' (ARRIVAL)' if arrival(r) else ''} | {key_fields(r, 200)}" + "".join(f" | shown {a}, original {b}" for a, b in original_ips(r)))
+        for n, r in enumerate(load(args[0]), 1): print(f"[{n}] {r['Time']} score {r['Alert Score']} {VERDICT.get(r.get('Verdict'), 'NONE')} | {r['Alert Type']} | {original_utc(r)} UTC{' (ARRIVAL)' if arrival(r) else ''} | {key_fields(r, 200)}" + "".join(f" | shown {a}, inside the alert {b} (check the store)" for a, b in original_ips(r)))
         for v, w in same_event(load(args[0])): print("NOTE one original event behind alerts", span(v), "-", ", ".join(w))
         for n, r in enumerate(load(args[0]), 1):
             if other_domains(r): print(f"NOTE alert {n}: the record also names another organization ({', '.join(other_domains(r))}); the user on screen may be a replacement. Put names of outside people in `mask`.")

@@ -441,3 +441,14 @@ Found by the new-session runs of 71127be: the tool printed the arrival time of a
 
 ## 175 — R1/R2 search for the outcome before writing that nothing happened
 A new-session run of e20cfbb found what the author had missed: one case report said that all repeated logons failed, but the event store holds a success after them, with administrator rights, which no alert shows. The report is corrected and now urgent. The absence claims in the other reports that could change a conclusion were searched for in the store; none of them changed. SKILL.md now requires that search. IDS and file records use the time the sensor saw them, not the time they arrived. No acceptance is claimed.
+
+## 176 — R2/R3/R5 tool faults of the last runs, quality record
+The runs of 8841677 stopped when the console connection asked for a new sign-in. What they found is corrected: addresses left inside an alert are no longer called original, a correlated signature is printed with its own event, the audit sees a heading alone at a page end, and a backlog range is given only for a complete list. Two reports now say that the database was entered as root before the export failed. The final package has not yet had a complete run in a new session. See evaluation/READER_FIRST_QUALITY_176.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | 277 alerts against originals; outcome searches | independent analyst |
+| R2 Skill | yes | tests; earlier versions in new sessions | complete new-session run of the final package, installed copy |
+| R3 reports | 72 formats, 216 files | script audit, pages viewed | official brand |
+| R4 application | 15 cases, 5 periods | 247 by field, 11 by connection | 19 alerts not in the store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |

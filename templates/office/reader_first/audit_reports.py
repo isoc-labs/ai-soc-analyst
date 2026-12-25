@@ -66,8 +66,9 @@ def layout(pdf, source="", heads=()):
     for n, (w, h, ws) in enumerate(pages(pdf), 1):
         body = [x for x in ws if x[3] < h * .92]
         if len(body) < (30 if word_file else 12): bad.append(f"p{n}: nearly empty ({len(body)} words)")
-        if body and heads:
-            low = max(x[3] for x in body); last = "".join(html.unescape(x[4]) for x in sorted((x for x in body if x[3] > low - 4), key=lambda x: x[0]))
+        end = max((x[3] for x in ws), default=0); above = [x for x in ws if end <= h * .92 or x[3] <= end - 4]  # everything over the footer line, however low it stands
+        if above and heads:
+            low = max(x[3] for x in above); last = "".join(html.unescape(x[4]) for x in sorted((x for x in above if x[3] > low - 4), key=lambda x: x[0]))
             if last in heads: bad.append(f"p{n}: heading alone at the page end: {last[:40]}")
         if known: cut = sorted({y for x in body for y in WORD.findall(html.unescape(x[4])) if y.lower() not in known and y.lower() not in paths}); bad += [f"p{n}: cut word: {', '.join(cut[:6])}"] if cut else []
         out = [x[4] for x in ws if x[0] < -1 or x[1] < -1 or x[2] > w + 1 or x[3] > h + 1]

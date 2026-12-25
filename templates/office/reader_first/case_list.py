@@ -61,7 +61,7 @@ def warnings(cases, a, b, p):
     seq = sorted({c["id"] for c in cur + prev} - set(reset)); miss = sorted(set(range(seq[0], seq[-1] + 1)) - set(ids)) if seq and seq[-1] - seq[0] < 5 * len(seq) + 5 else []
     if miss: out.append(f"numbers missing from the sequence: {', '.join(map(str, miss[:20]))}{' ...' if len(miss) > 20 else ''} ({len(miss)}). They may be closed, merged or in another tenant; look at the closed queue, and say that they were not in the list.")
     was = lambda t: [c for c in cases if c["created"] < t and not (c["closed"] and c["closed"] < t)]; up = lambda t: len(was(t)) + sum(c["id"] in reset and c["created"] >= t for c in cases)
-    if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new; they count from the new creation time, so they are missing from the backlog of earlier periods." + (f" If they were open all along, the backlog is up to {up(a)} at the start and {up(b)} at the end: give both numbers." if up(b) > len(was(b)) else ""))
+    if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new; they count from the new creation time, so they are missing from the backlog of earlier periods." + (f" If they were open all along, the backlog is up to {up(a)} at the start and {up(b)} at the end: give both numbers, but only when these files hold every open case." if up(b) > len(was(b)) else ""))
     full = [c["id"] for c in cur + prev if c["alerts"] >= CAP]
     if full: out.append(f"alert count stops at {CAP}: {full}. The real number may be higher.")
     on = continued(cases); n = lambda w, s=None: sum(c["id"] in on and s in (None, c["severity"]) for c in w)
@@ -82,7 +82,7 @@ def warnings(cases, a, b, p):
     if quiet: out.append("stopped inside the period: " + "; ".join(f"{x} / {y} last on {t:%Y-%m-%d}{back((x, y))}" for (x, y), t in quiet) + ". Say so, and check whether detection still runs." + known * any(back(k) for k, _ in quiet))
     clock = collections.Counter((c["created"].hour * 60 + c["created"].minute) // 10 for c in cur + prev); n = sum(clock.values())
     if n >= 10 and (m := clock.most_common(1)[0])[1] / n >= .5: out.append(f"{m[1]} of {n} cases were created between {m[0] // 6:02d}:{m[0] % 6 * 10:02d} and {m[0] // 6:02d}:{m[0] % 6 * 10 + 9:02d}. This looks like a scheduled replay: do not read volume as threat.")
-    if (max(c["created"] for c in cases) - b).days > 7: out.append("severity, score, status and alert counts are those of the export day, not of the end of the period. Alert counts keep growing, so they are not a rate per day and the two periods' alert totals cannot be compared.")
+    if max(max(c["created"], c["modified"] or c["created"]) for c in cases) >= b: out.append("severity, score, status and alert counts are those of the export day, not of the end of the period. Alert counts keep growing, so they are not a rate per day and the two periods' alert totals cannot be compared.")
     if not any(c["closed"] for c in cases): out.append("no closed case in these files. The open queue cannot show closures; check the closed queue before writing 'none closed'.")
     if len({c["tenant"] for c in cases}) > 1: out.append("more than one tenant: " + ", ".join(sorted({c["tenant"] for c in cases})))
     return out
