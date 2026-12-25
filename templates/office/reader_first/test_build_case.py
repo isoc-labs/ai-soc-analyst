@@ -110,7 +110,7 @@ class CorporateTemplate(unittest.TestCase):
             for x in list(front.placeholders)[2:]: x._element.getparent().remove(x._element)
             for x in list(body.placeholders)[1:]:
                 if x.placeholder_format.type != render_deck.PP_PLACEHOLDER.SLIDE_NUMBER: x._element.getparent().remove(x._element)
-            p.save(f); raw = zipfile.ZipFile(f); m = pathlib.Path(t) / "m.pptx"
+            p.core_properties.last_modified_by = "Some Editor"; p.save(f); raw = zipfile.ZipFile(f); m = pathlib.Path(t) / "m.pptx"
             with zipfile.ZipFile(m, "w") as z:
                 for n in raw.namelist():
                     b = raw.read(n)
@@ -119,6 +119,7 @@ class CorporateTemplate(unittest.TestCase):
             self.assertEqual(render_deck.theme(Presentation(m)), ("0B1020", "1040D0")); o = pathlib.Path(t) / "o"; build_case.build(synthetic_case.C, o, str(m), str(logo))
             for q in o.glob("*.pptx"):
                 s = list(Presentation(q).slides); self.assertEqual(s[0].slide_layout.name, "4_Title Dark"); self.assertEqual({x.slide_layout.name for x in s[1:]}, {"SC Title Only"}); xml = zipfile.ZipFile(q).read("ppt/slides/slide2.xml").decode(); self.assertIn('type="slidenum"', xml); self.assertIn("0B1020", xml)
+                meta = " ".join(zipfile.ZipFile(q).read(n).decode() for n in ("docProps/core.xml", "docProps/app.xml")); self.assertNotIn("Some Editor", meta); self.assertNotIn("TitlesOfParts", meta); self.assertIn("<cp:lastModifiedBy>AI-SOC Analyst<", meta)
                 self.assertFalse([h.name for x in s for h in x.placeholders if h.has_text_frame and not h.text_frame.text.strip()])  # no empty box left over
             self.assertIn("1040D0", zipfile.ZipFile(o / "SYN01_B_KO.docx").read("word/document.xml").decode() if (o / "SYN01_B_KO.docx").exists() else zipfile.ZipFile(next(o.glob("*_B_KO.docx"))).read("word/document.xml").decode())
             build_case.build(synthetic_case.C, pathlib.Path(t) / "plain"); self.assertNotIn("1040D0", zipfile.ZipFile(next((pathlib.Path(t) / "plain").glob("*_B_KO.docx"))).read("word/document.xml").decode())

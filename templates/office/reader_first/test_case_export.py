@@ -78,6 +78,15 @@ class Export(unittest.TestCase):
         self.assertIn("not one sequence", err([a, {**b, "Event Data Utctime": "2030-01-05 01:00:00"}])[0]); far = {**b, "Computer Name": "other", "Source IP": "192.0.2.99"}; self.assertIn("share no host", err([a, far])[0]); self.assertEqual(err([a, far], why="same parent process"), [])
         late = {"Original Index": "aella-adr-x", "Receive Time": "2030-01-02 10:00:40", "Source IP": "192.0.2.7"}; self.assertIn("arrival", err([a, late])[0]); self.assertIn("no original time", err([a, {"Source IP": "192.0.2.7"}])[0])
         self.assertEqual(X.chain_errors({"chains": [dict(steps=[1, (2, "2030-01-02 01:00:30", "start in the flow record")])]}, [a, late]), []); self.assertIn("say how", X.chain_errors({"chains": [dict(steps=[1, (2, "2030-01-02 01:00:30")])]}, [a, late])[0]); self.assertIn("no `store` file", X.chain_errors({"chains": [dict(steps=[1, ("2030-01-02 01:00:30", "success")])]}, [a])[0])
+    def test_window_behind_a_true_positive_needs_a_search_for_what_else_it_started(self):
+        row = {"Event ID": "1", "Event Data Parentprocessguid": "{A-1}", "Event Data Parentimage": r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", "Command Line": "psexec srv installer.exe"}; g = lambda v: [dict(n=[1, 2], v=v)]; rows = [row, dict(row)]
+        s = dict(n=[1], query='tenant_name:demo AND event_data.ParentProcessGuid:"{A-1}"', hits=3, found=S.L("한 건 더 있음", "One more"), extra=[("2030-01-02 01:00:39", "psexec srv cmd.exe")]); err = lambda c, **k: X.sibling_errors({"groups": g("TP"), "siblings": [{**s, **k}], **c}, rows)
+        self.assertIn("everything else it started", X.sibling_errors({"groups": g("TP")}, rows)[0]); self.assertEqual(X.sibling_errors({"groups": g("FP")}, rows), []); self.assertIn("raised no alert", err({})[0]); self.assertEqual(err({"confirmed": [S.L("01:00:39에 cmd.exe를 다시 실행", "cmd.exe again at 01:00:39")]}), [])
+        self.assertIn("tenant", err({}, query="x", extra=[])[0]); self.assertIn("hits", err({}, hits=0, extra=[])[0])
+        self.assertEqual(X.parents([{**row, "Event Data Parentimage": r"C:\Windows\explorer.exe"}, {**row, "Event Data Parentimage": "cmd.exe", "Parent Command Line": "cmd.exe /c setup.exe"}, {**row, "Event ID": "4624"}]), {})
+    def test_searches_are_split_by_store_and_kept_short(self):
+        rows = [{"Original Index": "aella-wineventlog-x", "Record Number": str(n)} for n in range(100, 110)] + [{"Original Index": "aella-adr-x", "Source Port": "51234", "Destination Port": "443"}, {"Original Index": "aella-maltrace-x", "Source Port": "80", "Destination Port": "41588"}]
+        q = X.searches(rows); self.assertEqual([x[0] for x in q], ["Windows Events", "Windows Events", "Traffic", "IDPS/Malware Sandbox Events"]); self.assertIn("51234", q[2][1]); self.assertNotIn("443", q[2][1]); self.assertIn("41588", q[3][1]); self.assertLess(max(len(x[1]) for x in q), 200)
     def test_missing_outcome_and_sequence_stop_the_build(self):
         c = copy.deepcopy(self.c); c["summary"] = S.L("복사한 뒤 로그인했습니다.", "The copy ran, then a logon followed."); c.pop("chains", None)
         with tempfile.TemporaryDirectory() as t:

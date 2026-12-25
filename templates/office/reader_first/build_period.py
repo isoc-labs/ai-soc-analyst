@@ -11,7 +11,7 @@ from pptx.enum.chart import XL_CHART_TYPE as XL, XL_LEGEND_POSITION, XL_LABEL_PO
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement as X
 from pptx.util import Inches as I, Pt
-import build_case, case_export, case_list, flow, render_deck, render_word
+import build_case, case_export, case_list, flow, labels, render_deck, render_word
 from labels import LABELS, PERIOD_LABELS
 SEV = {"C": "#B3261E", "H": "#D07A00", "M": "#4F7FC4", "L": "#C3CAD4", "ONE": "#1F5FBF"}  # Low is context grey
 PERIODS = ("daily", "weekly", "monthly", "half", "annual")
@@ -153,7 +153,7 @@ def deck(C, aud, lang, out, template=None):
         rows = [[s.t(v) for v in r] for r in scope_rows(s)]; ws = [s.w(3.6), s.w(8.53)]
         z, rowh = next(((z, h) for z in (13, 12, 11) for h in (.72, .5, .38) if 1.7 + render_deck.table_height(rows, ws, z, h, False) < 6.1), (11, .34))
         sl = s.slide(C["scope_title"]); s.table(sl, .6, 1.5, [3.6, 8.53], scope_rows(s), sz=z, rowh=rowh, head=False, boldcol=0); s.text(sl, .6, max(5.6, 1.7 + render_deck.table_height(rows, ws, z, rowh, False)), 12.13, .9, [(s.lab("next"), 15, render_deck.NAVY, True), (C["next_update"], 13)])
-    s.p.core_properties.title = C["headline"][lang]; s.p.core_properties.author = "AI-SOC Analyst"; s.p.save(out)
+    labels.properties(s.p, C["headline"][lang]); s.p.save(out)
 
 def build(c, out, template=None, logo=None, replace=False):
     if logo and not pathlib.Path(logo).is_file(): raise ValueError("Logo not found: " + str(logo))

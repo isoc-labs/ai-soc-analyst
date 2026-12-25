@@ -91,13 +91,20 @@ def warnings(cases, a, b, p):
     if len({c["tenant"] for c in cases}) > 1: out.append("more than one tenant: " + ", ".join(sorted({c["tenant"] for c in cases})))
     return out
 
+AGES = ((0, "0-6 days"), (7, "7-29 days"), (30, "30-89 days"), (90, "90 days or more"))
+def by_month(cases): return {m: {"new": len(w), **severity(w)} for m in sorted({c["created"].strftime("%Y-%m") for c in cases}) for w in [[c for c in cases if c["created"].strftime("%Y-%m") == m]]}
+def by_age(cases, at):
+    out = {name: 0 for _, name in AGES}
+    for c in cases: out[[name for low, name in AGES if (at - c["created"]) >= D.timedelta(days=low)][-1]] += 1
+    return out
+
 def summary(cases, a, b, p):
     cur, prev = window(cases, a, b), window(cases, p, a); days = lambda w: (w[1] - w[0]).days
     opened = lambda t: [c for c in cases if c["created"] < t and not (c["closed"] and c["closed"] < t)]
     kinds = lambda w: {k: (n, sum(c["alerts"] for c in w if c["what"] == k)) for k, n in collections.Counter(c["what"] for c in w).most_common()}
     end = opened(b)
     return dict(new=len(cur), new_severity=severity(cur), previous=len(prev), previous_severity=severity(prev), kinds=kinds(cur), previous_kinds=kinds(prev), days=(days((a, b)), days((p, a))),
-        open_start=len(opened(a)), open_end=len(end), open_end_severity=severity(end), open_over_30_days=sum(b - c["created"] > D.timedelta(days=30) for c in end), owned=sum(bool(c["owner"]) for c in cases), judged=sum(bool(c["verdict"]) for c in cases), closed=sum(bool(c["closed"]) for c in cases), warnings=warnings(cases, a, b, p))
+        open_start=len(opened(a)), open_end=len(end), open_end_severity=severity(end), new_by_month=by_month(cur), open_end_by_age=by_age(end, b), open_over_30_days=sum(b - c["created"] > D.timedelta(days=30) for c in end), owned=sum(bool(c["owner"]) for c in cases), judged=sum(bool(c["verdict"]) for c in cases), closed=sum(bool(c["closed"]) for c in cases), warnings=warnings(cases, a, b, p))
 
 if __name__ == "__main__":
     q = argparse.ArgumentParser(); q.add_argument("files", nargs="+"); q.add_argument("--from", dest="a", required=True); q.add_argument("--to", dest="b", required=True); q.add_argument("--previous"); z = q.parse_args()

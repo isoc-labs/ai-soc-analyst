@@ -150,7 +150,7 @@ def store_text(c):
     out = []; csv.field_size_limit(10 ** 8)
     for p in c.get("store", []):
         t = pathlib.Path(p).read_text(encoding="utf-8-sig"); out.append(t)
-        if str(p).lower().endswith(".csv"): 
+        if str(p).lower().endswith(".csv"):
             for r in csv.DictReader(io.StringIO(t, newline="")):
                 if r: out += [original_utc(r, c.get("offset", 9))] + [(D.datetime.fromisoformat(v[:19]) - D.timedelta(hours=c.get("offset", 9))).strftime("%Y-%m-%d %H:%M:%S") for v in r.values() if isinstance(v, str) and re.fullmatch(r"20\d\d-\d\d-\d\d \d\d:\d\d:\d\d", v)]  # readable columns are in browser time
     for w in c.get("mask") or (): out = [re.sub(re.escape(str(w)), "[name masked]", t, flags=re.I) for t in out]
@@ -209,6 +209,39 @@ def chain_errors(c, rows):
             if h is not None and i is not None and not h & i and not why: bad.append(f"chains: {a} and {b} share no host, address, account or process; explain the link in `why`")
     return bad
 
+SHELL = re.compile(r"(powershell|pwsh|powershell_ise|cmd|cscript|wscript|mshta|wsmprovhost|psexesvc|python\d?|bash)(\.exe)?$", re.I)
+def parents(rows):
+    """{parent process: alert numbers} for programs started from a window, script or remote session. What else it started may have raised no alert."""
+    out = {}
+    for n, r in enumerate(rows, 1):
+        g = r.get("Event Data Parentprocessguid", "").strip(); once = re.search(r"cmd(\.exe)?\"?\s+/c\s", r.get("Parent Command Line", ""), re.I)
+        if r.get("Event ID") == "1" and g and not once and SHELL.search(r.get("Event Data Parentimage", "").strip()): out.setdefault(g, []).append(n)
+    return out
+
+def sibling_errors(c, rows):
+    """`siblings`: for each window or script behind a true positive, the search for everything else it started. The step that matters may have raised no alert."""
+    true = {n for g in c.get("groups", []) if g["v"] == "TP" for n in g["n"]}; s = c.get("siblings", []); done = {n for x in s for n in x["n"]}; bad = []
+    for g, ns in parents(rows).items():
+        if set(ns) & true and not set(ns) & done: bad.append(f"siblings: alerts {span(ns)} were started by one window or script ({g}); search the store for everything else it started and record it")
+    said_all = " ".join(str(v) for k in ("summary", "confirmed", "findings", "qa") for v in [c.get(k, "")])
+    for x in s:
+        w = f"siblings {span(x['n'])}"
+        if "tenant_name:" not in x.get("query", ""): bad.append(w + ": the query must name the tenant (tenant_name:...)")
+        if not isinstance(x.get("hits"), int) or x["hits"] < 1 or not x.get("found"): bad.append(w + ": needs hits (at least the alert's own record) and found (text)")
+        bad += [f"{w}: {when} ({what}) raised no alert and is not in the report; name it with its time" for when, what in x.get("extra", []) if when[-8:] not in said_all]
+    return bad
+
+STORES = (("wineventlog", "Windows Events"), ("adr", "Traffic"), ("maltrace", "IDPS/Malware Sandbox Events"), ("syslog", "Syslog"))
+def searches(rows, size=8):
+    """[(store, query)] that find the originals by what a replay keeps, one store at a time and short enough for the console's address line."""
+    out = []
+    for key, name in STORES:
+        mine = [r for r in rows if f"aella-{key}" in r.get("Original Index", "")]; port = lambda r: max((r.get(k, "") for k in ("Source Port", "Destination Port")), key=lambda v: int(v) if v.isdigit() else 0)
+        for field, get in (("record_number", lambda r: r.get("Record Number", "")), ("srcport", lambda r: port(r) if key in ("adr", "maltrace") else "")):
+            v = list(dict.fromkeys(x for x in map(get, mine) if x and x != "0")); q = lambda b: f"{field}:({' OR '.join(b)})" + (f" OR dstport:({' OR '.join(b)})" if field == "srcport" else "")
+            out += [(name, q(v[i:i + size])) for i in range(0, len(v), size)]
+    return out
+
 def expand(c):
     """Fill `alerts` and `ledger` from the export so names, times, scores and platform verdicts cannot be mistyped."""
     if "export" not in c or "groups" not in c: return c  # period reports use case-list exports instead
@@ -229,6 +262,7 @@ def expand(c):
     if foreign: notes.append({"KO": f"원본 기록에 다른 조직의 계정이나 저장소가 남아 있는 Alert: {span(foreign)}. 화면의 사용자 이름은 재생 과정에서 바뀐 것일 수 있습니다.", "EN": f"Alerts whose record still names an account or storage of another organization: {span(foreign)}. The user on screen may have been put in during replay."})
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
     if c.get("outcomes"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"실패한 로그인 뒤의 성공 여부 (Alert {span(x['n'])})", "EN": f"Success after the failed logons (alerts {span(x['n'])})"}, x["found"]) for x in c["outcomes"])]}
+    if c.get("siblings"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"같은 창이나 스크립트가 실행한 다른 프로그램 (Alert {span(x['n'])})", "EN": f"Other programs the same window or script started (alerts {span(x['n'])})"}, x["found"]) for x in c["siblings"])]}
     return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), not_recorded(r) if original_utc(r, c.get("offset", 9)) == "not recorded" else original_utc(r, c.get("offset", 9))) if n not in c.get("original", {}) else (str(n), c["original"][n][1] or key_fields(r), c["original"][n][0]) for n, r in enumerate(rows, 1)]}
 
 TOKEN = re.compile(r"(?<![\w.:])(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|0x[0-9a-fA-F]{4,}|\d{1,3}(?:,\d{3})+|\d{4,}|[\w$-]+\.(?:exe|ps1|bat|zip|dll|vbs|js|docm?|msi|dmp|sys|key|jar|com|net|org|local))(?![\w])", re.I | re.A)
@@ -245,13 +279,13 @@ def verify(c, rows=None):
     extra = store_text(c)
     for k, (when, _) in c.get("original", {}).items():
         if not extra or when not in extra: bad.append(f"original[{k}]: {when} is in no event-store file; name the file in `store`")
-    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more + outcome_errors(c, rows) + chain_errors(c, rows)
+    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more + outcome_errors(c, rows) + chain_errors(c, rows) + sibling_errors(c, rows)
 
 def grounded(c, pool):
     """Tokens in the reader's text that `pool` (all original values, lower case) does not hold."""
     import build_case
     bad = []; n_ok = 0; known = {"00:00", "24:00"} | {str(k).lower() for k in c.get("derived", {})}; seen = set()
-    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original", "outcomes", "chains")}
+    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original", "outcomes", "chains", "siblings")}
     for path, t in build_case._texts(text):
         for l in ("KO", "EN"):
             for tok in TOKEN.findall(t[l]) + CLOCK.findall(t[l]):
@@ -280,8 +314,9 @@ if __name__ == "__main__":
         old = [n for n, r in enumerate(load(args[0]), 1) if replayed(r)]
         if old: print("NOTE the readable time of alerts", span(old), "is that of an earlier replay, not of the event:", "; ".join(f"{n} first stored {indexed_utc(load(args[0])[n - 1]['Original ID']) or 'unknown'}" for n in old))
         if attempts(load(args[0])): print("NOTE alerts", span(attempts(load(args[0]))), "show or claim failed logons: search the store for a later success of the same source, account and target, and record it in `outcomes`.")
-        ids = [r["Stellar Uuid"][:8] for r in load(args[0]) if r.get("Stellar Uuid")]
-        if ids: print("SEARCH in the event store by record UUID, which a replay keeps:", "stellar_uuid:(" + " OR ".join(x + "*" for x in dict.fromkeys(ids)) + ")")
+        for g, ns in parents(load(args[0])).items(): print(f"NOTE alerts {span(ns)} were started by one window or script; search what else it started: event_id:1 AND event_data.ParentProcessGuid:\"{g}\", and record it in `siblings`.")
+        for name, q in searches(load(args[0])): print(f"SEARCH in {name}: {q}")
+        print("NOTE the export's Stellar Uuid is often the alert's own and not the record's. A search by UUID can find a record, but finding nothing proves nothing.")
         for name, f in (("a platform total; single events not in the export", counted), ("logon success inferred by the platform, no event 4624", inferred_logon)): print("NOTE", name + ":", span([n for n, r in enumerate(load(args[0]), 1) if f(r)]) or "none")
     elif cmd == "shared":
         for v, w in shared(args): print(" = ".join(f"{pathlib.Path(p).parent.name}/{pathlib.Path(p).name}[{n}]" for p, n, _ in v), "|", v[0][2], "|", ", ".join(w))

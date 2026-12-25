@@ -24,3 +24,15 @@ LABELS = dict(
 PERIOD_LABELS = dict(compare=L("기간 비교의 한계","Limits of the comparison"),
   unmeasured=L("아직 측정할 수 없는 지표","Measures we cannot report yet"), metric=L("지표","Measure"), why_not=L("측정하지 못한 이유","Why it is missing"), needed=L("필요한 자료","What is needed"),
   actnote=L("권고 사항입니다. 실제 담당자와 기한은 고객이 확정합니다.","These are recommendations. The customer confirms actual owners and deadlines."))
+
+APP = b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>AI-SOC Analyst</Application></Properties>'
+def properties(doc, title):
+    """File properties name the report only. A corporate master brings its last editor, slide titles and editing data along; none of it belongs in a report."""
+    import datetime
+    p = doc.core_properties; p.title = title; p.author = p.last_modified_by = "AI-SOC Analyst"; p.revision = 1; p.created = p.modified = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
+    p.comments = p.keywords = p.subject = p.category = ""
+    for r in doc.part.package.iter_rels():
+        if r.reltype.endswith("/extended-properties"): r.target_part._blob = APP
+    for x in [x for x in doc.part._element.iter() if x.get("uri", "").startswith("GoogleSlides")]: x.getparent().remove(x)
+    for k, r in list(doc.part.rels.items()):
+        if "customschemas.google.com" in r.reltype: doc.part.rels.pop(k)

@@ -94,6 +94,8 @@ def audit(root, content=None, pdf=None):
             if zipfile.ZipFile(p).testzip(): raise ValueError("damaged archive")
             sl = pptx_slides(p) if p.suffix == ".pptx" else [docx_text(p)]
         except Exception as e: add(p.name, "opens", False, repr(e)); continue
+        with zipfile.ZipFile(p) as z: meta = " ".join(z.read(n).decode("utf-8", "ignore") for n in z.namelist() if n.startswith("docProps/") and n.endswith(".xml"))
+        who = set(re.findall(r"<(?:dc:creator|cp:lastModifiedBy|Manager|Company)>([^<]+)<", meta)) - {"AI-SOC Analyst"}; add(p.name, "file properties name no person and no other deck", not who and "TitlesOfParts" not in meta, ", ".join(sorted(who)))
         text[key] = "\n".join(sl); hit = overlaps(p) if p.suffix == ".pptx" else []; p.suffix == ".pptx" and add(p.name, "no text under a table or another box", not hit, "; ".join(hit)[:300]); first[key] = "\n".join(sl[:2]); add(p.name, "opens", True)
         t = text[key]; m = BROKEN.findall(t); add(p.name, "no broken or placeholder text", not m, ", ".join(sorted(set(m)))[:80])
         han = len(HANGUL.findall(t)); add(p.name, "language", han > 200 if lang == "KO" else han == 0, f"{han} Hangul letters")

@@ -6,7 +6,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT as VA
 from docx.oxml import OxmlElement as E
 from docx.oxml.ns import qn
-import case_export, flow
+import case_export, flow, labels
 NAVY,BLUE,INK,MUTE=RGBColor(0x1B,0x2A,0x41),RGBColor(0x1F,0x5F,0xBF),RGBColor(0x22,0x2B,0x36),RGBColor(0x5B,0x66,0x75)
 RED,AMB=RGBColor(0xB3,0x26,0x1E),RGBColor(0x9A,0x62,0x00)
 W=17.0
@@ -38,7 +38,7 @@ class Doc:
         if pb is not None: d.styles["Title"].element.pPr.remove(pb)
         sec=d.sections[0]; sec.page_width,sec.page_height=Cm(21),Cm(29.7)
         sec.left_margin=sec.right_margin=Cm(2); sec.top_margin=Cm(2); sec.bottom_margin=Cm(1.8)
-        d.core_properties.title=C["headline"][lang]; d.core_properties.author="AI-SOC Analyst"; d.core_properties.comments=""
+        labels.properties(d,C["headline"][lang])
         if C.get("logo"): q=sec.header.paragraphs[0]; q.alignment=WD_ALIGN_PARAGRAPH.RIGHT; q.add_run().add_picture(C["logo"],width=Cm(4.2)); sec.header_distance=Cm(.8)
         p=sec.footer.paragraphs[0]; r=p.add_run(C["footer"][lang]+",  "); r.font.size=Pt(8.5); r.font.color.rgb=MUTE
         for t in ("begin","PAGE","end"):

@@ -8,7 +8,7 @@ from pptx.enum.shapes import PP_PLACEHOLDER
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR, MSO_AUTO_SIZE
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement as X
-import case_export, flow
+import case_export, flow, labels
 NAVY,BLUE,INK,MUTE,RED,AMB,LINE=[R.from_string(x) for x in ("1B2A41","1F5FBF","222B36","5B6675","B3261E","9A6200","C9D0DA")]
 WIDTH=1.0  # letter width against Calibri; Roboto, the font of the Stellar Cyber master, runs wider
 def verdict_color(v): return {"TP":RED,"INC":AMB}.get(v,MUTE)
@@ -45,7 +45,7 @@ class Deck:
     def front(s):
         """The master's own dark title slide: what this is, for which case or period, from which data."""
         sl=s.p.slides.add_slide(s.cover); ph=sorted((x for x in sl.placeholders),key=lambda x:x.top); k=[x for x in re.split(r"\s*[\u00b7,]\s+",s.t(s.C["kicker"]),maxsplit=1) if x]
-        for box,x,z,b in zip(ph,(k[0],", ".join(k[1:]+[s.t(s.C["footer"]).split(",")[0]])+("" if "period" in s.C else "\n"+"".join(s.t(s.C["scope"]).split(", ")[1:2]))),(36,20),(True,False)): 
+        for box,x,z,b in zip(ph,(k[0],", ".join(k[1:]+[s.t(s.C["footer"]).split(",")[0]])+("" if "period" in s.C else "\n"+"".join(s.t(s.C["scope"]).split(", ")[1:2]))),(36,20),(True,False)):
             for i,v in enumerate(y for y in x.split("\n") if y):
                 box.text_frame.word_wrap=True; p=box.text_frame.add_paragraph() if i else box.text_frame.paragraphs[0]; q=p._p.get_or_add_pPr(); q.set("marL","0"); q.set("indent","0"); p.line_spacing=1.15; s.run(p,v,z,R(255,255,255),b)
     def x(s,v): return .88+(v-.6)*.977 if s.brand else v  # the master's text starts at its title, 0.88 in from the left
@@ -171,4 +171,4 @@ def build(C,aud,lang,out,template=None):
             sl=s.slide(C["conf_title"]); s.table(sl,.6,1.5,[1.7,6.2,4.23],[tuple(s.lab(k) for k in ("item","obs","treat"))]+C["conflicts"],sz=13,rowh=.9,boldcol=0)
             for t,led in [] if "groups" in C else s.pages(C["led_title"],C["ledger"]): s.table(s.slide(t),.6,1.45,[.8,8.4,2.93],[(s.lab("num"),s.lab("fields"),s.lab("otime"))]+led,sz=13,rowh=.43)
         rh=.55 if len(C["coverage"])<7 else .45; sl=s.slide(C["scope_title"]); s.table(sl,.6,1.5,[6.5,5.63],C["coverage"],sz=15 if rh>.5 else 13,rowh=rh,head=False,boldcol=0); s.text(sl,.6,max(4.1,1.75+rh*len(C["coverage"])),12.13,2.3,[(s.lab("conf"),16,NAVY,True),(C["conflicts"][0][1],14),(C["conflicts"][0][2],14),(s.lab("next"),16,NAVY,True),(C["next_update"],14)],gap=7)
-    s.p.core_properties.title=C["headline"][lang]; s.p.core_properties.author="AI-SOC Analyst"; s.p.save(out)
+    labels.properties(s.p,C["headline"][lang]); s.p.save(out)

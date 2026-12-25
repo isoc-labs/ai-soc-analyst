@@ -15,6 +15,7 @@ The build stops before writing any file when:
 - a translation, capture or original-record row is missing, or the diagram leaves the drawing area;
 - a case built from an export has an alert in no group or in two, a `checks` value the original does not hold, or an address, file name, time or large number that is in no original;
 - an alert shows a failed logon and `outcomes` holds no search for what came after it, or the text says "all failed" although a success was found;
+- a true positive began in a window or script and `siblings` holds no search for what else that window started, or an action found there is not in the text;
 - the text tells a sequence that `chains` does not list, or whose order, spacing or shared host the originals do not bear out;
 - an action lacks owner, time, task, proof or escalation condition, or a first-page text is too long;
 - two compared periods are not like for like and `compare.note` does not say so;
