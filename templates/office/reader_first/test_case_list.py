@@ -30,6 +30,17 @@ class CaseList(unittest.TestCase):
         t = lambda h: D.datetime(2030, 1, 5, h); c = lambda n, at, last, size, who="pc1": dict(id=n, what="Phishing", who=who, created=at, modified=last, alerts=size)
         self.assertEqual(case_list.continued([c(1, t(1), t(11), 1000), c(2, t(11), t(12), 5), c(3, t(11), t(12), 5, "pc2"), c(4, D.datetime(2030, 1, 9), None, 5)]), {2: 1})
         self.assertEqual(case_list.repeated([c(1, t(1), t(3), 5), c(2, t(4), t(4), 1), c(3, t(4), t(4), 1, "pc2"), c(4, D.datetime(2030, 1, 9), None, 1)]), {2})
+    def test_warns_when_the_files_cannot_give_the_backlog(self):
+        w = lambda *a: " ".join(case_list.summary(case_list.load([self.a, self.b]), *a)["warnings"])
+        self.assertIn("open cases in these files: 5", w(d(8), d(15), d(1))); self.assertIn("backlog and its age are too low", w(d(8), d(15), d(1))); self.assertNotIn("too low", w(d(9), d(15), d(3)))
+    def test_a_detection_that_comes_back_later_is_not_called_stopped(self):
+        write(self.a, [row(2000 + i, i) for i in range(1, 5)] + [row(2005, 6, what="Malware"), row(2006, 25), row(2007, 26, what="Malware"), row(2008, 12, what="Scan")])
+        w = " ".join(case_list.summary(case_list.load(self.a), d(1), d(20), D.datetime(2029, 12, 13))["warnings"]); self.assertIn("Phishing / pc1 last on 2030-01-04 (back on 2030-01-25)", w)
+        w = " ".join(case_list.summary(case_list.load(self.a), d(10), d(20), d(1))["warnings"]); self.assertIn("Malware / pc1 (back on 2030-01-26)", w); self.assertIn("With a return date", w)
+    def test_names_missing_numbers_and_possible_continuations(self):
+        write(self.a, [row(2001, 2), row(2002, 3), row(2005, 4), row(12, 5)]); w = " ".join(case_list.summary(case_list.load(self.a), d(1), d(8), D.datetime(2029, 12, 25))["warnings"]); self.assertIn("numbers missing from the sequence: 2003, 2004", w)
+        t = lambda h: D.datetime(2030, 1, 5, h); c = lambda n, at, last, size, what: dict(id=n, what=what, who="pc1", created=at, modified=last, alerts=size)
+        self.assertEqual(case_list.maybe_continued([c(1, t(1), t(11), 1000, "Phishing"), c(2, t(11), t(12), 5, "Phishing"), c(3, t(11), t(12), 5, "Malware"), c(4, t(12), t(12), 5, "Malware")]), {3})
     def test_refuses_another_kind_of_file(self):
         p = pathlib.Path(self.t.name) / "x.csv"; p.write_text("a,b\n1,2\n")
         with self.assertRaises(ValueError): case_list.load(p)

@@ -37,6 +37,11 @@ def repeated(cases):
     day = D.timedelta(hours=26); eps = D.timedelta(seconds=5)
     return {c["id"] for c in cases if any(f["id"] != c["id"] and f["modified"] and (f["what"], f["who"]) == (c["what"], c["who"]) and -eps <= c["created"] - f["modified"] <= day for f in cases)}
 
+def maybe_continued(cases):
+    """Case numbers that began within seconds of a full case of another type or target stopping. Timing alone: possible, not shown."""
+    eps = D.timedelta(seconds=5); on = continued(cases); full = [f for f in cases if f["alerts"] >= CAP and f["modified"]]
+    return {c["id"] for c in cases if c["id"] not in on and any(f["id"] != c["id"] and abs(c["created"] - f["modified"]) <= eps for f in full)}
+
 def warnings(cases, a, b, p):
     """What makes these numbers easy to misread."""
     out = []; ids = sorted(c["id"] for c in cases); cur, prev = window(cases, a, b), window(cases, p, a)
@@ -44,19 +49,28 @@ def warnings(cases, a, b, p):
     for c in cases:  # numbers grow with time; a much older number with a new creation time was not first opened then
         if c["id"] < top - max(100, len(cases)): reset.append(c["id"])
         top = max(top, c["id"])
+    note = f"open cases in these files: {sum(not c['closed'] for c in cases)}. This must equal the open count on the console's Cases page for the same tenant with no other filter; if it is lower, export a range that starts earlier, because the backlog and its age count only what is in the files."
+    if min(c["created"] for c in cases) >= p: note += " No case in them is older than the compared period, so the backlog and its age are too low unless the tenant has no older open case."
+    out.append(note)
+    seq = sorted({c["id"] for c in cur + prev} - set(reset)); miss = sorted(set(range(seq[0], seq[-1] + 1)) - set(ids)) if seq and seq[-1] - seq[0] < 5 * len(seq) + 5 else []
+    if miss: out.append(f"numbers missing from the sequence: {', '.join(map(str, miss[:20]))}{' ...' if len(miss) > 20 else ''} ({len(miss)}). They may be closed, merged or in another tenant; look at the closed queue, and say that they were not in the list.")
     if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new; they count from the new creation time, so they are missing from the backlog of earlier periods.")
     full = [c["id"] for c in cur + prev if c["alerts"] >= CAP]
     if full: out.append(f"alert count stops at {CAP}: {full}. The real number may be higher.")
     on = continued(cases); n = lambda w, s=None: sum(c["id"] in on and s in (None, c["severity"]) for c in w)
     if n(cur) or n(prev): out.append(f"cases that only continue one that reached {CAP} alerts: {n(cur)} of {len(cur)} new ({n(cur, 'Critical')} Critical) in this period, {n(prev)} of {len(prev)} ({n(prev, 'Critical')} Critical) in the previous one; at least, because a continuation under another name is not counted: {[c['id'] for c in cur if c['id'] in on]}. They are not new incidents; say so beside the count of new cases.")
+    near = maybe_continued(cases); near = [c for c in cur if c["id"] in near]
+    if near: out.append(f"{len(near)} more new cases ({severity(near)['Critical']} Critical) began within seconds of a full case of another type or target stopping: {[c['id'] for c in near]}. Timing alone, so possible continuations only; open them before calling them new or continued.")
     again = repeated(cases); r = sum(c["id"] in again for c in cur)
     if r: out.append(f"{r} of {len(cur)} new cases repeat a type and target that already had a case the day before (full or not; the count above is part of it). Give this beside the number of new cases: it is closer to repeated activity than to new incidents.")
+    def back(k): t = [c["created"] for c in cases if c["created"] >= b and (c["what"], c["who"]) == k]; return f" (back on {min(t):%Y-%m-%d})" if t else ""
+    known = " With a return date the detection still works: do not write that it stopped for good."
     still = {(c["what"], c["who"]) for c in cases if c["created"] < a and c["modified"] and c["modified"] >= a}; gone = {(c["what"], c["who"]) for c in prev} - {(c["what"], c["who"]) for c in cur} - still
-    if gone: out.append("seen in the previous period only, and no older case of the kind still changed: " + "; ".join(f"{x} / {y}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs.")
+    if gone: out.append("seen in the previous period only, and no older case of the kind still changed: " + "; ".join(f"{x} / {y}{back((x, y))}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs." + known * any(map(back, gone)))
     last = {}
     for c in cur: last.setdefault((c["what"], c["who"]), []).append(max(c["created"], c["modified"] or c["created"]))
     quiet = [(k, max(v)) for k, v in last.items() if len(v) >= 3 and (b - max(v)).days > 7 and (b - max(v)) > 2 * (max(v) - min(v)) / (len(v) - 1)]
-    if quiet: out.append("stopped inside the period: " + "; ".join(f"{x} / {y} last on {t:%Y-%m-%d}" for (x, y), t in quiet) + ". Say so, and check whether detection still runs.")
+    if quiet: out.append("stopped inside the period: " + "; ".join(f"{x} / {y} last on {t:%Y-%m-%d}{back((x, y))}" for (x, y), t in quiet) + ". Say so, and check whether detection still runs." + known * any(back(k) for k, _ in quiet))
     clock = collections.Counter((c["created"].hour * 60 + c["created"].minute) // 10 for c in cur + prev); n = sum(clock.values())
     if n >= 10 and (m := clock.most_common(1)[0])[1] / n >= .5: out.append(f"{m[1]} of {n} cases were created between {m[0] // 6:02d}:{m[0] % 6 * 10:02d} and {m[0] // 6:02d}:{m[0] % 6 * 10 + 9:02d}. This looks like a scheduled replay: do not read volume as threat.")
     if (max(c["created"] for c in cases) - b).days > 7: out.append("severity, score, status and alert counts are those of the export day, not of the end of the period. Alert counts keep growing, so they are not a rate per day.")
