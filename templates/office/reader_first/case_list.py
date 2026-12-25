@@ -67,7 +67,7 @@ def warnings(cases, a, b, p):
     on = continued(cases); n = lambda w, s=None: sum(c["id"] in on and s in (None, c["severity"]) for c in w)
     if n(cur) or n(prev): out.append(f"cases that only continue one that reached {CAP} alerts: {n(cur)} of {len(cur)} new ({n(cur, 'Critical')} Critical) in this period, {n(prev)} of {len(prev)} ({n(prev, 'Critical')} Critical) in the previous one; at least, because a continuation under another name is not counted: {[c['id'] for c in cur if c['id'] in on]}. They are not new incidents; say so beside the count of new cases.")
     near = maybe_continued(cases); near = [c for c in cur if c["id"] in near]
-    if near: out.append(f"{len(near)} more new cases ({severity(near)['Critical']} Critical) began within seconds of a full case of another type or target stopping: {[c['id'] for c in near]}. Timing alone, so possible continuations only; open them before calling them new or continued.")
+    if near: out.append(f"{len(near)} more new cases ({severity(near)['Critical']} Critical) began within seconds of a full case of another type or target stopping: {[c['id'] for c in near]}. {sum(c['id'] in repeated(cases) for c in near)} of them are also in the repeat count below. Timing alone, so possible continuations only; open them before calling them new or continued.")
     again = repeated(cases); r = sum(c["id"] in again for c in cur); old = seen_before(cases); was_r = sum(c["id"] in again for c in prev)
     if r: out.append(f"{r} of {len(cur)} new cases repeat a type and target that already had a case the day before (full or not; the count above is part of it); in the previous period {was_r} of {len(prev)} did. {sum(c['id'] in old for c in cur)} of {len(cur)} had an earlier case of the same type and target at any time in these files. Give this beside the number of new cases: it is closer to repeated activity than to new incidents.")
     moved = [c for c in cases if c["created"] < a and c["modified"] and c["modified"] >= a]
@@ -75,7 +75,7 @@ def warnings(cases, a, b, p):
     def back(k): t = [c["created"] for c in cases if c["created"] >= b and (c["what"], c["who"]) == k]; return f" (back on {min(t):%Y-%m-%d})" if t else ""
     known = " With a return date the detection still works: do not write that it stopped for good."
     still = {(c["what"], c["who"]) for c in cases if c["created"] < a and c["modified"] and c["modified"] >= a}; gone = {(c["what"], c["who"]) for c in prev} - {(c["what"], c["who"]) for c in cur} - still
-    if gone: out.append("seen in the previous period only, and no older case of the kind still changed: " + "; ".join(f"{x} / {y}{back((x, y))}" for x, y in sorted(gone)) + ". Silence is not improvement; check whether detection still runs." + known * any(map(back, gone)))
+    if gone: out.append("seen in the previous period only, and no older case of the kind still changed: " + "; ".join(f"{x} / {y}{back((x, y))}" for x, y in sorted(gone)) + ". The same activity may go on under another name or address. Silence is not improvement; check whether detection still runs." + known * any(map(back, gone)))
     last = {}
     for c in cur: last.setdefault((c["what"], c["who"]), []).append(max(c["created"], c["modified"] or c["created"]))
     quiet = [(k, max(v)) for k, v in last.items() if len(v) >= 3 and (b - max(v)).days > 7 and (b - max(v)) > 2 * (max(v) - min(v)) / (len(v) - 1)]
@@ -91,9 +91,9 @@ def summary(cases, a, b, p):
     cur, prev = window(cases, a, b), window(cases, p, a); days = lambda w: (w[1] - w[0]).days
     opened = lambda t: [c for c in cases if c["created"] < t and not (c["closed"] and c["closed"] < t)]
     kinds = lambda w: {k: (n, sum(c["alerts"] for c in w if c["what"] == k)) for k, n in collections.Counter(c["what"] for c in w).most_common()}
-    end = opened(b); age = lambda c: (b - c["created"]).days
+    end = opened(b)
     return dict(new=len(cur), new_severity=severity(cur), previous=len(prev), previous_severity=severity(prev), kinds=kinds(cur), previous_kinds=kinds(prev), days=(days((a, b)), days((p, a))),
-        open_start=len(opened(a)), open_end=len(end), open_end_severity=severity(end), open_over_30_days=sum(age(c) > 30 for c in end), owned=sum(bool(c["owner"]) for c in cases), judged=sum(bool(c["verdict"]) for c in cases), closed=sum(bool(c["closed"]) for c in cases), warnings=warnings(cases, a, b, p))
+        open_start=len(opened(a)), open_end=len(end), open_end_severity=severity(end), open_over_30_days=sum(b - c["created"] > D.timedelta(days=30) for c in end), owned=sum(bool(c["owner"]) for c in cases), judged=sum(bool(c["verdict"]) for c in cases), closed=sum(bool(c["closed"]) for c in cases), warnings=warnings(cases, a, b, p))
 
 if __name__ == "__main__":
     q = argparse.ArgumentParser(); q.add_argument("files", nargs="+"); q.add_argument("--from", dest="a", required=True); q.add_argument("--to", dest="b", required=True); q.add_argument("--previous"); z = q.parse_args()

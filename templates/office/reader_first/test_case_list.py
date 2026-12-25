@@ -46,6 +46,7 @@ class CaseList(unittest.TestCase):
         with open(self.a, "w", newline="", encoding="utf-8-sig") as f: csv.writer(f).writerows([cols, m(row(2001, 1), 2), m(row(2002, 2), 9), m(row(2003, 9), 9), m(row(12, 20), 20)])
         w = " ".join(case_list.summary(case_list.load(self.a), d(8), d(15), d(1))["warnings"])
         for t in ("1 of 1 new cases repeat", "in the previous period 1 of 2 did", "1 of 1 had an earlier case", "up to 3 at the start and 4 at the end", "1 older cases (1 Critical) changed after the start of this period: [2002]"): self.assertIn(t, w)
+        self.assertEqual(case_list.summary(case_list.load(self.a), d(8), D.datetime(2030, 2, 1), d(1))["open_over_30_days"], 1)
     def test_refuses_another_kind_of_file(self):
         p = pathlib.Path(self.t.name) / "x.csv"; p.write_text("a,b\n1,2\n")
         with self.assertRaises(ValueError): case_list.load(p)

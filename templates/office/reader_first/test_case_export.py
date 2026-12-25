@@ -12,6 +12,7 @@ class Export(unittest.TestCase):
         self.assertEqual(X.original_utc({"Receive Time": "2030-01-03 02:00:00"}, 0), "2030-01-03 02:00:00"); self.assertEqual(X.original_utc({}), "not recorded")
     def test_network_record_time_is_marked_as_arrival(self):
         r = {"Original Index": "aella-adr-2030.01.03-x", "Receive Time": "2030-01-03 02:00:00"}; self.assertTrue(X.arrival(r)); self.assertFalse(X.arrival({**r, "Original Index": "aella-wineventlog-2030.01.03-x"})); self.assertFalse(X.arrival({**r, "Event Data Utctime": "2030-01-02 17:00:00.000"})); self.assertFalse(X.arrival({"Original Index": "aella-adr-2030.01.03-x"}))
+        m = {"Original Index": "aella-maltrace-2030.01.03-x", "Receive Time": "2030-01-03 10:05:00", "File Timestamp": "2030-01-03 10:01:00"}; self.assertEqual(X.original_utc(m), "2030-01-03 01:01:00"); self.assertFalse(X.arrival(m)); self.assertEqual(X.original_utc({**m, "Original Index": "aella-adr-x"}), "2030-01-03 01:05:00")
     def test_every_alert_in_exactly_one_group(self):
         for n in ([], [1, 2], [2, 3]):
             c = copy.deepcopy(self.c); c["groups"][1]["n"] = n

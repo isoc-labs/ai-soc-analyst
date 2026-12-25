@@ -438,3 +438,6 @@ Case reports now cover 15 cases (277 distinct alerts) and are checked against th
 
 ## 174 — R2 arrival times marked, tenant in every store query, backlog range and repeats for both periods
 Found by the new-session runs of 71127be: the tool printed the arrival time of a network record as its original time, which puts a download after the program it started. The tool and the reports now mark such times. A store query starts with the tenant, because that page can open on all tenants. The 19 missing originals were searched once more on 25 December: none found. See the pull request for the runs. No acceptance is claimed.
+
+## 175 — R1/R2 search for the outcome before writing that nothing happened
+A new-session run of e20cfbb found what the author had missed: one case report said that all repeated logons failed, but the event store holds a success after them, with administrator rights, which no alert shows. The report is corrected and now urgent. The absence claims in the other reports that could change a conclusion were searched for in the store; none of them changed. SKILL.md now requires that search. IDS and file records use the time the sensor saw them, not the time they arrived. No acceptance is claimed.

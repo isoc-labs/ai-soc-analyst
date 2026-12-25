@@ -20,13 +20,14 @@ def original_utc(r, offset=9):
     epoch = lambda v: D.datetime.fromtimestamp(int(v) / 1000, D.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     if r.get("Process Time", "").isdigit(): return epoch(r["Process Time"])
     if r.get("Office365 Creationtime", "")[:2] == "20": return r["Office365 Creationtime"][:19].replace("T", " ")  # already UTC; its Start Time epoch agrees
-    for k in ("Sentinelone Threatinfo Createdat", "Timestamp Utc", "Receive Time", "File Timestamp"):
+    first = ("File Timestamp",) if "aella-maltrace" in r.get("Original Index", "") else ()  # an IDS or file record is written when seen; it can arrive minutes or hours later
+    for k in first + ("Sentinelone Threatinfo Createdat", "Timestamp Utc", "Receive Time", "File Timestamp"):
         if r.get(k, "")[:2] == "20": return (D.datetime.fromisoformat(r[k][:19]) - D.timedelta(hours=offset)).strftime("%Y-%m-%d %H:%M:%S")
     return epoch(r["Alert Time"]) if r.get("Alert Time", "").isdigit() else "not recorded"
 
 def arrival(r):
-    """True for a network sensor's record that holds no start time: the readable time is when the record arrived, after the connection, sometimes by more than a minute."""
-    return bool(re.search(r"aella-(?:adr|maltrace)", r.get("Original Index", ""))) and not r.get("Event Data Utctime") and original_utc(r) != "not recorded"
+    """True for a traffic record that holds no start time: the readable time is when the record arrived, after the connection, sometimes by more than a minute."""
+    i = r.get("Original Index", ""); return ("aella-adr" in i or "aella-maltrace" in i and not r.get("File Timestamp")) and not r.get("Event Data Utctime") and original_utc(r) != "not recorded"
 
 SECRET = [(re.compile(p, re.I), x) for p, x in ((r"(\buser\s+\S+\s+)(?![/*])\S+(?=\s+/add)", r"\1[masked]"), (r"(/(?:ntlm|rc4|aes128|aes256|password|pass|p):)\S+", r"\1[masked]"), (r"(\bpass(?:word|wd)?\s*[=:]\s*)(?:\"[^\"]*\"|'[^']*'|\S+)", r"\1[masked]"), (r"\bS-1-\d+(?:-\d+)+\b|\b\d(?:[ -]?\d){12,18}\b", lambda m: m[0] if m[0].upper().startswith("S-1-") else "[number masked]"))]
 def mask(s):
@@ -150,7 +151,7 @@ def expand(c):
     if same: s = "; ".join(span(v) for v in same); notes.append({"KO": f"Alert {len(rows)}건은 서로 다른 원본 이벤트 {len(rows) - sum(len(v) - 1 for v in same)}건에서 나왔습니다. 같은 이벤트에서 나온 Alert: {s}.", "EN": f"The {len(rows)} alerts come from {len(rows) - sum(len(v) - 1 for v in same)} different original events. Raised from one event: {s}."})
     elif len(rows) > 1 and all(r.get("Original ID") for r in rows): notes.append({"KO": f"Alert {len(rows)}건은 모두 서로 다른 원본 이벤트에서 나왔습니다.", "EN": f"The {len(rows)} alerts all come from different original events."})
     if moved: notes.append({"KO": f"화면의 주소와 원본 기록 안의 주소가 다른 Alert: {span(moved)}. 재생 과정에서 주소가 바뀐 것으로 보입니다.", "EN": f"Alerts whose address on screen differs from the one inside the original record: {span(moved)}. The addresses were probably replaced during replay."})
-    count = [n for n, r in enumerate(rows, 1) if counted(r)]; logon = [n for n, r in enumerate(rows, 1) if inferred_logon(r)]
+    count = [n for n, r in enumerate(rows, 1) if counted(r) and n not in c.get("recounted", ())]; logon = [n for n, r in enumerate(rows, 1) if inferred_logon(r)]
     if count: notes.append({"KO": f"횟수나 전송량은 플랫폼이 계산한 값입니다. 이벤트 하나하나는 확보하지 못했습니다: Alert {span(count)}.", "EN": f"The counts or volumes are the platform's own totals; we do not hold the single events: alerts {span(count)}."})
     late = [n for n, r in enumerate(rows, 1) if arrival(r) and n not in c.get("original", {})]
     if late: notes.append({"KO": f"통신 기록의 원본 시각은 센서 기록이 도착한 시각입니다. 실제 통신은 그보다 먼저 시작됐습니다: Alert {span(late)}.", "EN": f"For network records the original time is when the sensor record arrived; the traffic itself began earlier: alerts {span(late)}."})

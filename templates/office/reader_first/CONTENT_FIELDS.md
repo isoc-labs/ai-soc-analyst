@@ -19,6 +19,7 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 | `mask` | names, addresses or paths of people outside the case, for example `["lee@other.example"]`. Replaced by "[name masked]" everywhere; the export is not changed | |
 | `store` | files exported from the event store (CSV or saved JSON). Their values count as originals in the number check | |
 | `original` | {alert number: ("YYYY-MM-DD HH:MM:SS" UTC, original fields or "")} where the store shows another time or host than the alert. It replaces that row of the register and must be in a `store` file | |
+| `recounted` | alert numbers whose platform count you replaced by counting the single records in `store` | |
 | `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
 | `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed". Shown in every B and C file; A shows a fixed "not reviewed" line until `reviewed` is True | |
 | `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) share to CUT from each side, caption); (0,0,0,0) keeps the whole picture) | 2-3, one table or capture each |
