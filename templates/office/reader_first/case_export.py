@@ -24,6 +24,10 @@ def original_utc(r, offset=9):
         if r.get(k, "")[:2] == "20": return (D.datetime.fromisoformat(r[k][:19]) - D.timedelta(hours=offset)).strftime("%Y-%m-%d %H:%M:%S")
     return epoch(r["Alert Time"]) if r.get("Alert Time", "").isdigit() else "not recorded"
 
+def arrival(r):
+    """True for a network sensor's record that holds no start time: the readable time is when the record arrived, after the connection, sometimes by more than a minute."""
+    return bool(re.search(r"aella-(?:adr|maltrace)", r.get("Original Index", ""))) and not r.get("Event Data Utctime") and original_utc(r) != "not recorded"
+
 SECRET = [(re.compile(p, re.I), x) for p, x in ((r"(\buser\s+\S+\s+)(?![/*])\S+(?=\s+/add)", r"\1[masked]"), (r"(/(?:ntlm|rc4|aes128|aes256|password|pass|p):)\S+", r"\1[masked]"), (r"(\bpass(?:word|wd)?\s*[=:]\s*)(?:\"[^\"]*\"|'[^']*'|\S+)", r"\1[masked]"), (r"\bS-1-\d+(?:-\d+)+\b|\b\d(?:[ -]?\d){12,18}\b", lambda m: m[0] if m[0].upper().startswith("S-1-") else "[number masked]"))]
 def mask(s):
     """Passwords, hashes used as passwords and card-length numbers in original commands or mail subjects never reach a report."""
@@ -148,6 +152,8 @@ def expand(c):
     if moved: notes.append({"KO": f"화면의 주소와 원본 기록 안의 주소가 다른 Alert: {span(moved)}. 재생 과정에서 주소가 바뀐 것으로 보입니다.", "EN": f"Alerts whose address on screen differs from the one inside the original record: {span(moved)}. The addresses were probably replaced during replay."})
     count = [n for n, r in enumerate(rows, 1) if counted(r)]; logon = [n for n, r in enumerate(rows, 1) if inferred_logon(r)]
     if count: notes.append({"KO": f"횟수나 전송량은 플랫폼이 계산한 값입니다. 이벤트 하나하나는 확보하지 못했습니다: Alert {span(count)}.", "EN": f"The counts or volumes are the platform's own totals; we do not hold the single events: alerts {span(count)}."})
+    late = [n for n, r in enumerate(rows, 1) if arrival(r) and n not in c.get("original", {})]
+    if late: notes.append({"KO": f"통신 기록의 원본 시각은 센서 기록이 도착한 시각입니다. 실제 통신은 그보다 먼저 시작됐습니다: Alert {span(late)}.", "EN": f"For network records the original time is when the sensor record arrived; the traffic itself began earlier: alerts {span(late)}."})
     foreign = [n for n, r in enumerate(rows, 1) if other_domains(r)]
     if foreign: notes.append({"KO": f"원본 기록에 다른 조직의 계정이나 저장소가 남아 있는 Alert: {span(foreign)}. 화면의 사용자 이름은 재생 과정에서 바뀐 것일 수 있습니다.", "EN": f"Alerts whose record still names an account or storage of another organization: {span(foreign)}. The user on screen may have been put in during replay."})
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
@@ -192,10 +198,12 @@ def shared(paths):
 if __name__ == "__main__":
     cmd, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 2 else ("", [])
     if cmd == "list":
-        for n, r in enumerate(load(args[0]), 1): print(f"[{n}] {r['Time']} score {r['Alert Score']} {VERDICT.get(r.get('Verdict'), 'NONE')} | {r['Alert Type']} | {original_utc(r)} UTC | {key_fields(r, 200)}" + "".join(f" | shown {a}, original {b}" for a, b in original_ips(r)))
+        for n, r in enumerate(load(args[0]), 1): print(f"[{n}] {r['Time']} score {r['Alert Score']} {VERDICT.get(r.get('Verdict'), 'NONE')} | {r['Alert Type']} | {original_utc(r)} UTC{' (ARRIVAL)' if arrival(r) else ''} | {key_fields(r, 200)}" + "".join(f" | shown {a}, original {b}" for a, b in original_ips(r)))
         for v, w in same_event(load(args[0])): print("NOTE one original event behind alerts", span(v), "-", ", ".join(w))
         for n, r in enumerate(load(args[0]), 1):
             if other_domains(r): print(f"NOTE alert {n}: the record also names another organization ({', '.join(other_domains(r))}); the user on screen may be a replacement. Put names of outside people in `mask`.")
+        late = [n for n, r in enumerate(load(args[0]), 1) if arrival(r)]
+        if late: print("NOTE network records, alerts", span(late) + ": the time printed is when the sensor record arrived, not when the traffic began. Do not order them against process or logon events by it. Find the start in the event store or in the other side's log, and give it in `original`.")
         for k, v in actor_ids(load(args[0])).items(): print(f"NOTE {k} stands for {len(v)} different account IDs")
         for name, f in (("a platform total; single events not in the export", counted), ("logon success inferred by the platform, no event 4624", inferred_logon)): print("NOTE", name + ":", span([n for n, r in enumerate(load(args[0]), 1) if f(r)]) or "none")
     elif cmd == "shared":

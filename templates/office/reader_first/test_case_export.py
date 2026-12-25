@@ -10,6 +10,8 @@ class Export(unittest.TestCase):
     def test_original_time_is_utc_although_columns_use_the_browser_zone(self):
         self.assertEqual([r[2] for r in X.expand(self.c)["ledger"]], ["2030-01-02 17:25:09", "2030-01-02 17:09:58"])
         self.assertEqual(X.original_utc({"Receive Time": "2030-01-03 02:00:00"}, 0), "2030-01-03 02:00:00"); self.assertEqual(X.original_utc({}), "not recorded")
+    def test_network_record_time_is_marked_as_arrival(self):
+        r = {"Original Index": "aella-adr-2030.01.03-x", "Receive Time": "2030-01-03 02:00:00"}; self.assertTrue(X.arrival(r)); self.assertFalse(X.arrival({**r, "Original Index": "aella-wineventlog-2030.01.03-x"})); self.assertFalse(X.arrival({**r, "Event Data Utctime": "2030-01-02 17:00:00.000"})); self.assertFalse(X.arrival({"Original Index": "aella-adr-2030.01.03-x"}))
     def test_every_alert_in_exactly_one_group(self):
         for n in ([], [1, 2], [2, 3]):
             c = copy.deepcopy(self.c); c["groups"][1]["n"] = n

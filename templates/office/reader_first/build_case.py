@@ -43,6 +43,8 @@ def check(c):
     root = pathlib.Path(c["capture_dir"])
     for f in [x["cap"][0] for x in c["findings"] if "cap" in x] + [x[0] for x in c["cap_context"]]:
         if not (root / f).is_file(): raise ValueError("Capture not found: " + f)
+    for f, crop in [x["cap"][:2] for x in c["findings"] if "cap" in x] + [x[:2] for x in c["cap_context"]]:
+        if crop and (min(crop) < 0 or crop[0] + crop[2] > .9 or crop[1] + crop[3] > .9): raise ValueError(f"Capture {f}: crop is the share cut from each side (left, top, right, bottom); {tuple(crop)} leaves nothing")
 
 def load(path):
     spec = importlib.util.spec_from_file_location("case_content", path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return case_export.expand(m.C)

@@ -21,7 +21,7 @@ A content file is a Python module with one dict `C`. Text for readers is `L("한
 | `original` | {alert number: ("YYYY-MM-DD HH:MM:SS" UTC, original fields or "")} where the store shows another time or host than the alert. It replaces that row of the register and must be in a `store` file | |
 | `derived` | {value: reason} for values you calculated; everything else in the text must be in an original | |
 | `verdict_note` | totals per verdict, difference from the platform, "not yet independently reviewed". Shown in every B and C file; A shows a fixed "not reviewed" line until `reviewed` is True | |
-| `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) crop share, caption)) | 2-3, one table or capture each |
+| `findings` | dict(`title`, `text`, `limit`, and `table` with widths `tw`, or `cap`=(file, (left, top, right, bottom) share to CUT from each side, caption); (0,0,0,0) keeps the whole picture) | 2-3, one table or capture each |
 | `capture_dir`, `cap_context` | folder of original captures; (file, crop, caption) shown in C only | |
 | `hypotheses`, `conflicts` | (explanation, for, against, rating); (item, observed, how we treated it). The first conflict is the time or data note shown to B | 2-3 items |
 | `attack`, `searched` | optional, C only: (technique ID and name, alert numbers, what was seen); (source, result) | |

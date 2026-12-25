@@ -435,3 +435,6 @@ Case reports now cover 15 cases (277 distinct alerts) and are checked against th
 | R3 reports | 72 formats, 216 files | script audit, pages viewed | official brand |
 | R4 application | 15 cases, 5 periods | 247 by field, 11 by connection | 19 alerts not in the store |
 | R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 174 — R2 arrival times marked, tenant in every store query, backlog range and repeats for both periods
+Found by the new-session runs of 71127be: the tool printed the arrival time of a network record as its original time, which puts a download after the program it started. The tool and the reports now mark such times. A store query starts with the tenant, because that page can open on all tenants. The 19 missing originals were searched once more on 25 December: none found. See the pull request for the runs. No acceptance is claimed.

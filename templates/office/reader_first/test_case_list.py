@@ -41,6 +41,11 @@ class CaseList(unittest.TestCase):
         write(self.a, [row(2001, 2), row(2002, 3), row(2005, 4), row(12, 5)]); w = " ".join(case_list.summary(case_list.load(self.a), d(1), d(8), D.datetime(2029, 12, 25))["warnings"]); self.assertIn("numbers missing from the sequence: 2003, 2004", w)
         t = lambda h: D.datetime(2030, 1, 5, h); c = lambda n, at, last, size, what: dict(id=n, what=what, who="pc1", created=at, modified=last, alerts=size)
         self.assertEqual(case_list.maybe_continued([c(1, t(1), t(11), 1000, "Phishing"), c(2, t(11), t(12), 5, "Phishing"), c(3, t(11), t(12), 5, "Malware"), c(4, t(12), t(12), 5, "Malware")]), {3})
+    def test_gives_repeats_of_both_periods_the_backlog_range_and_older_cases_that_moved(self):
+        cols = COLS + ["Last Modified"]; m = lambda r, day: r + [f"2030-01-{day:02d} 11:00:00"]
+        with open(self.a, "w", newline="", encoding="utf-8-sig") as f: csv.writer(f).writerows([cols, m(row(2001, 1), 2), m(row(2002, 2), 9), m(row(2003, 9), 9), m(row(12, 20), 20)])
+        w = " ".join(case_list.summary(case_list.load(self.a), d(8), d(15), d(1))["warnings"])
+        for t in ("1 of 1 new cases repeat", "in the previous period 1 of 2 did", "1 of 1 had an earlier case", "up to 3 at the start and 4 at the end", "1 older cases (1 Critical) changed after the start of this period: [2002]"): self.assertIn(t, w)
     def test_refuses_another_kind_of_file(self):
         p = pathlib.Path(self.t.name) / "x.csv"; p.write_text("a,b\n1,2\n")
         with self.assertRaises(ValueError): case_list.load(p)
