@@ -452,3 +452,6 @@ The runs of 8841677 stopped when the console connection asked for a new sign-in.
 | R3 reports | 72 formats, 216 files | script audit, pages viewed | official brand |
 | R4 application | 15 cases, 5 periods | 247 by field, 11 by connection | 19 alerts not in the store |
 | R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 177 — Final package runs complete, records updated
+The package of 96f8038 finished both runs in new sessions: one case (14 alerts, 12 files, audit 0 failed) and one week (263 of 263 cases, 12 files, audit 0 failed). The case run found a second wrong conclusion in the author's own reports and three verdicts that broke the counting rule; all are corrected. Only records change here, so the tested package stays the delivered one. Open: independent analyst and reader review against 85, held-out cases, model comparison, official brand master, installed-Skill run. No acceptance is claimed. Not merged, not released.
