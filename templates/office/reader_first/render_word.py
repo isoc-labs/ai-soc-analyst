@@ -90,9 +90,9 @@ class Doc:
         it=s.C["strip"]; tb=s.d.add_table(rows=1,cols=len(it)); tb.alignment=WD_TABLE_ALIGNMENT.CENTER
         for c,(a,b,n,col) in zip(tb.rows[0].cells,it):
             c.width=Cm(W/len(it)); s.shade(c,"F5F7FA")
-            q=c.paragraphs[0]; q.paragraph_format.space_after=Pt(1); q.paragraph_format.space_before=Pt(4); r=q.add_run(a[s.l]); r.font.size=Pt(9); r.font.color.rgb=MUTE
-            q=c.add_paragraph(); q.paragraph_format.space_after=Pt(1); q.paragraph_format.line_spacing=1.05; r=q.add_run(b[s.l]); r.bold=True; r.font.size=Pt(11.5); r.font.color.rgb=strip_color(col)
-            q=c.add_paragraph(); q.paragraph_format.space_after=Pt(5); q.paragraph_format.line_spacing=1.05; r=q.add_run(n[s.l]); r.font.size=Pt(9); r.font.color.rgb=INK
+            q=c.paragraphs[0]; q.paragraph_format.space_after=Pt(1); q.paragraph_format.space_before=Pt(4); r=q.add_run(s.t(a)); r.font.size=Pt(9); r.font.color.rgb=MUTE
+            q=c.add_paragraph(); q.paragraph_format.space_after=Pt(1); q.paragraph_format.line_spacing=1.05; r=q.add_run(s.t(b)); r.bold=True; r.font.size=Pt(11.5); r.font.color.rgb=strip_color(col)
+            q=c.add_paragraph(); q.paragraph_format.space_after=Pt(5); q.paragraph_format.line_spacing=1.05; r=q.add_run(s.t(n)); r.font.size=Pt(9); r.font.color.rgb=INK
     def figure(s,path,cap,crop=None,width=W):
         s.fig+=1; q=s.after_table(s.d.add_paragraph()); q.alignment=WD_ALIGN_PARAGRAPH.CENTER; q.paragraph_format.keep_with_next=True; q.paragraph_format.space_after=Pt(2)
         pic=q.add_run().add_picture(path); a=pic._inline; bw,bh=pic.width,pic.height
@@ -122,7 +122,7 @@ class Doc:
         for x in s.C.get("record_notes", []): s.p(x, size=9.5)
         s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
     def finding(s,f):
-        s.d.add_heading(f["title"][s.l],2); s.p(f["text"],keep="table" in f)
+        s.d.add_heading(s.t(f["title"]),2); s.p(f["text"],keep="table" in f)
         if "table" in f: s.table(f.get("tw",[1.3,1.6,7,5]),f["table"],size=9.5)
         if "cap" in f: s.figure(os.path.join(s.C["capture_dir"],f["cap"][0]),f["cap"][2],crop=f["cap"][1],width=12.5)
         s.lead(s.lab("limit"),f["limit"])

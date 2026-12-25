@@ -32,9 +32,9 @@ def png(C,lang,path):
     for a,b,lab,ok in C["edges"]:
         p,q=anchors(pos[a],pos[b])
         ax.annotate("",xy=q,xytext=p,arrowprops=dict(arrowstyle="-|>",lw=1.7,color="#1B2A41" if ok else "#7A8594",ls="-" if ok else (0,(4,3)),shrinkA=0,shrinkB=0,mutation_scale=13))
-        ax.text((p[0]+q[0])/2,(p[1]+q[1])/2,lab,fontsize=9.5,weight="bold",ha="center",va="center",color="#1B2A41",bbox=dict(boxstyle="round,pad=0.28",fc="white",ec="#C3CAD4",lw=.8))
+        ax.text((p[0]+q[0])/2,(p[1]+q[1])/2,lab if isinstance(lab,str) else lab[lang],fontsize=9.5,weight="bold",ha="center",va="center",color="#1B2A41",bbox=dict(boxstyle="round,pad=0.28",fc="white",ec="#C3CAD4",lw=.8))
     for k,x,y,w,h,t,s,c in C["nodes"]:
         f,e=COL[c]
         ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle="round,pad=0,rounding_size=0.8",fc=f,ec=e,lw=1.3))
-        fit(ax,x+w/2,y+h*.33,t[lang],w,9.2,weight="bold",color="#1B2A41"); fit(ax,x+w/2,y+h*.70,s[lang],w,8,color="#3A4656")
+        t,s=(v if isinstance(v,str) else v[lang] for v in (t,s)); fit(ax,x+w/2,y+h*.33,t,w,9.2,weight="bold",color="#1B2A41"); fit(ax,x+w/2,y+h*.70,s,w,8,color="#3A4656")
     fig.savefig(path); plt.close(fig)

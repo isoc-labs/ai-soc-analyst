@@ -84,6 +84,13 @@ class Export(unittest.TestCase):
         self.assertIn("everything else it started", X.sibling_errors({"groups": g("TP")}, rows)[0]); self.assertEqual(X.sibling_errors({"groups": g("FP")}, rows), []); self.assertIn("raised no alert", err({})[0]); self.assertEqual(err({"confirmed": [S.L("01:00:39에 cmd.exe를 다시 실행", "cmd.exe again at 01:00:39")]}), [])
         self.assertIn("tenant", err({}, query="x", extra=[])[0]); self.assertIn("hits", err({}, hits=0, extra=[])[0])
         self.assertEqual(X.parents([{**row, "Event Data Parentimage": r"C:\Windows\explorer.exe"}, {**row, "Event Data Parentimage": "cmd.exe", "Parent Command Line": "cmd.exe /c setup.exe"}, {**row, "Event ID": "4624"}]), {})
+    def test_attacker_address_and_entered_machine_need_a_search_for_the_next_ones(self):
+        rows = [{"Alert Type": "External Other Malware", "Destination IP": "192.0.2.9"}, {"Alert Type": "Login Failure"}]; c = {"groups": [dict(n=[1], v="TP"), dict(n=[2], v="TP")]}; ok = dict(n=[1, 2], query="tenant_name:demo AND dstip:192.0.2.9", hits=3, found=S.L("한 대", "One")); won = {"outcomes": [dict(n=[2], success=True)]}
+        self.assertIn("every other machine", X.spread_errors(c, rows)[0]); self.assertIn("entered machine", X.spread_errors({**won, "groups": []}, rows)[0]); self.assertEqual(X.spread_errors({**c, **won, "spread": [ok]}, rows), []); self.assertIn("control", X.spread_errors({**c, "spread": [{**ok, "hits": 0}]}, rows)[0])
+        self.assertEqual(X.spread_errors({"groups": [dict(n=[1], v="FP")]}, rows), [])
+    def test_one_document_id_in_two_stores_is_two_records(self):
+        a = {"Original ID": "ABCDEFGHIJKLMNOPQRST1", "Original Index": "aella-adr-x"}; self.assertEqual(X.same_event([a, {**a, "Original Index": "aella-maltrace-x"}]), []); self.assertEqual(len(X.same_event([a, dict(a)])), 1)
+    def test_script_that_guesses_passwords_counts_as_failed_logons(self): self.assertEqual(X.attempts([{"Script": "# bruteforce cmd /c \"@FOR %p in (passwords.txt) DO @net use"}, {"Script": "# bruteforce # cmd /c \"@FOR %p in (passwords.txt) DO @net use"}, {"Script": "Get-Date"}]), [1])
     def test_searches_are_split_by_store_and_kept_short(self):
         rows = [{"Original Index": "aella-wineventlog-x", "Record Number": str(n)} for n in range(100, 110)] + [{"Original Index": "aella-adr-x", "Source Port": "51234", "Destination Port": "443"}, {"Original Index": "aella-maltrace-x", "Source Port": "80", "Destination Port": "41588"}]
         q = X.searches(rows); self.assertEqual([x[0] for x in q], ["Windows Events", "Windows Events", "Traffic", "IDPS/Malware Sandbox Events"]); self.assertIn("51234", q[2][1]); self.assertNotIn("443", q[2][1]); self.assertIn("41588", q[3][1]); self.assertLess(max(len(x[1]) for x in q), 200)

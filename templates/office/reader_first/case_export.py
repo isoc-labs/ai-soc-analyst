@@ -82,7 +82,7 @@ def original_ips(r):
 def event_keys(r):
     """Values that stay the same when a demo replay gives one original event a new document ID, host, address or time."""
     g = lambda k: "" if r.get(k) in (None, "", "0", "-", '"-"', "null") else r[k]; k = []
-    if g("Original ID"): k.append(("document ID", g("Original ID")[:20]))
+    if g("Original ID"): k.append(("document ID", (re.search(r"aella-([a-z]+)", g("Original Index")) or ["", ""])[1], g("Original ID")[:20]))  # two stores can use one ID for different records
     if g("Stellar Uuid"): k.append(("record UUID", g("Stellar Uuid")))
     if g("Record Number"): k.append(("log record number", g("Record Number"), g("Event ID"), g("Process Id"), g("Thread Id")))
     if g("Event ID") == "1" and g("Event Data Processguid"): k.append(("process GUID", g("Event Data Processguid").lower()))
@@ -161,9 +161,10 @@ def not_recorded(r):
     return {"KO": "기록 없음" + (f" (처음 저장 {d})" if d else ""), "EN": "Not recorded" + (f" (first stored {d})" if d else "")}
 
 FAILED = re.compile(r"log[io]n fail|brute.?force|credential stuffing|password spray", re.I)
+GUESS = re.compile(r"(?<!#)(?<!# )\bcmd\b[^#]{0,80}\bin \(\s*\S*pass\w*\.\w+\s*\)", re.I)  # a commented-out line did not run
 def attempts(rows):
     """Alert numbers that show or claim failed logons. What came after them decides the case, and no alert may mention it."""
-    bad = lambda r: r.get("Event ID") in ("4625", "4771") or r.get("Event ID") in ("4768", "4776") and (r.get("Event Data Status") or "0x0") not in ("0x0", "-") or re.match(r"(mfa_)?fail", r.get("Login Result", ""), re.I) or FAILED.search(r.get("Alert Type", ""))
+    bad = lambda r: r.get("Event ID") in ("4625", "4771") or r.get("Event ID") in ("4768", "4776") and (r.get("Event Data Status") or "0x0") not in ("0x0", "-") or re.match(r"(mfa_)?fail", r.get("Login Result", ""), re.I) or FAILED.search(r.get("Alert Type", "")) or GUESS.search(r.get("Script", ""))
     return [n for n, r in enumerate(rows, 1) if bad(r)]
 
 NONE_SAID = {"KO": re.compile(r"모두 실패|전부 실패|성공(?:은|한 기록은|한 적은|한 로그인은)? ?(?:0|없)"), "EN": re.compile(r"\ball (?:logons? |attempts? |of them )?failed|every (?:logon|attempt) failed|\bno (?:successful|success)|never succeeded|0 successes", re.I)}
@@ -231,6 +232,19 @@ def sibling_errors(c, rows):
         bad += [f"{w}: {when} ({what}) raised no alert and is not in the report; name it with its time" for when, what in x.get("extra", []) if when[-8:] not in said_all]
     return bad
 
+MALICIOUS = re.compile(r"C&C|C2|Malware|Trojan|Emerging Threat|Ransomware", re.I)
+def spread_errors(c, rows):
+    """`spread`: who else reached the attacker's address, and what an entered machine did next. A case shows one machine; the attack may hold several."""
+    own = {n: g["v"] for g in c.get("groups", []) for n in g["n"]}; need = [n for n, r in enumerate(rows, 1) if own.get(n) == "TP" and MALICIOUS.search(r.get("Alert Type", "")) and (r.get("Destination IP") or r.get("Source IP"))]
+    entered = [n for x in c.get("outcomes", []) if x.get("success") for n in x["n"]]; s = c.get("spread", []); done = {n for x in s for n in x["n"]}; bad = []
+    if need and not set(need) & done: bad.append(f"spread: alerts {span(need)} name an attacker's address; search the traffic for every other machine that reached it and record it")
+    if entered and not set(entered) & done: bad.append(f"spread: a logon succeeded after alerts {span(entered)}; read the entered machine's own log for what ran and where it went next, and record it")
+    for x in s:
+        w = f"spread {span(x['n'])}"
+        if "tenant_name:" not in x.get("query", ""): bad.append(w + ": the query must name the tenant (tenant_name:...)")
+        if not isinstance(x.get("hits"), int) or not x.get("found") or not x["hits"] and not x.get("control"): bad.append(w + ": needs hits (with `control` when 0) and found (text)")
+    return bad
+
 STORES = (("wineventlog", "Windows Events"), ("adr", "Traffic"), ("maltrace", "IDPS/Malware Sandbox Events"), ("syslog", "Syslog"))
 def searches(rows, size=8):
     """[(store, query)] that find the originals by what a replay keeps, one store at a time and short enough for the console's address line."""
@@ -261,8 +275,9 @@ def expand(c):
     foreign = [n for n, r in enumerate(rows, 1) if other_domains(r)]
     if foreign: notes.append({"KO": f"원본 기록에 다른 조직의 계정이나 저장소가 남아 있는 Alert: {span(foreign)}. 화면의 사용자 이름은 재생 과정에서 바뀐 것일 수 있습니다.", "EN": f"Alerts whose record still names an account or storage of another organization: {span(foreign)}. The user on screen may have been put in during replay."})
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
-    if c.get("outcomes"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"실패한 로그인 뒤의 성공 여부 (Alert {span(x['n'])})", "EN": f"Success after the failed logons (alerts {span(x['n'])})"}, x["found"]) for x in c["outcomes"])]}
-    if c.get("siblings"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"같은 창이나 스크립트가 실행한 다른 프로그램 (Alert {span(x['n'])})", "EN": f"Other programs the same window or script started (alerts {span(x['n'])})"}, x["found"]) for x in c["siblings"])]}
+    if c.get("outcomes"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"실패한 로그인 뒤의 성공 여부 (Alert {span(x['n'])})", "EN": f"Success after the failed logons ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["outcomes"])]}
+    if c.get("siblings"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"같은 창이나 스크립트가 실행한 다른 프로그램 (Alert {span(x['n'])})", "EN": f"Other programs the same window or script started ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["siblings"])]}
+    if c.get("spread"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"공격 주소에 접속한 다른 장비와 다음 행동 (Alert {span(x['n'])})", "EN": f"Other machines that reached the attacker, and what came next ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["spread"])]}
     return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), not_recorded(r) if original_utc(r, c.get("offset", 9)) == "not recorded" else original_utc(r, c.get("offset", 9))) if n not in c.get("original", {}) else (str(n), c["original"][n][1] or key_fields(r), c["original"][n][0]) for n, r in enumerate(rows, 1)]}
 
 TOKEN = re.compile(r"(?<![\w.:])(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|0x[0-9a-fA-F]{4,}|\d{1,3}(?:,\d{3})+|\d{4,}|[\w$-]+\.(?:exe|ps1|bat|zip|dll|vbs|js|docm?|msi|dmp|sys|key|jar|com|net|org|local))(?![\w])", re.I | re.A)
@@ -279,13 +294,13 @@ def verify(c, rows=None):
     extra = store_text(c)
     for k, (when, _) in c.get("original", {}).items():
         if not extra or when not in extra: bad.append(f"original[{k}]: {when} is in no event-store file; name the file in `store`")
-    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more + outcome_errors(c, rows) + chain_errors(c, rows) + sibling_errors(c, rows)
+    n, more = grounded(c, extra.lower() + "\n" + "\n".join(v for r in rows for v in r.values()).lower() + "\n" + "\n".join(original_utc(r, c.get("offset", 9)) for r in rows)); return n_ok + n, bad + more + outcome_errors(c, rows) + chain_errors(c, rows) + sibling_errors(c, rows) + spread_errors(c, rows)
 
 def grounded(c, pool):
     """Tokens in the reader's text that `pool` (all original values, lower case) does not hold."""
     import build_case
     bad = []; n_ok = 0; known = {"00:00", "24:00"} | {str(k).lower() for k in c.get("derived", {})}; seen = set()
-    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original", "outcomes", "chains", "siblings")}
+    text = {k: v for k, v in c.items() if k not in ("alerts", "ledger", "export", "capture_dir", "checks", "derived", "logo", "labels", "attack", "file", "compare", "period", "mask", "store", "original", "outcomes", "chains", "siblings", "spread")}
     for path, t in build_case._texts(text):
         for l in ("KO", "EN"):
             for tok in TOKEN.findall(t[l]) + CLOCK.findall(t[l]):
@@ -316,6 +331,10 @@ if __name__ == "__main__":
         if attempts(load(args[0])): print("NOTE alerts", span(attempts(load(args[0]))), "show or claim failed logons: search the store for a later success of the same source, account and target, and record it in `outcomes`.")
         for g, ns in parents(load(args[0])).items(): print(f"NOTE alerts {span(ns)} were started by one window or script; search what else it started: event_id:1 AND event_data.ParentProcessGuid:\"{g}\", and record it in `siblings`.")
         for name, q in searches(load(args[0])): print(f"SEARCH in {name}: {q}")
+        other = [n for n, r in enumerate(load(args[0]), 1) if not any(f"aella-{k}" in r.get("Original Index", "") for k, _ in STORES[:3])]
+        if other: print("SEARCH for alerts", span(other), "by the vendor's own event ID, file name, command or mail ID, in the store that \"Original Index\" names (audit = Linux Events, syslog = Syslog).")
+        bad = [n for n, r in enumerate(load(args[0]), 1) if MALICIOUS.search(r.get("Alert Type", ""))]
+        if bad: print("NOTE alerts", span(bad), "may name an attacker's address: search Traffic for every other machine that reached it, and record it in `spread`.")
         print("NOTE the export's Stellar Uuid is often the alert's own and not the record's. A search by UUID can find a record, but finding nothing proves nothing.")
         for name, f in (("a platform total; single events not in the export", counted), ("logon success inferred by the platform, no event 4624", inferred_logon)): print("NOTE", name + ":", span([n for n, r in enumerate(load(args[0]), 1) if f(r)]) or "none")
     elif cmd == "shared":

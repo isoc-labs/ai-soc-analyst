@@ -83,6 +83,19 @@ class BuildCase(unittest.TestCase):
     def test_rejects_diagram_outside_area(self): self.bad(lambda c: c["nodes"].__setitem__(0, c["nodes"][0][:2] + (30, 20, 11) + c["nodes"][0][5:]))
     def test_rejects_missing_capture(self): self.bad(lambda c: c["findings"][0].update(cap=("none.png", (0, 0, 0, 0), c["headline"])))
 
+class PlainText(unittest.TestCase):
+    def test_diagram_labels_in_two_languages_never_show_the_raw_value(self):
+        import flow, matplotlib.axes as A
+        c = copy.deepcopy(synthetic_case.C); a, b, _, ok = c["edges"][0]; c["edges"][0] = (a, b, {"KO": "저장소", "EN": "Store"}, ok); seen = []; text = A.Axes.text
+        with tempfile.TemporaryDirectory() as t, FONT(), mock.patch.object(A.Axes, "text", lambda s, x, y, v, *p, **k: (seen.append(v), text(s, x, y, v, *p, **k))[1]): flow.png(c, "KO", str(pathlib.Path(t) / "f.png"))
+        self.assertIn("저장소", seen); self.assertTrue(all(isinstance(v, str) and "{" not in v for v in seen))
+    def test_finding_with_table_and_capture_is_refused(self):
+        c = copy.deepcopy(synthetic_case.C); f = next(x for x in c["findings"] if "table" in x); f["cap"] = ("x.png", (0, 0, 0, 0), "x")
+        with tempfile.TemporaryDirectory() as t, FONT(), self.assertRaisesRegex(ValueError, "one table or one capture"): build_case.build(c, pathlib.Path(t) / "o")
+    def test_plain_strings_are_allowed_where_both_languages_are_equal(self):
+        c = copy.deepcopy(synthetic_case.C); c["nodes"][0] = (*c["nodes"][0][:5], "PC-1", "192.0.2.10", *c["nodes"][0][7:]); c["findings"][0]["title"] = "PC-1"; c["strip"][0] = (c["strip"][0][0], c["strip"][0][1], "7 / 7", *c["strip"][0][3:])
+        with tempfile.TemporaryDirectory() as t, FONT(): build_case.build(c, pathlib.Path(t) / "o")
+
 class CorporateTemplate(unittest.TestCase):
     """A made-up master stands in for the private corporate file, which is never stored here."""
     def make(self, folder, layout, width=13.333):
