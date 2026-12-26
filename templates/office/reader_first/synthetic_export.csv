@@ -1,0 +1,3 @@
+Time,Alert Score,Alert Type,Verdict,Host IP,Source IP,Destination IP,Destination Port,Command Line,Event ID,Event Data Utctime,Number Failed,Number Successful,Timestamp Utc,Original ID
+2030-01-03 02:25:10,80,Mass File Copy,True Positive,192.0.2.10,192.0.2.10,192.0.2.20,445,robocopy \\FS-01\plans d:\out.zip,1,2030-01-02 17:25:09.100,,,2030-01-03 02:25:09,SYNORIGINALDOC000002replay1
+2030-01-03 02:10:00,60,Off-hours Login,,192.0.2.10,192.0.2.10,192.0.2.20,3389,,4624,,0,1,2030-01-03 02:09:58,SYNORIGINALDOC000001replay1

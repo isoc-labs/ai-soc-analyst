@@ -44,3 +44,20 @@ PB-IOC-01: use ISOC DP MCP to observe permitted human web lookup results or appr
 
 ## Report-led collection worklist (§42)
 Use templates/REPORT_SOURCE_ACQUISITION_42.md and REPORT_SOURCE_MAP_42.json to select current report requirements and explicit gaps before executing existing gates. The static plan CLI has no browser or data access and grants no authority. Scope and identity are prerequisites even if decision-priority content is listed first. Source mappings are historical observations or candidates only. Where the actual period/case evidence cannot be admitted by current canonical renderer, retain the private findings and do not relabel as validated final output. At §42 current PoC-APAC registered but auth/session/control none; no new live records or repeated login; no AIO access. No deployment, scheduling or release authorization.
+
+## Reader-first generation contract (§164, design only)
+Status is unchanged: DRAFT. This section fixes the inputs and stop conditions for a repeatable run. It does not enable a scheduler.
+
+| Step | Input | Output | Stop and report when |
+|---|---|---|---|
+| 1 Scope | site, tenant ID, period or case ID, timezone, language, audience | run record | tenant shown in the console differs from the request, or is "All Tenants" |
+| 2 Case list | fixed start and end in epoch ms; page with the returned window | list with stable case IDs | list total and console total differ, or a page fails |
+| 3 Evidence | overview and original JSON of every selected alert | stored JSON and capture hashes | an alert cannot be read: continue, report reviewed / total |
+| 4 Content | one private bilingual content file | file with `checks` | a number has no source, or a translation is missing |
+| 5 Build | `build_case.py` or `build_period.py` into a new folder | 12 files | the builder raises an error: no partial set is delivered |
+| 6 Verify | stored JSON, built files | pass / fail list, page images | any mismatch, overflow or unreadable page |
+| 7 Review | reader and independent analyst | recorded answers and corrections | pending: label the report as not independently reviewed |
+
+Proposed cadence for later approval: daily 08:30 for the previous day; weekly Monday 09:00; monthly on the first working day; half-year and annual in the first week after the period. A repeated run with the same scope and list hash returns the existing set; a changed list produces a new dated folder.
+
+Allowed: reading cases, alerts and documents; writing to the private output folder. Never in a run: changing case status, assignee, tags or comments; blocking, isolating or resetting; sending outside; retrying a denied operation by another route.

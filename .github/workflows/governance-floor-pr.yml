@@ -1,0 +1,20 @@
+name: Governance Floor (pull request)
+
+# GitHub blocks pull_request_target on public repositories by default since 2 December 2026, so the
+# governance-floor job in engineering-system.yml ends as a startup failure and checks nothing.
+# This runs the same pinned check on pull_request: read-only token, no secrets, tools taken from the
+# base commit, and the candidate commit fetched as data and never executed.
+# Difference: a pull request can edit this file. Review any change to .github/workflows by hand.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  governance-floor-pr:
+    uses: datarelay-labs/engineering-system/.github/workflows/governance-floor.yml@ca2f8d5606774b8a642bbbd18afdca986a50d4b9
+    with:
+      base_sha: ${{ github.event.pull_request.base.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha }}

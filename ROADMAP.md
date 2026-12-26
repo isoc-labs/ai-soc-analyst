@@ -388,3 +388,83 @@ Latest §160 already committed and ACTIVE verified. Reconciled later selected-fi
 
 ## 162 — R3 exact private render recovery package
 Reconciled §161 with actual main. Existing local approved brand assets hash-match; local renderer/dependencies available, direct Git DNS failed, remote rendering unavailable. Earlier named Library files cannot be materialized and are not the current candidate. Prepared one restricted transfer archive of nine exact committed renderer/dependency files, 48 unchanged frozen Office outputs and required source/QA and separately dated operational receipts; 72 entries verified, original frozen 60 entries unchanged. Existing canonical Case ledger validation and three partial queue intakes plus monthly recheck passed. No new neutral or branded generation, no capture bytes in archive, no later ledger rewrite. Next approved private ZIP transfer to local render environment, exact 48 corporate outputs and visual/fact QA. PoC remains login_required/human control, no new source observations or repeated login. Lifecycle, long-period admission and independent evaluation unchanged. See evaluation/PRIVATE_RENDER_RECOVERY_162.md; private path and digests in ACTIVE Issue #1.
+
+## 164 — R3/R4 period reports, six applied cases and defect fixes
+One period builder added next to the case builder, covering the 60 period outputs of the 72-report catalog. Applied to five periods and six demonstration cases (42 alerts read to original JSON); see evaluation/READER_FIRST_APPLICATION_164.md. Fixed: Word footer named one fixed case, long alert lists ran off the slide, left-pointing arrows missed their boxes, trailing whitespace that failed CI. SKILL §164 adds original-record checks learned from the cases. Guide: docs/READER_FIRST_GUIDE_KO.md. Automation contract extended in docs/READ_ONLY_REPORT_WORKFLOW_DRAFT.md, still design only. Open: independent review, reader and model evaluation, official master and logo, more applied cases.
+
+## 165 — R2/R3/R5 full render audit, brand-ready builders and review preparation
+All 683 pages and slides of the 120 files audited by script and viewed; defects fixed and covered by tests (evaluation/READER_FIRST_QUALITY_165.md). Added `audit_reports.py`. The builders now accept the corporate master layout name used by the earlier renderer, drop its sample slides, keep the master unchanged and place a supplied logo in Word; tested with a made-up master only, because the official files are not on the development host. Formats (72 of 72 built) and files (120) are reported separately. Working score profile: rubric v0.1; author self-assessment stays below 85, so no acceptance is claimed. Blind review packet and an unseen-case draw are prepared. Skill discovery in a new process passes; a model run is NOT_RUN.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | applied to 6 cases, 42 alerts | wider case mix |
+| R2 Skill | yes | package, tests, discovery | run from an installed copy |
+| R3 reports | 72 formats, 120 files | script audit, all pages viewed | official brand |
+| R4 application | 6 of at least 10 cases | 291 values against originals | 4 or more cases, event store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 166 — R1/R2/R3/R4/R5 fifteen applied cases, export-checked builders and separate-agent runs
+Case reports now cover 15 cases (277 distinct alerts) and are checked against the console export while building; period reports are checked against the exported case list. Reports corrected: alert counts taken from case names were too low, and 15 cases with reset creation times are now marked. SKILL.md rewritten as one short entry point. A separate agent collected a week of cases live and a second one finished the report; its 15 findings are fixed. Another agent built a full case report from an export; its 14 findings are fixed and it agreed with the author on 18 of 24 verdicts, after which that report was corrected. The case run from the live console is not complete. The reader-first tests now run in CI; before this they did not. See evaluation/READER_FIRST_QUALITY_166.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | applied to 15 cases, 277 alerts | second analyst |
+| R2 Skill | yes | package, tests, a live weekly run and a case run from an export by separate agents | live case run, run from an installed copy |
+| R3 reports | 72 formats, 216 files | script audit, all pages viewed | official brand |
+| R4 application | 15 cases, 5 periods | 510 statements against originals | event store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 167 — R1/R2/R4/R5 event-store check, second reading of every verdict, CI floor on pull_request
+239 of 277 alerts were found in the event store and compared; 38 rest on the fields attached to the alert, and each report says which. A second blind reading agreed on 83.4%, and the 46 differences were settled from the originals; the rules behind the errors are now in SKILL.md and `case_export.py`. Reports corrected where a story, a count or a volume had no original behind it. The governance floor runs on `pull_request`. See evaluation/READER_FIRST_QUALITY_167.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | verdict rules rewritten | 277 alerts read twice | independent analyst |
+| R2 Skill | event-store step, shared-event tool | tests; four runs in new sessions | run from an installed copy |
+| R3 reports | 72 formats, 216 files | script audit | official brand |
+| R4 application | 15 cases, 5 periods | event store 239 of 277 | 38 alerts not in the store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 172 — R1/R2/R3/R4 missing originals searched by content, time and order checked in every report, continued cases tested
+247 of 277 alerts now match an original by field, 11 only a traffic record of the same connection, 19 were not found; none is matched by ID alone any more. All 113 statements about order, delay or machine were compared with the original times: two reports corrected. The originals changed one conclusion (a file written to a domain server), one number (three sensors added up) and one verdict. The continued-case rule holds against a control group; new cases that repeat the day before are now counted beside it. The audit finds long table cells that run into the next row. See evaluation/READER_FIRST_QUALITY_172.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | 277 alerts against originals | independent analyst |
+| R2 Skill | search by content, recount, time check | tests; new-session runs in the pull request | run from an installed copy |
+| R3 reports | 72 formats, 216 files | script audit, pages viewed | official brand |
+| R4 application | 15 cases, 5 periods | 247 by field, 11 by connection | 19 alerts not in the store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 174 — R2 arrival times marked, tenant in every store query, backlog range and repeats for both periods
+Found by the new-session runs of 71127be: the tool printed the arrival time of a network record as its original time, which puts a download after the program it started. The tool and the reports now mark such times. A store query starts with the tenant, because that page can open on all tenants. The 19 missing originals were searched once more on 25 December: none found. See the pull request for the runs. No acceptance is claimed.
+
+## 175 — R1/R2 search for the outcome before writing that nothing happened
+A new-session run of e20cfbb found what the author had missed: one case report said that all repeated logons failed, but the event store holds a success after them, with administrator rights, which no alert shows. The report is corrected and now urgent. The absence claims in the other reports that could change a conclusion were searched for in the store; none of them changed. SKILL.md now requires that search. IDS and file records use the time the sensor saw them, not the time they arrived. No acceptance is claimed.
+
+## 176 — R2/R3/R5 tool faults of the last runs, quality record
+The runs of 8841677 stopped when the console connection asked for a new sign-in. What they found is corrected: addresses left inside an alert are no longer called original, a correlated signature is printed with its own event, the audit sees a heading alone at a page end, and a backlog range is given only for a complete list. Two reports now say that the database was entered as root before the export failed. The final package has not yet had a complete run in a new session. See evaluation/READER_FIRST_QUALITY_176.md. No acceptance is claimed.
+
+| Roadmap | Implemented | Verified | Open |
+|---|---|---|---|
+| R1 method | yes | 277 alerts against originals; outcome searches | independent analyst |
+| R2 Skill | yes | tests; earlier versions in new sessions | complete new-session run of the final package, installed copy |
+| R3 reports | 72 formats, 216 files | script audit, pages viewed | official brand |
+| R4 application | 15 cases, 5 periods | 247 by field, 11 by connection | 19 alerts not in the store |
+| R5 quality | gates, packet, unseen-case draw | none independent | reviewers, readers, model comparison |
+
+## 177 — Final package runs complete, records updated
+The package of 96f8038 finished both runs in new sessions: one case (14 alerts, 12 files, audit 0 failed) and one week (263 of 263 cases, 12 files, audit 0 failed). The case run found a second wrong conclusion in the author's own reports and three verdicts that broke the counting rule; all are corrected. Only records change here, so the tested package stays the delivered one. Open: independent analyst and reader review against 85, held-out cases, model comparison, official brand master, installed-Skill run. No acceptance is claimed. Not merged, not released.
+
+## 180 — R1/R2/R3 outcome and sequence rules in code, corporate master applied
+Every alert that shows a failed logon now needs a recorded search for a later success, and every sequence a report tells is checked against the original times and a shared host; the build says so when either is missing. Applying this to all cases found one more success after failures that the author had missed, because a wildcard after a hyphen in a computer name returns nothing in the event store. The official master and logo were supplied and are used privately in all 72 formats; neither is stored here. The 30 alerts without a matching original were searched again (corrected in §181). Runs of this package and the model comparison are recorded separately. No acceptance is claimed.
+
+## 181 — R1/R2/R3 what else the same window started; faults the new-session runs found
+The runs of 49c0c62 completed a case (32 of 32 verdicts as the author, 12 files) and a half-year (263 of 263 cases, 12 files). They found a third wrong conclusion of the author: a second remote run, a command window on a domain controller, that no alert shows. The build now stops when a true positive began in a window or script and nobody searched what else it started; applied to all cases, it found two more unalerted commands in another case and changed one verdict. A search by UUID proves nothing (it differs in 173 of 247 matched alerts), so the 30 missing originals were searched by content over all years with a control each time: the store does not hold them. A corporate master no longer leaves its last editor or slide list in the file properties. The Skill tool did not know the freshly installed Skill in a running session; a run from an account installation is still open. No acceptance is claimed.
+
+## 182 — R1/R2/R3 how far an attack went; drawing and grouping faults fixed
+The runs of 068481f completed a month (263 of 263 cases, 12 files) and a case (23 of 24 verdicts as the author, 12 files). They showed that the author had stopped too early once more: in one case the control program ran on two machines, not one, and a third already talked to its server. The build now stops when a true positive names an attacker's address, or a logon succeeded after failures, and nobody searched who else reached that address and what the entered machine did next. Applied to all cases, the search also settled an open question elsewhere: an outside script reported as "outcome unknown" had been fetched and called twice, and stopped on an error. Two stores can use one document ID for different records, so the store name is now part of the key; a script line that is commented out no longer counts as an attempt; a finding with both a table and a capture is refused, because the slide dropped the table; a two-language diagram label no longer prints its raw value. No acceptance is claimed.
+The final candidate ceda40c then completed a case in a new session (6 of 6 verdicts as the author, 12 files, audit 0 failed) and showed one more open question the author had not asked: who was connected remotely while the PC was infected. Quality record: `evaluation/READER_FIRST_QUALITY_182.md`. Independent review, reader tests and a run from an account installation remain NOT_RUN. No acceptance is claimed.
+
+## 183 — R2/R3 layout faults, last development change before the owner's UAT
+The run of ceda40c in a new session listed ten faults; all are fixed at their cause. A diagram label now shrinks to the gap between its boxes, or the build stops. A bar segment too thin for its number shows none. Rows of `spread` carry their own title, and event 4688 shows program, parent, process and record number instead of the platform's sentence. The finished-set audit now also finds text that leaves its box, labels wider than their gap, text over the footer and nearly empty pages; it found eleven such pages in reports that had passed before, and none is left. SKILL.md adds who was connected to the machine at the time, the size limit of an export and saved console filters. Development is frozen here except for faults found in UAT. No acceptance is claimed.
