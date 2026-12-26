@@ -29,6 +29,26 @@ class Audit(unittest.TestCase):
     def test_text_box_over_a_table_is_found(self):
         from pptx import Presentation
         d = self.copy(); p = next(d.glob("*_C_EN.pptx")); x = Presentation(p); s, h = next((s, h) for s in x.slides for h in s.shapes if h.has_table); b = s.shapes.add_textbox(h.left, h.top, h.width, h.height); b.text_frame.word_wrap = True; b.text_frame.text = "covers the table " * 30; x.save(p); self.assertIn("no text under a table or another box", self.failed(d))
+    def test_note_in_the_footer_and_label_over_a_box_are_found(self):
+        from pptx import Presentation; from pptx.util import Inches as I, Pt
+        def change(f):
+            d = self.copy(); p = next(d.glob("*_B_EN.pptx")); x = Presentation(p); f(x); x.save(p); return " ".join(audit_reports.overlaps(p))
+        def note(x): b = x.slides[-1].shapes.add_textbox(I(.6), I(6.62), I(4), I(.3)); b.text_frame.word_wrap = True; b.text_frame.text = "a note that needs three lines " * 5
+        def wide(x): b = next(s for q in x.slides for s in q.shapes if s.shape_type == 1 and s.text_frame.word_wrap is False); b.width = I(9); b.left = I(.7)
+        def long(x): b = next(s for q in x.slides for s in q.shapes if s.shape_type == 1 and s.text_frame.word_wrap is False); b.text_frame.paragraphs[0].runs[0].text = "a much longer label than before"
+        self.assertEqual(change(lambda x: None), ""); self.assertIn("runs into the footer", change(note)); self.assertIn("covers a box", change(wide)); self.assertIn("wider than its frame", change(long))
+    @unittest.skipUnless(shutil.which("pdftotext") and shutil.which("pdftoppm"), "poppler not installed")
+    def test_mostly_empty_page_is_found(self):
+        from matplotlib.backends.backend_pdf import PdfPages
+        d = pathlib.Path(self.t.name) / "docx"; d.mkdir(exist_ok=True); f = d / "y.pdf"
+        def see(tops):
+            with plt.rc_context({"pdf.fonttype": 42}), PdfPages(f) as out:
+                for low in tops:
+                    g = plt.figure(figsize=(8, 11)); n = 9
+                    for i in range(n): g.text(.1, .95 - (.95 - low) * i / (n - 1), "alpha beta gamma delta", fontsize=9)
+                    out.savefig(g); plt.close(g)
+            return " ".join(audit_reports.layout(f)[1])
+        self.assertEqual(see([.1, .1, .5]), ""); self.assertIn("p2: mostly empty", see([.1, .8, .1])); self.assertIn("p3: mostly empty", see([.1, .1, .88]))
     def test_missing_file(self): d = self.copy(); next(d.glob("*_A_KO.pptx")).unlink(); self.assertIn("12 files, one report", self.failed(d))
     def test_different_fact_in_one_language(self): self.assertIn("same addresses, times and file names in KO and EN", self.edit(lambda x: x.add_paragraph("Seen at 10.9.8.7")))
     def test_placeholder_and_internal_code(self): self.assertLessEqual({"no broken or placeholder text", "no internal codes for readers A and B"}, self.edit(lambda x: x.add_paragraph("TODO see \u00a7164")))

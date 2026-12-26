@@ -89,7 +89,7 @@ def chart_native(s, sl, ch, x, y, w, h):
     for (name, k, v), sr in zip(ch["series"], p.series):
         sr.format.fill.solid(); sr.format.fill.fore_color.rgb = R.from_string(SEV[k][1:])
         if not flat: sr.format.line.color.rgb = R(255, 255, 255)
-        dl = sr.data_labels; dl.show_value = True; dl.number_format = "#,##0;;"; dl.number_format_is_linked = False; dl.font.size = Pt(12 if flat else 11); dl.font.bold = True
+        dl = sr.data_labels; dl.show_value = True; low = 1 if flat else max(1, -(-max(tot) * 6 // 100)); dl.number_format = f'[>={low}]#,##0;""'  # a thin segment has no room for its number; dl.number_format_is_linked = False; dl.font.size = Pt(12 if flat else 11); dl.font.bold = True
         dl.font.color.rgb = R.from_string("222B36" if flat or k == "L" else "FFFFFF")
         if flat: dl.position = XL_LABEL_POSITION.OUTSIDE_END
     return c
@@ -101,8 +101,7 @@ def un_rows(s): return [tuple(s.lab(k) for k in ("metric", "why_not", "needed"))
 def word(C, aud, lang, out):
     s = render_word.Doc(C, lang); s.head_()
     def section(x, new=False):
-        top = new or len(x.get("table", ())) > 9  # keep a long table with its heading
-        s.d.add_heading(x["title"][lang], 1).paragraph_format.page_break_before = top
+        s.d.add_heading(x["title"][lang], 1).paragraph_format.page_break_before = new  # a long table starts here and repeats its header; pushing it to a new page left half a page empty
         s.p(x["text"], keep="chart" in x or "table" in x)
         if "chart" in x:
             with tempfile.TemporaryDirectory() as t: f = os.path.join(t, "c.png"); chart_png(x["chart"], lang, f); s.figure(f, x["chart"]["note"], width=15.5)
@@ -117,8 +116,8 @@ def word(C, aud, lang, out):
         s.p(C["summary"]); s.table([3.9, 13.1], C["qa"], head=False, boldcol=0, size=10)
         s.d.add_heading(C["act_heading"][lang], 1); s.p(C["labels"]["actnote"], keep=True); s.table([.8, 2.0, 2.5, 4.9, 3.5, 3.5], act_rows(s), size=9, boldcol=1); s.lead(s.lab("next"), C["next_update"])
         for i, x in enumerate(x for x in C["sections"] if aud in x["aud"] and x.get("only", "docx") == "docx"): section(x, i == 0)  # page 1 stays a one-page brief
-        s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s), size=9.5, boldcol=0)
-        s.h("scope"); s.table([5.5, 11.5], scope_rows(s), head=False, boldcol=0, size=9.5)
+        s.h("unmeasured"); s.table([4.2, 6.4, 6.4], un_rows(s), size=9, boldcol=0)
+        s.h("scope"); s.table([4.2, 12.8], scope_rows(s), head=False, boldcol=0, size=9)
     if aud == "A": s.lead(s.lab("next"), C["next_update"])
     s.d.save(out)
 

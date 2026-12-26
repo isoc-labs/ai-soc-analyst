@@ -25,6 +25,13 @@ def fit(ax,x,y,s,width,size,**kw):
         w=s.split(" "); k=min(range(1,len(w)),key=lambda i:abs(len(" ".join(w[:i]))-len(" ".join(w[i:])))); t.set_text(" ".join(w[:k])+"\n"+" ".join(w[k:]))
     while wide() and t.get_fontsize()>6.5: t.set_fontsize(t.get_fontsize()-.4)
     if wide(): raise ValueError("Diagram text does not fit its box: "+s)
+def label(ax,p,q,s):
+    """The alert numbers on an arrow stay inside the space between its boxes: a smaller size first, then stop."""
+    room=abs(q[0]-p[0])+.6 if abs(q[0]-p[0])>=abs(q[1]-p[1]) else 34
+    t=ax.text((p[0]+q[0])/2,(p[1]+q[1])/2,s,fontsize=9.5,weight="bold",ha="center",va="center",color="#1B2A41",bbox=dict(boxstyle="round,pad=0.28",fc="white",ec="#C3CAD4",lw=.8))
+    wide=lambda: t.get_window_extent().transformed(ax.transData.inverted()).width+t.get_fontsize()*.09>room
+    while wide() and t.get_fontsize()>7: t.set_fontsize(t.get_fontsize()-.5)
+    if wide(): raise ValueError(f"Arrow label does not fit between its boxes: {s!r}. Shorten it, or move the boxes apart")
 def png(C,lang,path):
     use_font(lang)
     fig,ax=plt.subplots(figsize=(7.6,3.5),dpi=220); ax.set_xlim(0,100); ax.set_ylim(43,0); ax.axis("off"); fig.subplots_adjust(0,0,1,1)
@@ -32,7 +39,7 @@ def png(C,lang,path):
     for a,b,lab,ok in C["edges"]:
         p,q=anchors(pos[a],pos[b])
         ax.annotate("",xy=q,xytext=p,arrowprops=dict(arrowstyle="-|>",lw=1.7,color="#1B2A41" if ok else "#7A8594",ls="-" if ok else (0,(4,3)),shrinkA=0,shrinkB=0,mutation_scale=13))
-        ax.text((p[0]+q[0])/2,(p[1]+q[1])/2,lab if isinstance(lab,str) else lab[lang],fontsize=9.5,weight="bold",ha="center",va="center",color="#1B2A41",bbox=dict(boxstyle="round,pad=0.28",fc="white",ec="#C3CAD4",lw=.8))
+        label(ax,p,q,lab if isinstance(lab,str) else lab[lang])
     for k,x,y,w,h,t,s,c in C["nodes"]:
         f,e=COL[c]
         ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle="round,pad=0,rounding_size=0.8",fc=f,ec=e,lw=1.3))

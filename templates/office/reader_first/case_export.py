@@ -60,6 +60,9 @@ def key_fields(r, width=120):
     o.append(src + (f" > {dst}" + (":" + g("Destination Port") if g("Destination Port") not in ("", "0") else "") if dst and dst != src else ""))
     if g("Office365 Data Obj An"): r = {**r, "Office365 Operation": ""}; o.append(" \u00b7 ".join(x for x in (g("Office365 Data Obj An"), g("Office365 Severity"), g("Office365 Data Obj Dprm"), "object " + g("Office365 Objectid")[-12:]) if x))
     body = next((g(k) for k in ("Command Line", "Command", "Eset Command Line", "Script", "IDS Signature", "Metadata Request Filter", "Malicious Activity", "Eset Object Uri", "Eset Trigger Event", "Office365 Operation", "URL", "Dns Query", "Dns Domain", "File Name", "Event Data Sourceimage", "Process Name") if g(k)), "") or ("" if g("Event ID") in ("4624", "4625", "4768", "4769", "4771") or g("Activitydisplayname") or g("Azure Ad Status Errorcode") else "platform text: " + g("Description") if g("Description") else "")
+    if g("Event ID") == "4688" and g("Event Data Newprocessname"):  # the platform sentence is cut before the program name
+        o += ["started " + cut(g("Event Data Newprocessname").split("\\")[-1] if len(g("Event Data Newprocessname")) > 60 else g("Event Data Newprocessname")), "by " + g("Event Data Parentprocessname").split("\\")[-1] if g("Event Data Parentprocessname") else "", "process " + g("Event Data Newprocessid") if g("Event Data Newprocessid") else "", "record " + g("Record Number") if g("Record Number") else ""]
+        body = "" if body.startswith("platform text: ") else body
     was = [x.strip() for x in g("Correlation Info Original Event Ids Signature").split(",")][0]
     if was and body.startswith(was[:40]): s, d = (g(f"Correlation Info Original Event {k}").split(", ")[-1] for k in ("Srcip", "Dstip")); body = f"correlated with an earlier event {s} > {d}: " + body + (f" ({g('Correlation Info Original Event Ids Action')})" if g("Correlation Info Original Event Ids Action") else ""); r = {**r, "Ids Action": ""}  # signature and action belong to that event, not to this connection
     if g("Event Data Original File Name"): o.append("original name " + g("Event Data Original File Name") + (f" ({g('Event Data Company')})" if g("Event Data Company") else ""))
@@ -243,6 +246,8 @@ def spread_errors(c, rows):
         w = f"spread {span(x['n'])}"
         if "tenant_name:" not in x.get("query", ""): bad.append(w + ": the query must name the tenant (tenant_name:...)")
         if not isinstance(x.get("hits"), int) or not x.get("found") or not x["hits"] and not x.get("control"): bad.append(w + ": needs hits (with `control` when 0) and found (text)")
+    names = [str(x.get("what", "")) for x in s]
+    if len(set(names)) < len(names): bad.append("spread: with several searches each needs its own `what`, the row title that says what was asked")
     return bad
 
 STORES = (("wineventlog", "Windows Events"), ("adr", "Traffic"), ("maltrace", "IDPS/Malware Sandbox Events"), ("syslog", "Syslog"))
@@ -277,7 +282,7 @@ def expand(c):
     if logon: notes.append({"KO": f"로그인 성공은 플랫폼의 추정이며 성공 기록이 없습니다: Alert {span(logon)}.", "EN": f"The successful logon is the platform's inference; no success record is present: alerts {span(logon)}."})
     if c.get("outcomes"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"실패한 로그인 뒤의 성공 여부 (Alert {span(x['n'])})", "EN": f"Success after the failed logons ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["outcomes"])]}
     if c.get("siblings"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"같은 창이나 스크립트가 실행한 다른 프로그램 (Alert {span(x['n'])})", "EN": f"Other programs the same window or script started ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["siblings"])]}
-    if c.get("spread"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"공격 주소에 접속한 다른 장비와 다음 행동 (Alert {span(x['n'])})", "EN": f"Other machines that reached the attacker, and what came next ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["spread"])]}
+    if c.get("spread"): c = {**c, "searched": [*c.get("searched", []), *(({"KO": f"{x.get('what', {}).get('KO', '공격 주소에 접속한 다른 장비와 다음 행동')} (Alert {span(x['n'])})", "EN": f"{x.get('what', {}).get('EN', 'Other machines that reached the attacker, and what came next')} ({'alert' if len(x['n']) == 1 else 'alerts'} {span(x['n'])})"}, x["found"]) for x in c["spread"])]}
     return {**c, "record_notes": notes, "alerts": alerts, "ledger": [(str(n), key_fields(r), not_recorded(r) if original_utc(r, c.get("offset", 9)) == "not recorded" else original_utc(r, c.get("offset", 9))) if n not in c.get("original", {}) else (str(n), c["original"][n][1] or key_fields(r), c["original"][n][0]) for n, r in enumerate(rows, 1)]}
 
 TOKEN = re.compile(r"(?<![\w.:])(?:\d{1,2}:\d{2}:\d{2}|\d{1,3}(?:\.\d{1,3}){3}|CVE-\d{4}-\d+|0x[0-9a-fA-F]{4,}|\d{1,3}(?:,\d{3})+|\d{4,}|[\w$-]+\.(?:exe|ps1|bat|zip|dll|vbs|js|docm?|msi|dmp|sys|key|jar|com|net|org|local))(?![\w])", re.I | re.A)

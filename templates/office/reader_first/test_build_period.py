@@ -2,7 +2,7 @@ import copy, datetime as D, pathlib, tempfile, unittest
 from unittest import mock
 from docx import Document
 from pptx import Presentation
-import audit_reports, build_period, flow, synthetic_period
+import audit_reports, build_period, flow, render_deck, synthetic_period
 from test_build_case import text
 FONT = lambda: mock.patch.object(flow, "KOREAN", flow.KOREAN + ("DejaVu Sans",))  # structure test only
 
@@ -39,6 +39,10 @@ class BuildPeriod(unittest.TestCase):
                 for h in sl.shapes:
                     if h.has_table: self.assertLessEqual(h.top + sum(r.height for r in h.table.rows), 7.0 * 914400); got += [r.cells[0].text for r in h.table.rows if r.cells[0].text.startswith("R")]
         self.assertEqual(got, [f"R{i}" for i in range(20)])
+    def test_thin_chart_segment_shows_no_cut_number(self):
+        c = {**copy.deepcopy(synthetic_period.C), "logo": None}
+        s = render_deck.Deck(c, "EN"); f = build_period.chart_native(s, s.p.slides.add_slide(s.p.slide_layouts[6]), {"kind": "stack", "cats": ["A", "B"], "series": [("x", "C", [98, 40]), ("y", "L", [2, 60])], "note": "n"}, 1, 1, 6, 4)
+        self.assertEqual({q.data_labels.number_format for q in f.plots[0].series}, {'[>=6]#,##0;""'})
     def test_word_footer(self): self.assertIn("Weekly", Document(self.o / "SYNW01_B_EN.docx").sections[0].footer.paragraphs[0].text)
     def test_stops_on_number_mismatch(self): self.bad(lambda c: c["checks"].append(("total", 7, 8)))
     def test_stops_without_number_checks(self): self.bad(lambda c: c["checks"].clear())

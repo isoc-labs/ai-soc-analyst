@@ -84,6 +84,13 @@ class BuildCase(unittest.TestCase):
     def test_rejects_missing_capture(self): self.bad(lambda c: c["findings"][0].update(cap=("none.png", (0, 0, 0, 0), c["headline"])))
 
 class PlainText(unittest.TestCase):
+    def test_long_arrow_label_shrinks_and_an_impossible_one_stops(self):
+        import render_deck as D
+        def deck(label):
+            c = copy.deepcopy(synthetic_case.C); a, b, _, ok = c["edges"][0]; c["edges"][0] = (a, b, label, ok); c["nodes"] = [(*n[:1], 33, *n[2:]) if n[0] == b else n for n in c["nodes"]]
+            with tempfile.TemporaryDirectory() as t, FONT(): build_case.build(c, pathlib.Path(t) / "o"); f = next((pathlib.Path(t) / "o").glob("*_B_EN.pptx")); return [(s.text_frame.text, s.width / 914400, s.text_frame.paragraphs[0].runs[0].font.size.pt) for x in Presentation(f).slides for s in x.shapes if s.shape_type == 1 and s.text_frame.word_wrap is False][0]
+        text, width, size = deck("1·2·4"); self.assertGreaterEqual(width + .001, D.label_width(text, size))
+        with self.assertRaisesRegex(ValueError, "Arrow label"): deck("a label that is far too long for any arrow")
     def test_diagram_labels_in_two_languages_never_show_the_raw_value(self):
         import flow, matplotlib.axes as A
         c = copy.deepcopy(synthetic_case.C); a, b, _, ok = c["edges"][0]; c["edges"][0] = (a, b, {"KO": "저장소", "EN": "Store"}, ok); seen = []; text = A.Axes.text

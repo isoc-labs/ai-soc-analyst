@@ -79,7 +79,7 @@ class Doc:
                 elif j==boldcol: r.bold=True; r.font.color.rgb=NAVY
                 if colors and i and colors(i,j): r.font.color.rgb=colors(i,j); r.bold=True
                 if fill0 and j==0 and not (head and i==0): s.shade(c,fill0)
-                if i<(len(rows)-1 if len(rows)<=9 else 2): q.paragraph_format.keep_with_next=True
+                if i<(len(rows)-1 if len(rows)<=6 else 2): q.paragraph_format.keep_with_next=True
         return tb
     def after_table(s,q,pt=8):
         """Space under a table comes from the next paragraph; an empty spacer breaks heading-with-text pagination in LibreOffice."""
@@ -159,6 +159,6 @@ def build(C,aud,lang,out):
             if C["cap_context"]: s.h("context")
             for f,cr,cp in C["cap_context"]: s.figure(os.path.join(C["capture_dir"],f),cp,crop=cr,width=15)
         if aud=="C" and "searched" in C: s.h("searched"); s.table([6.5,10.5],[(s.lab("src"),s.lab("found"))]+C["searched"],size=9.5,boldcol=0)
-        s.h("scope"); s.table([9,8],[(s.lab("cov"),"")]+C["coverage"])
+        s.h("scope"); s.table([9,8],[(s.lab("cov"),"")]+C["coverage"],size=9)
         if aud=="B": s.p({k:C["conflicts"][0][1][k]+" "+C["conflicts"][0][2][k] for k in ("KO","EN")})
     s.d.save(out)

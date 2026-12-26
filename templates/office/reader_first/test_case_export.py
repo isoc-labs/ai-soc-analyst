@@ -88,6 +88,12 @@ class Export(unittest.TestCase):
         rows = [{"Alert Type": "External Other Malware", "Destination IP": "192.0.2.9"}, {"Alert Type": "Login Failure"}]; c = {"groups": [dict(n=[1], v="TP"), dict(n=[2], v="TP")]}; ok = dict(n=[1, 2], query="tenant_name:demo AND dstip:192.0.2.9", hits=3, found=S.L("한 대", "One")); won = {"outcomes": [dict(n=[2], success=True)]}
         self.assertIn("every other machine", X.spread_errors(c, rows)[0]); self.assertIn("entered machine", X.spread_errors({**won, "groups": []}, rows)[0]); self.assertEqual(X.spread_errors({**c, **won, "spread": [ok]}, rows), []); self.assertIn("control", X.spread_errors({**c, "spread": [{**ok, "hits": 0}]}, rows)[0])
         self.assertEqual(X.spread_errors({"groups": [dict(n=[1], v="FP")]}, rows), [])
+    def test_several_spread_searches_need_their_own_row_title(self):
+        a = dict(n=[1], query="tenant_name:demo AND dstip:192.0.2.9", hits=3, found=S.L("한 대", "One")); b = {**a, "what": S.L("서버에서의 다음 행동", "What came next on the server")}
+        self.assertIn("own `what`", X.spread_errors({"spread": [a, dict(a)]}, [])[0]); self.assertEqual(X.spread_errors({"spread": [a, b]}, []), [])
+    def test_process_start_4688_names_program_and_parent(self):
+        r = {"Event ID": "4688", "Event Data Newprocessname": r"C:\\Temp\\tool.exe", "Event Data Parentprocessname": r"C:\\Program Files\\WinRAR\\WinRAR.exe", "Event Data Newprocessid": "0xcfc", "Record Number": "7", "Description": "A potentially malicious windows process was created"}
+        s = X.key_fields(r); self.assertIn("tool.exe", s); self.assertIn("by WinRAR.exe", s); self.assertIn("0xcfc", s); self.assertNotIn("platform text", s)
     def test_one_document_id_in_two_stores_is_two_records(self):
         a = {"Original ID": "ABCDEFGHIJKLMNOPQRST1", "Original Index": "aella-adr-x"}; self.assertEqual(X.same_event([a, {**a, "Original Index": "aella-maltrace-x"}]), []); self.assertEqual(len(X.same_event([a, dict(a)])), 1)
     def test_script_that_guesses_passwords_counts_as_failed_logons(self): self.assertEqual(X.attempts([{"Script": "# bruteforce cmd /c \"@FOR %p in (passwords.txt) DO @net use"}, {"Script": "# bruteforce # cmd /c \"@FOR %p in (passwords.txt) DO @net use"}, {"Script": "Get-Date"}]), [1])

@@ -33,7 +33,7 @@ def overlaps(path):
     bad = []; inch = lambda v: v / 914400
     size = lambda p: max([r.font.size.pt for r in p.runs if r.font.size] or [12]); with_font = b'typeface="Roboto"' in zipfile.ZipFile(path).read("ppt/slides/slide2.xml") if "ppt/slides/slide2.xml" in zipfile.ZipFile(path).namelist() else False; D.WIDTH = 1.06 if with_font else 1.0
     for n, s in enumerate(Presentation(path).slides, 1):
-        box = []
+        box = []; shape = []
         for sh in s.shapes:
             x, y, w = inch(sh.left), inch(sh.top), inch(sh.width)
             if getattr(sh, "has_table", False) and sh.has_table:
@@ -43,7 +43,14 @@ def overlaps(path):
                 if y + h > 7.0: bad.append(f"p{n}: table runs into the footer")
             elif sh.shape_type == 17 and sh.has_text_frame and sh.text_frame.text.strip() and y < 6.95:
                 box.append((sh.text_frame.text[:24], x, y, x + w, y + D.height([(p.text, size(p)) for p in sh.text_frame.paragraphs], w - 2 * inch(sh.text_frame.margin_left), 4) - 4 / 72))
+            elif sh.shape_type == 1 and sh.has_text_frame and sh.text_frame.text.strip():
+                f = sh.text_frame; h = inch(sh.height); room = w - inch(f.margin_left) - inch(f.margin_right)
+                if f.word_wrap is False and D.em(f.text) * size(f.paragraphs[0]) / 72 > room + .02: bad.append(f"p{n}: label wider than its frame: {f.text[:20]}")
+                if f.word_wrap and sum(D.lines(q.text, size(q), room) * size(q) * 1.2 / 72 for q in f.paragraphs) > h + .02: bad.append(f"p{n}: text does not fit its box: {f.text[:20]}")
+                shape.append((f.word_wrap is False, f.text[:24], x, y, x + w, y + h))
             elif sh.shape_type == 13: box.append(("picture", x, y, x + w, y + inch(sh.height)))
+        bad += [f"p{n}: text runs into the footer: {b[0]}" for b in box if b[0] not in ("table", "picture") and b[4] > 7.05]
+        bad += [f"p{n}: arrow label covers a box: {a[1]}" for a in shape if a[0] for b in shape if not b[0] and min(a[4], b[4]) - max(a[2], b[2]) > .05 and min(a[5], b[5]) - max(a[3], b[3]) > .05]
         for i, a in enumerate(box):
             for b in box[i + 1:]:
                 if min(a[3], b[3]) - max(a[1], b[1]) > (.02 if "picture" in (a[0], b[0]) else .1) and min(a[4], b[4]) - max(a[2], b[2]) > .12: bad.append(f"p{n}: '{a[0]}' overlaps '{b[0]}'")
@@ -59,13 +66,23 @@ def pages(pdf):
         w, h = map(float, re.search(r'width="([\d.]+)" height="([\d.]+)"', pg).groups())
         yield w, h, [tuple(map(float, m[:4])) + (m[4],) for m in re.findall(r'xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">([^<]*)<', pg)]
 
+def has_picture(pdf, n, used, h):
+    """A page that ends with a picture is not empty although its text ends early."""
+    raw = subprocess.run(["pdftoppm", "-r", "20", "-f", str(n), "-l", str(n), "-gray", str(pdf)], capture_output=True).stdout
+    if not raw.startswith(b"P5"): return False
+    head, _, rest = raw.partition(b"255\n"); w = int(head.split()[1]); rows = [rest[i:i + w] for i in range(0, len(rest), w)]; low = [i for i, r in enumerate(rows[:int(len(rows) * .92)]) if min(r, default=255) < 200]
+    return bool(low) and low[-1] / len(rows) > used + .08
+
 WORD = re.compile(r"[A-Za-z]{2,}")
 def layout(pdf, source="", heads=(), cover=False):
     """Text outside the page, text over text, nearly empty pages, headings left alone at a page end, and Latin words cut in two by a narrow column."""
     bad = []; n = 0; known = {x.lower() for x in WORD.findall(source)}; paths = " ".join(t.lower() for t in source.split() if len(t) > 24); word_file = pathlib.Path(pdf).parent.name == "docx"
-    for n, (w, h, ws) in enumerate(pages(pdf), 1):
+    all_pages = list(pages(pdf))
+    for n, (w, h, ws) in enumerate(all_pages, 1):
         body = [x for x in ws if x[3] < h * .92]
         if len(body) < (30 if word_file else 12) and not (cover and n == 1): bad.append(f"p{n}: nearly empty ({len(body)} words)")
+        used = max((x[3] for x in body), default=0) / h
+        if word_file and 1 < n and used < (.15 if n == len(all_pages) else .35) and not has_picture(pdf, n, used, h): bad.append(f"p{n}: mostly empty page (text ends at {used:.0%})")
         end = max((x[3] for x in ws), default=0); above = [x for x in ws if end <= h * .92 or x[3] <= end - 4]  # everything over the footer line, however low it stands
         if above and heads:
             low = max(x[3] for x in above); last = "".join(html.unescape(x[4]) for x in sorted((x for x in above if x[3] > low - 4), key=lambda x: x[0]))

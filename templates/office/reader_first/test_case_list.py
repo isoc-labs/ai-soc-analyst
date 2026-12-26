@@ -26,6 +26,8 @@ class CaseList(unittest.TestCase):
     def test_reports_replay_and_a_detection_that_stops(self):
         write(self.a, [row(2000 + i, i) for i in range(1, 11)] + [row(2100, 28, what="Malware")]); w = " ".join(case_list.summary(case_list.load(self.a), d(1), D.datetime(2030, 2, 1), D.datetime(2029, 12, 1))["warnings"])
         self.assertIn("stopped inside the period: Phishing / pc1 last on 2030-01-10", w); self.assertIn("11 of 11 cases were created between 11:00 and 11:09", w)
+    def test_older_missing_numbers_are_named(self):
+        write(self.a, [row(2001, 1), row(2004, 2), row(2005, 9), row(2006, 10)]); w = " ".join(case_list.summary(case_list.load(self.a), d(8), d(15), d(5))["warnings"]); self.assertIn("missing before the compared periods: 2002, 2003 (2)", w)
     def test_month_and_age_tables(self):
         c = lambda i, d, s: dict(id=i, created=d, severity=s); L = [c(1, D.datetime(2030, 1, 2), "Critical"), c(2, D.datetime(2030, 1, 30), "Low"), c(3, D.datetime(2030, 2, 10), "Low"), c(4, D.datetime(2029, 10, 1), "High")]
         self.assertEqual(case_list.by_month(L)["2030-01"]["new"], 2); self.assertEqual(case_list.by_month(L)["2030-01"]["Critical"], 1); self.assertEqual(list(case_list.by_age(L, D.datetime(2030, 2, 14)).values()), [1, 1, 1, 1])

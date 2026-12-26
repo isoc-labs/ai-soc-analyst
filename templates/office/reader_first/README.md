@@ -25,7 +25,7 @@ The build stops before writing any file when:
 
 Platform verdict may be `NONE`; the analyst verdict must be TP, BP, FP or INC. Captures keep their original bytes; `cap` crop values only change what is displayed. Deck charts are native and editable. Long tables continue on the next slide.
 
-A supplied master must be 13.333 x 7.5 inches with a layout named "Title Only", "SC Title Only", "SC Blank" or "Blank"; its sample slides are dropped and the master itself is not changed. Passwords, hashes used as passwords and card-length numbers are masked when original commands are quoted. `audit_reports.py` checks a finished set and its rendered pages; it does not judge whether the findings are true.
+A supplied master must be 13.333 x 7.5 inches with a layout named "Title Only", "SC Title Only", "SC Blank" or "Blank"; its sample slides are dropped and the master itself is not changed. Passwords, hashes used as passwords and card-length numbers are masked when original commands are quoted. `audit_reports.py` checks a finished set and its rendered pages, including text that runs out of a box, a diagram label wider than its gap, text over the footer and nearly empty pages; it does not judge whether the findings are true. Render one set at a time: two LibreOffice conversions at once can lose files.
 
 With a Stellar Cyber master (layouts "SC Title Only" and "4_Title Dark") the deck opens with its dark title slide and takes its colours, title position, logo and page number; Word takes the logo and the same colours. The master and logo stay private and are never stored here; tests use a made-up master.
 

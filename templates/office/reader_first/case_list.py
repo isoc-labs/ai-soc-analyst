@@ -63,6 +63,8 @@ def warnings(cases, a, b, p):
     if min(c["created"] for c in cases) >= p: note += " No case in them is older than the compared period, so the backlog and its age are too low unless the tenant has no older open case."
     out.append(note)
     seq = sorted({c["id"] for c in cur + prev} - set(reset)); miss = sorted(set(range(seq[0], seq[-1] + 1)) - set(ids)) if seq and seq[-1] - seq[0] < 5 * len(seq) + 5 else []
+    old = sorted(set(ids) - set(reset) - set(seq)); gaps = sorted(set(range(old[0], (seq[0] if seq else old[-1] + 1))) - set(ids)) if old and (seq[0] if seq else old[-1]) - old[0] < 2 * len(old) + 5 else []
+    if gaps: out.append(f"numbers missing before the compared periods: {', '.join(map(str, gaps[:20]))}{' ...' if len(gaps) > 20 else ''} ({len(gaps)}). They can be part of the backlog; look for them before giving its size.")
     if miss: out.append(f"numbers missing from the sequence: {', '.join(map(str, miss[:20]))}{' ...' if len(miss) > 20 else ''} ({len(miss)}). They may be closed, merged or in another tenant; look at the closed queue, and say that they were not in the list.")
     was = lambda t: [c for c in cases if c["created"] < t and not (c["closed"] and c["closed"] < t)]; up = lambda t: len(was(t)) + sum(c["id"] in reset and c["created"] >= t for c in cases)
     if reset: out.append(f"creation time probably reset for {len(reset)} cases (numbers far below their neighbours): {min(reset)}-{max(reset)}. They may not be new; they count from the new creation time, so they are missing from the backlog of earlier periods." + (f" If they were open all along, the backlog is up to {up(a)} at the start and {up(b)} at the end: give both numbers, but only when these files hold every open case." if up(b) > len(was(b)) else ""))

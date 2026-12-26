@@ -13,6 +13,7 @@ NAVY,BLUE,INK,MUTE,RED,AMB,LINE=[R.from_string(x) for x in ("1B2A41","1F5FBF","2
 WIDTH=1.0  # letter width against Calibri; Roboto, the font of the Stellar Cyber master, runs wider
 def verdict_color(v): return {"TP":RED,"INC":AMB}.get(v,MUTE)
 def em(t): return WIDTH*sum(1.0 if ord(c)>0x1100 else .27 if c in " .,:;'|il" else .6 if c.isupper() else .56 if c.isdigit() else .49 for c in t)
+def label_width(t,size): return em(t)*1.06*size/72+.1  # bold text and the space inside the frame
 def lines(t,size,width):
     """Lines the text needs in a box `width` inches wide (estimate; the audit uses the same one)."""
     n=lambda e: max(1,-(-e*size/72//max(width,.1)))
@@ -112,9 +113,12 @@ class Deck:
             c.line.width=Pt(2); c.line.color.rgb=s.navy if ok else R.from_string("7A8594"); ln=c.line._get_or_add_ln()
             if not ok: d=X("a:prstDash"); d.set("val","dash"); ln.append(d)
             e=X("a:tailEnd"); e.set("type","triangle"); ln.append(e)
-            mx,my=x0+(p[0]+q[0])/2*u,y0+(p[1]+q[1])/2*u; bw=.62 if len(lab)>1 else .34
+            mx,my=x0+(p[0]+q[0])/2*u,y0+(p[1]+q[1])/2*u; lab=s.t(lab); room=abs(q[0]-p[0])*u+.04 if abs(q[0]-p[0])>=abs(q[1]-p[1]) else 3.2
+            size=next((v for v in (12,11,10,9) if label_width(lab,v)<=room),None)
+            if size is None: raise ValueError(f"Arrow label does not fit between its boxes: {lab!r}. Shorten it, or move the boxes apart")
+            bw=max(.34,label_width(lab,size))
             z=sl.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,I(mx-bw/2),I(my-.16),I(bw),I(.32)); z.fill.solid(); z.fill.fore_color.rgb=R(255,255,255); z.line.color.rgb=LINE; z.shadow.inherit=False
-            tf=z.text_frame; tf.margin_left=tf.margin_right=tf.margin_top=tf.margin_bottom=0; tf.word_wrap=False; tf.paragraphs[0].alignment=PP_ALIGN.CENTER; s.run(tf.paragraphs[0],lab,12,NAVY,True)
+            tf=z.text_frame; tf.margin_left=tf.margin_right=tf.margin_top=tf.margin_bottom=0; tf.word_wrap=False; tf.paragraphs[0].alignment=PP_ALIGN.CENTER; s.run(tf.paragraphs[0],lab,size,NAVY,True)
         for k,x,y,ww,h,t,sb,c in s.C["nodes"]:
             f,e=flow.COL[c]; z=sl.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,I(x0+x*u),I(y0+y*u),I(ww*u),I(h*u)); z.adjustments[0]=.08; z.fill.solid(); z.fill.fore_color.rgb=R.from_string(f[1:]); z.line.color.rgb=R.from_string(e[1:]); z.line.width=Pt(1.4); z.shadow.inherit=False
             tf=z.text_frame; tf.word_wrap=True; tf.margin_left=tf.margin_right=I(.05); tf.vertical_anchor=MSO_ANCHOR.MIDDLE; p=tf.paragraphs[0]; p.alignment=PP_ALIGN.CENTER; s.run(p,t,14,NAVY,True); p=tf.add_paragraph(); p.alignment=PP_ALIGN.CENTER; s.run(p,sb,12,INK)
