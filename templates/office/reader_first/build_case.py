@@ -3,7 +3,7 @@ usage: python build_case.py CONTENT.py OUTPUT_DIR [--ppt-template CORPORATE.pptx
 import argparse, importlib.util, pathlib, re, shutil, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import case_export, render_deck, render_word
-from labels import LABELS, tidy
+from labels import LABELS, tidy, finding_table_widths
 
 VERDICTS = {"TP", "BP", "FP", "INC"}
 LIMITS = {"headline": (80, 150), "summary": (300, 520), "exec_summary": (260, 450)}  # longest text (KO, EN) that keeps the first page and slide readable
@@ -41,6 +41,8 @@ def check(c):
     if long: raise ValueError("Too long for the first page: " + ", ".join(long))
     if wrong := stale_counts(c): raise ValueError("Verdict counts in the text do not match the alerts: " + "; ".join(wrong))
     if both := [str(x["title"]) for x in c["findings"] if "cap" in x and "table" in x]: raise ValueError("A finding takes one table or one capture; the slide would drop the table: " + "; ".join(both))
+    for f in c["findings"]:
+        if "table" in f: finding_table_widths(f, [1.3,1.6,7,5])
     root = pathlib.Path(c["capture_dir"])
     for f in [x["cap"][0] for x in c["findings"] if "cap" in x] + [x[0] for x in c["cap_context"]]:
         if not (root / f).is_file(): raise ValueError("Capture not found: " + f)

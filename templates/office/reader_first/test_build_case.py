@@ -37,6 +37,32 @@ class BuildCase(unittest.TestCase):
         for n, t in self.f.items():
             if "_A_" not in n:
                 for k in (3, 4): self.assertIn(synthetic_case.C["actions"][0][k]["KO" if "_KO" in n else "EN"], t, n)  # proof and escalation
+    def test_finding_table_column_count_matches_content(self):
+        c = copy.deepcopy(synthetic_case.C)
+        f = c["findings"][0]; f.pop("cap", None); f.pop("tw", None)
+        f["table"] = [("Metric2", "Count2"), ("Request", "3")]
+        g = copy.deepcopy(f); g["title"] = {"KO": "세 열", "EN": "Three columns"}
+        g["table"] = [("Metric3", "Count3", "Meaning3"), ("Source", "5", "Observed")]
+        c["findings"] = [f, g]
+        with tempfile.TemporaryDirectory() as t, FONT():
+            o = pathlib.Path(t) / "o"; build_case.build(c, o)
+            for ext in ("docx", "pptx"):
+                file = o / ("SYN01_B_EN." + ext)
+                if ext == "docx":
+                    tables = list(Document(file).tables)
+                    first = lambda tb: tb.cell(0, 0).text
+                else:
+                    tables = [h.table for sl in Presentation(file).slides for h in sl.shapes if h.has_table]
+                    first = lambda tb: tb.cell(0, 0).text
+                for header, count in (("Metric2", 2), ("Metric3", 3)):
+                    hit = [tb for tb in tables if first(tb) == header]
+                    self.assertEqual(len(hit), 1, ext)
+                    self.assertEqual(len(hit[0].columns), count, (ext, header))
+    def test_rejects_mismatched_finding_widths(self):
+        def change(c):
+            f = next(x for x in c["findings"] if "table" in x)
+            f["tw"] = [1] * (len(f["table"][0])+1)
+        self.bad(change)
     def test_rejects_action_without_escalation(self): self.bad(lambda c: c["actions"].__setitem__(0, c["actions"][0][:4]))
     def test_rejects_text_too_long_for_page_one(self): self.bad(lambda c: c["headline"].update(EN="long " * 40))
     def test_no_empty_paragraph_after_a_table(self):

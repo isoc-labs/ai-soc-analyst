@@ -4,6 +4,22 @@ def L(ko, en): return {"KO": ko, "EN": en}
 def tidy(c):
     """Labels on every page read as plain text: commas instead of a row of middle dots."""
     return {**c, **{k: {l: re.sub(r"\s+\u00b7\s+", ", ", v) for l, v in c[k].items()} for k in ("footer", "kicker", "scope") if isinstance(c.get(k), dict)}}
+def finding_table_widths(finding, four_column_default):
+    """A finding table owns exactly the columns in its content.
+    Preserve the established four-column template; sensible proportional
+    defaults for other shapes prevent unused blank cells and narrow text.
+    """
+    import math
+    rows = finding["table"]
+    if not rows or not rows[0] or any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError("Finding table must have nonempty, equal-length rows")
+    count = len(rows[0])
+    weights = finding.get("tw", {2:[3,1], 3:[2,1,3], 4:four_column_default}.get(count, [1]*count))
+    if (not isinstance(weights, (list, tuple)) or len(weights)!=count
+            or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<=0 for v in weights)):
+        raise ValueError("Finding table widths must match columns and be finite positive numbers")
+    return list(weights)
+
 LABELS = dict(
   summary=L("요약","Summary"), confirmed=L("기록으로 확인된 사실","Confirmed by the records"), unknown=L("아직 확인되지 않은 것","Not yet known"),
   first=L("지금 해야 할 일","What to do now"), when=L("기한(권고)","Deadline (proposed)"), who=L("담당","Owner"), what=L("조치","Action"), done=L("완료를 판단하는 증거","Evidence that it is done"), esc=L("확대 대응 조건","When to escalate"),

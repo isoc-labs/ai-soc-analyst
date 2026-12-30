@@ -135,7 +135,7 @@ class Deck:
     def s_find(s,f):
         sl=s.slide(f["title"]); body=[(f["text"],15),[(s.lab("limit")+"  ",14,AMB,True),(f["limit"],14)]]
         if "cap" in f: s.text(sl,.6,1.6,5.75,4.9,[(f["text"],16),body[1]],gap=12); s.pic(sl,f["cap"][0],f["cap"][1],6.6,1.6,6.13,f["cap"][2])
-        elif "table" in f: s.text(sl,.6,1.6,12.13,2.1,body,gap=10); tw=f.get("tw",[1.3,1.5,5.4,3.93]); s.table(sl,.6,3.6,[v*12.13/sum(tw) for v in tw],f["table"],sz=14,rowh=.5)
+        elif "table" in f: s.text(sl,.6,1.6,12.13,2.1,body,gap=10); tw=labels.finding_table_widths(f,[1.3,1.5,5.4,3.93]); s.table(sl,.6,3.6,[v*12.13/sum(tw) for v in tw],f["table"],sz=14,rowh=.5)
         else: s.text(sl,.6,1.7,12.13,3.4,[(f["text"],20),[(s.lab("limit")+"  ",17,AMB,True),(f["limit"],17)]],gap=16)
         return sl
     def s_alerts(s,sz=11.5):
