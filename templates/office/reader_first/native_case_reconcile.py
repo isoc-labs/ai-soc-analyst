@@ -1,0 +1,120 @@
+"""Reconcile a case CSV with exact native inventory and alert-detail artifacts.
+This checks observed source fields, never a malicious verdict or completeness.
+Keep input files private, with original receipt bytes verified before use.
+"""
+import argparse
+import csv
+import datetime as dt
+import hashlib
+import json
+from pathlib import Path
+
+FIELDS = (
+    ("Source IP", "srcip"), ("Destination IP", "dstip"),
+    ("Source Port", "srcport"), ("Destination Port", "dstport"),
+    ("Login Result", "login_result"), ("IDS Signature", "ids.signature"),
+    ("Ids Action", "ids.action"), ("Source Reputation", "srcip_reputation"),
+    ("Protocol", "proto_name"),
+)
+
+def get_field(row, path):
+    for part in path.split("."):
+        if not isinstance(row, dict) or part not in row:
+            return None
+        row = row[part]
+    return row
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9):
+    with open(csv_path, encoding="utf-8-sig", newline="") as f:
+        reader=csv.DictReader(f)
+        required={"Stellar Uuid","Stellar Index Id","Tenant ID","Original ID","Original Index","Timestamp Utc"}
+        require(required.issubset(reader.fieldnames or []),"missing CSV identity columns")
+        rows=list(reader)
+    inv=json.loads(Path(inventory_path).read_text(encoding="utf-8"))
+    require(inv.get("status")=="OK","native inventory not OK")
+    info=inv["data"]
+    require(info.get("selected_tenant_id")==expected_tenant,"inventory tenant mismatch")
+    ids=[(a["id"],a["index"]) for p in info["pages"] for a in p["associated_alerts"]]
+    require(len(ids)==len(set(ids)),"duplicate inventory alert identity")
+    require(all(a.get("tenantid")==expected_tenant for p in info["pages"] for a in p["associated_alerts"]),"inventory association tenant mismatch")
+    by_csv={(r["Stellar Uuid"],r["Stellar Index Id"]):r for r in rows}
+    require(len(rows)==len(by_csv),"duplicate CSV alert identity")
+    require(all(r["Tenant ID"]==expected_tenant for r in rows),"CSV tenant mismatch")
+    manifest_path=Path(manifest_path)
+    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    details={}
+    for receipt in manifest["receipts"]:
+        name=receipt["file"]
+        require(Path(name).name==name and name not in ("",".",".."),"receipt path must be local basename")
+        f=manifest_path.parent/name
+        require(f.is_file() and not f.is_symlink(),"missing or non-regular receipt")
+        raw=f.read_bytes()
+        require(hashlib.sha256(raw).hexdigest()==receipt["sha256"],"receipt digest mismatch")
+        if "bytes" in receipt: require(len(raw)==receipt["bytes"],"receipt size mismatch")
+        doc=json.loads(raw)
+        require(doc.get("operation")=="soc.alert.detail","wrong operation")
+        par=doc["parameters"]; ref=(par["id"],par["index"])
+        require(ref not in details,"duplicate alert receipt")
+        require(par.get("selected_tenant_id")==expected_tenant,"receipt tenant mismatch")
+        result=doc["result"]
+        require(result.get("status")=="OK","alert detail not OK")
+        d=result["data"]
+        require((d["id"],d["index"])==ref and d.get("selected_tenant_id")==expected_tenant,"detail target mismatch")
+        details[ref]=d
+    require(set(details).issubset(set(ids)),"unassociated alert receipt")
+    results=[];orig=set();checked=0
+    for ref in sorted(set(ids)|set(by_csv)):
+        r=by_csv.get(ref);d=details.get(ref)
+        entry={"alert_id":ref[0],"alert_index":ref[1],"fields_checked":[],"conflicts":[]}
+        if r is None or d is None:
+            entry["status"]="missing_csv" if r is None else "missing_detail"
+        elif ref not in set(ids):
+            entry["status"]="not_in_inventory"
+        else:
+            e=d.get("original_event") or {}
+            key=(e.get("id"),e.get("index"))
+            if e.get("state")!="read" or not isinstance(e.get("source"),dict):
+                entry["status"]="source_unavailable"
+            else:
+                o=e["source"]
+                require(e.get("tenantid")==expected_tenant and o.get("tenantid")==expected_tenant,"original tenant mismatch")
+                if key!=(r["Original ID"],r["Original Index"]):
+                    entry["conflicts"].append("original_identity")
+                else:
+                    orig.add(key)
+                for column,field in FIELDS:
+                    v=get_field(o,field)
+                    if column not in r or (r[column]=="" and v in (None,"")):
+                        continue
+                    entry["fields_checked"].append(column)
+                    if r[column]!=str(v if v is not None else ""):entry["conflicts"].append(column)
+                if o.get("timestamp") is not None and r["Timestamp Utc"]:
+                    entry["fields_checked"].append("Timestamp Utc")
+                    stamp=dt.datetime.fromtimestamp(o["timestamp"]/1000,dt.timezone(dt.timedelta(hours=offset))).strftime("%Y-%m-%d %H:%M:%S")
+                    if stamp!=r["Timestamp Utc"]:entry["conflicts"].append("Timestamp Utc")
+                checked+=len(entry["fields_checked"])
+                entry["status"]="field_conflict" if entry["conflicts"] else ("field_matched" if entry["fields_checked"] else "id_only")
+        results.append(entry)
+    counts={s:sum(x["status"]==s for x in results) for s in sorted({x["status"] for x in results})}
+    snapshot_matched=(len(ids)==info.get("reported_alert_count")==len(rows)==len(details) and set(ids)==set(by_csv)==set(details))
+    return {"status":"OBSERVED_FIELDS_MATCHED" if snapshot_matched and counts.get("field_matched",0)==len(rows) and rows else "PARTIAL",
+            "association_count_matched":snapshot_matched,"upstream_completeness":"unverified","alert_rows":len(rows),
+            "inventory_alerts":len(ids),"receipts":len(details),"distinct_originals":len(orig),
+            "field_checks":checked,"counts":counts,"details":results,"independent_verdict_verified":False}
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("csv");p.add_argument("inventory");p.add_argument("manifest")
+    p.add_argument("--tenant",required=True);p.add_argument("--offset",type=int,default=9);p.add_argument("--output")
+    a=p.parse_args()
+    report=reconcile(a.csv,a.inventory,a.manifest,a.tenant,a.offset)
+    if a.output:
+        Path(a.output).write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
+    print(json.dumps({k:v for k,v in report.items() if k!="details"},ensure_ascii=False))
+    return 0 if report["status"]=="OBSERVED_FIELDS_MATCHED" else 2
+if __name__=="__main__":
+    raise SystemExit(main())
