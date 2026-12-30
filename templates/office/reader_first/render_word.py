@@ -123,7 +123,7 @@ class Doc:
         s.p(s.C["labels"]["order"],color=MUTE,size=9.5)
     def finding(s,f):
         s.d.add_heading(s.t(f["title"]),2); s.p(f["text"],keep="table" in f)
-        if "table" in f: s.table(f.get("tw",[1.3,1.6,7,5]),f["table"],size=9.5)
+        if "table" in f: s.table(labels.finding_table_widths(f,[1.3,1.6,7,5]),f["table"],size=9.5)
         if "cap" in f: s.figure(os.path.join(s.C["capture_dir"],f["cap"][0]),f["cap"][2],crop=f["cap"][1],width=12.5)
         s.lead(s.lab("limit"),f["limit"])
     def actiontab(s):
