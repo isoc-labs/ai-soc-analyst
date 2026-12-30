@@ -78,6 +78,41 @@ class NativeReconcileTests(unittest.TestCase):
         self.assertIn("Sentinelone Threatinfo Mitigationstatus",r["details"][0]["fields_checked"])
         o["sentinelone"]["threatInfo"]["mitigationStatus"]="not_mitigated";self.fixture()
         self.assertIn("Sentinelone Threatinfo Mitigationstatus",self.check()["details"][0]["conflicts"])
+    def inventory_envelope(self, operation="internal.soc.selected_case_inventory"):
+        self.fixture()
+        self.inventory["data"]["id"]="case-fictional"
+        envelope={"format":"reach-native-soc-report-v1","operation":operation,
+                  "parameters":{"id":"case-fictional","selected_tenant_id":self.tenant},"result":self.inventory}
+        raw=json.dumps(envelope).encode();self.inv.write_bytes(raw)
+        m=json.loads(self.man.read_text());m["inventory_sha256"]=hashlib.sha256(raw).hexdigest()
+        self.man.write_text(json.dumps(m))
+    def test_artifact_inventory_exact_receipt(self):
+        self.inventory_envelope();r=self.check()
+        self.assertTrue(r["inventory_receipt_verified"]);self.assertEqual(r["status"],"OBSERVED_FIELDS_MATCHED")
+    def test_artifact_inventory_digest_mismatch(self):
+        self.inventory_envelope();self.inv.write_bytes(self.inv.read_bytes()+b" ")
+        with self.assertRaisesRegex(ValueError,"inventory receipt digest mismatch"):self.check()
+    def test_wrong_inventory_operation(self):
+        self.inventory_envelope("internal.soc.selected_alert")
+        with self.assertRaisesRegex(ValueError,"wrong inventory operation"):self.check()
+    def test_quoted_negative_id_export_escape(self):
+        self.rows[0]["Original ID"]='"-fictional-id"'
+        d=self.doc["result"]["data"];d["original_event"]["id"]="-fictional-id"
+        d["source"]={"orig_id":"-fictional-id","orig_index":"original-index"}
+        self.fixture();r=self.check()
+        self.assertEqual(r["status"],"OBSERVED_FIELDS_MATCHED")
+        self.assertIn("csv_safe_quoted_identifier",r["details"][0]["normalizations"])
+        # A native alert without an independent matching original reference is not normalized.
+        d["source"]["orig_id"]="other";self.fixture()
+        self.assertIn("original_identity",self.check()["details"][0]["conflicts"])
+    def test_alert_derived_result_missing_from_original_is_gap(self):
+        self.rows[0]["Login Result"]="uncertain"
+        del self.doc["result"]["data"]["original_event"]["source"]["login_result"]
+        self.fixture();r=self.check()
+        self.assertEqual(r["status"],"PARTIAL")
+        self.assertEqual(r["counts"],{"field_gap":1})
+        self.assertEqual(r["unverified_alert_fields"],1)
+        self.assertIn("Login Result",r["details"][0]["unverified_alert_fields"])
     def test_timezone_conflict(self):
         self.rows[0]["Timestamp Utc"]="2026-01-01 00:00:00";self.fixture()
         self.assertIn("Timestamp Utc",self.check()["details"][0]["conflicts"])

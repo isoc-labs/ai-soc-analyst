@@ -46,7 +46,19 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
         required={"Stellar Uuid","Stellar Index Id","Tenant ID","Original ID","Original Index","Timestamp Utc"}
         require(required.issubset(reader.fieldnames or []),"missing CSV identity columns")
         rows=list(reader)
-    inv=json.loads(Path(inventory_path).read_text(encoding="utf-8"))
+    manifest_path=Path(manifest_path)
+    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    inv_raw=Path(inventory_path).read_bytes()
+    inv=json.loads(inv_raw)
+    inventory_receipt_verified=False
+    if inv.get("format")=="reach-native-soc-report-v1":
+        require(inv.get("operation")=="internal.soc.selected_case_inventory","wrong inventory operation")
+        require(hashlib.sha256(inv_raw).hexdigest()==manifest.get("inventory_sha256"),"inventory receipt digest mismatch")
+        par=inv["parameters"]
+        require(par.get("selected_tenant_id")==expected_tenant,"inventory receipt tenant mismatch")
+        require(par.get("id")==inv["result"]["data"].get("id"),"inventory receipt case mismatch")
+        inv=inv["result"]
+        inventory_receipt_verified=True
     require(inv.get("status")=="OK","native inventory not OK")
     info=inv["data"]
     require(info.get("selected_tenant_id")==expected_tenant,"inventory tenant mismatch")
@@ -56,8 +68,6 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
     by_csv={(r["Stellar Uuid"],r["Stellar Index Id"]):r for r in rows}
     require(len(rows)==len(by_csv),"duplicate CSV alert identity")
     require(all(r["Tenant ID"]==expected_tenant for r in rows),"CSV tenant mismatch")
-    manifest_path=Path(manifest_path)
-    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
     details={}
     for receipt in manifest["receipts"]:
         name=receipt["file"]
@@ -83,7 +93,7 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
     results=[];orig=set();checked=0
     for ref in sorted(set(ids)|set(by_csv)):
         r=by_csv.get(ref);d=details.get(ref)
-        entry={"alert_id":ref[0],"alert_index":ref[1],"fields_checked":[],"conflicts":[],"unprojected_fields":[]}
+        entry={"alert_id":ref[0],"alert_index":ref[1],"fields_checked":[],"conflicts":[],"unprojected_fields":[],"unverified_alert_fields":[],"normalizations":[]}
         if r is None or d is None:
             entry["status"]="missing_csv" if r is None else "missing_detail"
         elif ref not in set(ids):
@@ -96,7 +106,20 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
             else:
                 o=e["source"]
                 require(e.get("tenantid")==expected_tenant and o.get("tenantid")==expected_tenant,"original tenant mismatch")
-                if key!=(r["Original ID"],r["Original Index"]):
+                csv_original_id=r["Original ID"]
+                # The DP CSV protects a leading '-' ID with literal outer quotes.
+                # Remove only this observed export escape, only if the native alert
+                # reference independently identifies the same original record.
+                native_id=e.get("id")
+                ref_source=d.get("source") or {}
+                if (isinstance(native_id,str) and native_id.startswith("-")
+                        and all(ch.isalnum() or ch in "-_+=/" for ch in native_id)
+                        and csv_original_id=='"'+native_id+'"'
+                        and ref_source.get("orig_id")==native_id
+                        and ref_source.get("orig_index")==e.get("index")):
+                    csv_original_id=native_id
+                    entry["normalizations"].append("csv_safe_quoted_identifier")
+                if key!=(csv_original_id,r["Original Index"]):
                     entry["conflicts"].append("original_identity")
                 else:
                     orig.add(key)
@@ -105,21 +128,24 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
                     if column not in r or r[column]=="":
                         if v not in (None,""):entry["unprojected_fields"].append(column)
                         continue
+                    if v in (None,""):
+                        entry["unverified_alert_fields"].append(column)
+                        continue
                     entry["fields_checked"].append(column)
-                    if r[column]!=str(v if v is not None else ""):entry["conflicts"].append(column)
+                    if r[column]!=str(v):entry["conflicts"].append(column)
                 if o.get("timestamp") is not None and r["Timestamp Utc"]:
                     entry["fields_checked"].append("Timestamp Utc")
                     stamp=dt.datetime.fromtimestamp(o["timestamp"]/1000,dt.timezone(dt.timedelta(hours=offset))).strftime("%Y-%m-%d %H:%M:%S")
                     if stamp!=r["Timestamp Utc"]:entry["conflicts"].append("Timestamp Utc")
                 checked+=len(entry["fields_checked"])
-                entry["status"]="field_conflict" if entry["conflicts"] else ("field_matched" if any(k!="Timestamp Utc" for k in entry["fields_checked"]) else "id_only")
+                entry["status"]="field_conflict" if entry["conflicts"] else ("field_gap" if entry["unverified_alert_fields"] else ("field_matched" if any(k!="Timestamp Utc" for k in entry["fields_checked"]) else "id_only"))
         results.append(entry)
     counts={s:sum(x["status"]==s for x in results) for s in sorted({x["status"] for x in results})}
     snapshot_matched=(len(ids)==info.get("reported_alert_count")==len(rows)==len(details) and set(ids)==set(by_csv)==set(details))
     return {"status":"OBSERVED_FIELDS_MATCHED" if snapshot_matched and counts.get("field_matched",0)==len(rows) and rows else "PARTIAL",
-            "association_count_matched":snapshot_matched,"upstream_completeness":"unverified","alert_rows":len(rows),
+            "association_count_matched":snapshot_matched,"inventory_receipt_verified":inventory_receipt_verified,"upstream_completeness":"unverified","alert_rows":len(rows),
             "inventory_alerts":len(ids),"receipts":len(details),"distinct_originals":len(orig),
-            "field_checks":checked,"counts":counts,"details":results,"independent_verdict_verified":False}
+            "field_checks":checked,"unverified_alert_fields":sum(len(v["unverified_alert_fields"]) for v in results),"counts":counts,"details":results,"independent_verdict_verified":False}
 
 def main():
     p=argparse.ArgumentParser()
