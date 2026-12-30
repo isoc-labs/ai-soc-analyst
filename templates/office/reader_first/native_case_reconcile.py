@@ -132,7 +132,21 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
                         entry["unverified_alert_fields"].append(column)
                         continue
                     entry["fields_checked"].append(column)
-                    if r[column]!=str(v):entry["conflicts"].append(column)
+                    if r[column]!=str(v):
+                        # Observed DP export display label. Accept only the exact pair
+                        # when both native alert and source independently agree on
+                        # the raw label and the alert references this original.
+                        display_brute_forcer=(
+                            column=="Source Reputation" and r[column]=="Brute Forcer"
+                            and v=="Brute_Forcer"
+                            and get_field(ref_source,field)==v
+                            and ref_source.get("orig_id")==native_id
+                            and ref_source.get("orig_index")==e.get("index")
+                            and key==(csv_original_id,r["Original Index"]))
+                        if display_brute_forcer:
+                            entry["normalizations"].append("dp_csv_reputation_display_brute_forcer")
+                        else:
+                            entry["conflicts"].append(column)
                 if o.get("timestamp") is not None and r["Timestamp Utc"]:
                     entry["fields_checked"].append("Timestamp Utc")
                     stamp=dt.datetime.fromtimestamp(o["timestamp"]/1000,dt.timezone(dt.timedelta(hours=offset))).strftime("%Y-%m-%d %H:%M:%S")

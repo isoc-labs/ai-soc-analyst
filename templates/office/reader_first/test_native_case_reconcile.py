@@ -105,6 +105,23 @@ class NativeReconcileTests(unittest.TestCase):
         # A native alert without an independent matching original reference is not normalized.
         d["source"]["orig_id"]="other";self.fixture()
         self.assertIn("original_identity",self.check()["details"][0]["conflicts"])
+    def test_exact_dp_reputation_display_normalization(self):
+        self.rows[0]["Source Reputation"]="Brute Forcer"
+        d=self.doc["result"]["data"]
+        d["source"]={"orig_id":"o1","orig_index":"original-index","srcip_reputation":"Brute_Forcer"}
+        d["original_event"]["source"]["srcip_reputation"]="Brute_Forcer"
+        self.fixture();r=self.check()
+        self.assertEqual(r["status"],"OBSERVED_FIELDS_MATCHED")
+        self.assertIn("dp_csv_reputation_display_brute_forcer",r["details"][0]["normalizations"])
+        # A disagreement, missing binding, or another spelling is not silently normalized.
+        d["source"]["srcip_reputation"]="Good";self.fixture()
+        self.assertIn("Source Reputation",self.check()["details"][0]["conflicts"])
+        d["source"]["srcip_reputation"]="Brute_Forcer";d["source"]["orig_id"]="other";self.fixture()
+        self.assertIn("Source Reputation",self.check()["details"][0]["conflicts"])
+        d["source"]["orig_id"]="o1";d["source"]["srcip_reputation"]="Other_Label"
+        d["original_event"]["source"]["srcip_reputation"]="Other_Label"
+        self.rows[0]["Source Reputation"]="Other Label";self.fixture()
+        self.assertIn("Source Reputation",self.check()["details"][0]["conflicts"])
     def test_alert_derived_result_missing_from_original_is_gap(self):
         self.rows[0]["Login Result"]="uncertain"
         del self.doc["result"]["data"]["original_event"]["source"]["login_result"]
