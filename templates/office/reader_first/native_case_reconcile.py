@@ -15,6 +15,18 @@ FIELDS = (
     ("Login Result", "login_result"), ("IDS Signature", "ids.signature"),
     ("Ids Action", "ids.action"), ("Source Reputation", "srcip_reputation"),
     ("Protocol", "proto_name"),
+    ("Computer Name", "computer_name"), ("Host IP", "hostip"),
+    ("Program Name", "program_name"), ("File Name", "file.name"),
+    ("Username", "username"), ("Sentinelone Id", "sentinelone_id"),
+    ("Sentinelone Threatinfo Threatid", "sentinelone.threatInfo.threatId"),
+    ("Sentinelone Threatinfo Classification", "sentinelone.threatInfo.classification"),
+    ("Sentinelone Threatinfo Confidencelevel", "sentinelone.threatInfo.confidenceLevel"),
+    ("Sentinelone Threatinfo Mitigationstatus", "sentinelone.threatInfo.mitigationStatus"),
+    ("Sentinelone Threatinfo Analystverdict", "sentinelone.threatInfo.analystVerdict"),
+    ("Sentinelone Threatinfo Incidentstatus", "sentinelone.threatInfo.incidentStatus"),
+    ("Sentinelone Threatinfo Threatname", "sentinelone.threatInfo.threatName"),
+    ("Sentinelone Threatinfo Sha256", "sentinelone.threatInfo.sha256"),
+    ("Sentinelone Threatinfo Originatorprocess", "sentinelone.threatInfo.originatorProcess"),
 )
 
 def get_field(row, path):
@@ -56,10 +68,12 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
         require(hashlib.sha256(raw).hexdigest()==receipt["sha256"],"receipt digest mismatch")
         if "bytes" in receipt: require(len(raw)==receipt["bytes"],"receipt size mismatch")
         doc=json.loads(raw)
-        require(doc.get("operation")=="soc.alert.detail","wrong operation")
+        require(doc.get("format")=="reach-native-soc-report-v1","wrong receipt format")
+        require(doc.get("operation")=="internal.soc.selected_alert","wrong operation")
         par=doc["parameters"]; ref=(par["id"],par["index"])
         require(ref not in details,"duplicate alert receipt")
         require(par.get("selected_tenant_id")==expected_tenant,"receipt tenant mismatch")
+        require(par.get("include_source") is True,"receipt did not request original source")
         result=doc["result"]
         require(result.get("status")=="OK","alert detail not OK")
         d=result["data"]
@@ -69,7 +83,7 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
     results=[];orig=set();checked=0
     for ref in sorted(set(ids)|set(by_csv)):
         r=by_csv.get(ref);d=details.get(ref)
-        entry={"alert_id":ref[0],"alert_index":ref[1],"fields_checked":[],"conflicts":[]}
+        entry={"alert_id":ref[0],"alert_index":ref[1],"fields_checked":[],"conflicts":[],"unprojected_fields":[]}
         if r is None or d is None:
             entry["status"]="missing_csv" if r is None else "missing_detail"
         elif ref not in set(ids):
@@ -88,7 +102,8 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
                     orig.add(key)
                 for column,field in FIELDS:
                     v=get_field(o,field)
-                    if column not in r or (r[column]=="" and v in (None,"")):
+                    if column not in r or r[column]=="":
+                        if v not in (None,""):entry["unprojected_fields"].append(column)
                         continue
                     entry["fields_checked"].append(column)
                     if r[column]!=str(v if v is not None else ""):entry["conflicts"].append(column)
@@ -97,7 +112,7 @@ def reconcile(csv_path, inventory_path, manifest_path, expected_tenant, offset=9
                     stamp=dt.datetime.fromtimestamp(o["timestamp"]/1000,dt.timezone(dt.timedelta(hours=offset))).strftime("%Y-%m-%d %H:%M:%S")
                     if stamp!=r["Timestamp Utc"]:entry["conflicts"].append("Timestamp Utc")
                 checked+=len(entry["fields_checked"])
-                entry["status"]="field_conflict" if entry["conflicts"] else ("field_matched" if entry["fields_checked"] else "id_only")
+                entry["status"]="field_conflict" if entry["conflicts"] else ("field_matched" if any(k!="Timestamp Utc" for k in entry["fields_checked"]) else "id_only")
         results.append(entry)
     counts={s:sum(x["status"]==s for x in results) for s in sorted({x["status"] for x in results})}
     snapshot_matched=(len(ids)==info.get("reported_alert_count")==len(rows)==len(details) and set(ids)==set(by_csv)==set(details))

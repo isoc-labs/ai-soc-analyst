@@ -13,7 +13,7 @@ class NativeReconcileTests(unittest.TestCase):
                     "Source IP":"192.0.2.5","Destination IP":"192.0.2.20","Destination Port":"22","Login Result":"fail"}]
         self.inventory={"status":"OK","data":{"selected_tenant_id":self.tenant,"reported_alert_count":1,
             "pages":[{"associated_alerts":[{"id":"a1","index":"alert-index","tenantid":self.tenant}]}]}}
-        self.doc={"operation":"soc.alert.detail","parameters":{"id":"a1","index":"alert-index","selected_tenant_id":self.tenant},
+        self.doc={"format":"reach-native-soc-report-v1","operation":"internal.soc.selected_alert","parameters":{"id":"a1","index":"alert-index","selected_tenant_id":self.tenant,"include_source":True},
             "result":{"status":"OK","data":{"id":"a1","index":"alert-index","selected_tenant_id":self.tenant,
             "original_event":{"id":"o1","index":"original-index","tenantid":self.tenant,"state":"read",
             "source":{"tenantid":self.tenant,"timestamp":1767225600000,"srcip":"192.0.2.5","dstip":"192.0.2.20","dstport":22,"login_result":"fail"}}}}}
@@ -59,6 +59,25 @@ class NativeReconcileTests(unittest.TestCase):
     def test_duplicate_inventory(self):
         self.inventory["data"]["pages"][0]["associated_alerts"]*=2;self.fixture()
         with self.assertRaisesRegex(ValueError,"duplicate inventory"):self.check()
+    def test_exact_live_receipt_format(self):
+        self.doc["operation"]="soc.case.inventory";self.fixture()
+        with self.assertRaisesRegex(ValueError,"wrong operation"):self.check()
+    def test_missing_source_request(self):
+        self.doc["parameters"]["include_source"]=False;self.fixture()
+        with self.assertRaisesRegex(ValueError,"did not request"):self.check()
+    def test_unprojected_source_field_is_not_conflict(self):
+        self.rows[0]["Login Result"]="";self.fixture();r=self.check()
+        self.assertEqual(r["status"],"OBSERVED_FIELDS_MATCHED")
+        self.assertIn("Login Result",r["details"][0]["unprojected_fields"])
+    def test_vendor_specific_status_and_host_fields(self):
+        self.rows[0].update({"Computer Name":"fictional-host","Sentinelone Threatinfo Mitigationstatus":"mitigated"})
+        o=self.doc["result"]["data"]["original_event"]["source"]
+        o.update({"computer_name":"fictional-host","sentinelone":{"threatInfo":{"mitigationStatus":"mitigated"}}})
+        self.fixture();r=self.check()
+        self.assertEqual(r["status"],"OBSERVED_FIELDS_MATCHED")
+        self.assertIn("Sentinelone Threatinfo Mitigationstatus",r["details"][0]["fields_checked"])
+        o["sentinelone"]["threatInfo"]["mitigationStatus"]="not_mitigated";self.fixture()
+        self.assertIn("Sentinelone Threatinfo Mitigationstatus",self.check()["details"][0]["conflicts"])
     def test_timezone_conflict(self):
         self.rows[0]["Timestamp Utc"]="2026-01-01 00:00:00";self.fixture()
         self.assertIn("Timestamp Utc",self.check()["details"][0]["conflicts"])
